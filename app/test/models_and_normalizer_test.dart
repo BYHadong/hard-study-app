@@ -213,31 +213,44 @@ void main() {
       );
     });
 
-    test('classifyCsTopic maps 8+ distinct CS topics', () {
+    test('classifyCsTopic maps all 10 seeded CS prompts to 10 distinct topics and unmatched to none', () {
       final topics = {
-        classifyCsTopic('가상 메모리 TLB 페이지 폴트'),
-        classifyCsTopic('해시 테이블 체이닝 충돌'),
-        classifyCsTopic('TCP 3-way handshake SYN ACK'),
-        classifyCsTopic('데드락 교착상태 환형 대기'),
-        classifyCsTopic('B+Tree 인덱스 리프 노드'),
-        classifyCsTopic('트랜잭션 ACID WAL COMMIT'),
-        classifyCsTopic('프로세스와 스레드 스택 공유'),
-        classifyCsTopic('이진 탐색 시간 복잡도 O(log n)'),
-        classifyCsTopic('HTTP 429 응답 코드'),
+        classifyCsTopic('운영체제에서 데드락(Deadlock)이 발생하기 위한 4가지 필요조건에 속하지 않는 것은?'),
+        classifyCsTopic('프로세스와 스레드의 차이로 가장 올바른 설명은?'),
+        classifyCsTopic('TCP 3-way handshake의 올바른 패킷 순서는?'),
+        classifyCsTopic("HTTP 상태 코드 중 '클라이언트 요청이 문법적으로 잘못되었음'을 나타내는 코드는?"),
+        classifyCsTopic("관계형 DB 트랜잭션의 ACID 속성 중 '트랜잭션이 전부 반영되거나 전혀 반영되지 않아야 함'을 뜻하는 것은?"),
+        classifyCsTopic('SQLite나 MySQL InnoDB에서 기본 인덱스로 B+Tree를 널리 사용하는 가장 큰 이유는?'),
+        classifyCsTopic('다음 평균 O(1) 탐색·삽입을 구현한 의사코드를 보고...\n```c\nint idx = hash(key) % capacity;\n```'),
+        classifyCsTopic('다음 분할 정복 정렬 코드처럼...\n```python\nreturn merge(sort(a), sort(b))\n```'),
+        classifyCsTopic('가상 메모리에서 페이지 폴트가 지나치게 많이 발생해 CPU가 실제 작업보다 페이지 교체에 시간을 다 쓰는 현상을 무엇이라 하나요?'),
+        classifyCsTopic('[자가 채점] 가상 메모리에서 TLB(Translation Lookaside Buffer) 히트율이 높을 때 평균 메모리 접근 시간(EMAT)이 빨라지는 이유를 설명해 보세요.'),
       };
-      expect(topics.length, 9);
+      expect(topics.contains(CsDiagramTopic.none), isFalse);
+      expect(topics.length, 10);
+
+      // Extra topics
+      expect(classifyCsTopic('이진 탐색 시간 복잡도'), CsDiagramTopic.binarySearchArray);
+      expect(classifyCsTopic('라운드 로빈 CPU 스케줄링'), CsDiagramTopic.cpuGanttSchedule);
+
+      // Unmatched generic CS prompt must NEVER default to TLB
+      expect(
+        classifyCsTopic('컴파일러 어휘 분석기(Lexer)의 역할로 올바른 것은?', const ['computer_science', 'os']),
+        CsDiagramTopic.none,
+      );
     });
 
-    test('classifyPhysicsTopic maps 6 distinct Physics/Quantum topics', () {
+    test('classifyPhysicsTopic maps 7 distinct Physics/Quantum topics', () {
       final topics = {
         classifyPhysicsTopic('Bell 상태 |Φ⁺⟩ 얽힘 회로'),
         classifyPhysicsTopic('블로흐 구 중첩 상태'),
         classifyPhysicsTopic('패러데이 전자기 유도 법칙'),
         classifyPhysicsTopic('단진자 주기 유도'),
         classifyPhysicsTopic('두 물체 충돌 운동량 보존'),
+        classifyPhysicsTopic('균일한 원판의 관성모멘트 유도'),
         classifyPhysicsTopic('특수상대성이론 시간 지연 광시계'),
       };
-      expect(topics.length, 6);
+      expect(topics.length, 7);
     });
   });
 }

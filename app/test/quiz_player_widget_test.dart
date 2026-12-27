@@ -388,7 +388,7 @@ void main() {
       subjectCode: 'CS',
       subjectName: '컴퓨터공학',
       questionType: 'mcq',
-      prompt: '다음 코드의 시간 복잡도는?\n```python\nfor i in range(n):\n    print(i)\n```',
+      prompt: '다음 이진 탐색 코드의 시간 복잡도는?\n```python\nfor i in range(n):\n    print(i)\n```',
       choices: ['O(1)', 'O(n)'],
       sourceCount: 3,
       independentSourceCount: 3,

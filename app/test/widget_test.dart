@@ -278,4 +278,88 @@ void main() {
     await tester.pump();
     expect(submitted, 'Can you reproduce this bug?');
   });
+
+  testWidgets('unmatched CS prompt renders no diagram and CS diagrams have zero spoilers or overflows', (tester) async {
+    const unmatchedCs = QuizQuestion(
+      id: 201,
+      subjectCode: 'CS',
+      subjectName: '컴퓨터공학',
+      questionType: 'mcq',
+      prompt: '컴파일러 어휘 분석기(Lexer)의 역할로 올바른 것은?',
+      choices: ['토큰화', '링킹'],
+      tags: ['computer_science', 'os'],
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: QuizPlayerCard(
+              question: unmatchedCs,
+              position: 1,
+              total: 1,
+              result: null,
+              submitting: false,
+              isOfflineMode: false,
+              ttsService: NoopTtsService(),
+              sttService: NoopSttService(),
+              onSubmit: ({userAnswer, selfGrade, spokenTranscript}) async {},
+              onNext: () async {},
+              onSkip: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(find.byKey(const Key('cs_architecture_diagram')), findsNothing);
+
+    // Spoiler checks
+    expect(csDiagramTitle(CsDiagramTopic.arraySlotProbing), isNot(contains('해시')));
+    expect(csDiagramTitle(CsDiagramTopic.divideAndConquerTree), isNot(contains('병합')));
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: const Scaffold(
+          body: CsArchitectureStrip(explicitTopic: CsDiagramTopic.httpInspectorCard),
+        ),
+      ),
+    );
+    expect(find.textContaining('400'), findsNothing);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: const Scaffold(
+          body: CsArchitectureStrip(explicitTopic: CsDiagramTopic.dbTransactionLedger),
+        ),
+      ),
+    );
+    expect(find.textContaining('원자성'), findsNothing);
+
+    // Pump every CsDiagramTopic at both desktop and 430x860 mobile widths
+    for (final size in [const Size(1200, 800), const Size(430, 860)]) {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1.0;
+      for (final topic in CsDiagramTopic.values) {
+        if (topic == CsDiagramTopic.none) continue;
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.light(),
+            home: Scaffold(
+              body: Padding(
+                padding: const EdgeInsets.all(12),
+                child: CsArchitectureStrip(explicitTopic: topic),
+              ),
+            ),
+          ),
+        );
+        expect(find.byKey(const Key('cs_architecture_diagram')), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      }
+    }
+    tester.view.resetPhysicalSize();
+    tester.view.resetDevicePixelRatio();
+  });
 }

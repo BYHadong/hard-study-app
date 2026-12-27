@@ -129,66 +129,97 @@ class CsCodeViewer extends StatelessWidget {
 }
 
 enum CsDiagramTopic {
-  virtualMemory,
-  hashTable,
-  tcpHandshake,
-  deadlock,
-  btreeIndex,
-  dbTransaction,
-  processThread,
-  searchComplexity,
-  httpNetwork,
+  none,
+  tlbAddressTranslation,
+  thrashingCurve,
+  deadlockRag,
+  processThreadLayout,
+  tcpSequenceLadder,
+  httpInspectorCard,
+  dbTransactionLedger,
+  btreeHierarchy,
+  arraySlotProbing,
+  divideAndConquerTree,
+  binarySearchArray,
+  cpuGanttSchedule,
 }
 
+/// Strictly classifies CS prompts into domain-specific visual archetypes.
+/// Uses `prompt.toLowerCase()` ONLY (never generic tags like `os`/`network`).
+/// Returns [CsDiagramTopic.none] when no specific visual applies — never defaults to TLB.
 CsDiagramTopic classifyCsTopic(String prompt, [List<String> tags = const []]) {
-  final text = '${prompt.toLowerCase()} ${tags.join(' ').toLowerCase()}';
-  if (text.contains('deadlock') || text.contains('데드락') || text.contains('교착') || text.contains('환형 대기') || text.contains('circular wait')) {
-    return CsDiagramTopic.deadlock;
+  final text = prompt.toLowerCase();
+
+  if (text.contains('deadlock') || text.contains('데드락') || text.contains('교착') || text.contains('환형 대기')) {
+    return CsDiagramTopic.deadlockRag;
   }
-  if (text.contains('b+tree') || text.contains('btree') || text.contains('b-tree') || text.contains('b+트리') || text.contains('인덱스') || text.contains('index') || text.contains('리프')) {
-    return CsDiagramTopic.btreeIndex;
+  if (text.contains('b+tree') || text.contains('btree') || text.contains('b-tree') || text.contains('b+트리')) {
+    return CsDiagramTopic.btreeHierarchy;
   }
-  if (text.contains('acid') || text.contains('transaction') || text.contains('트랜잭션') || text.contains('wal') || text.contains('commit') || text.contains('rollback') || text.contains('원자성')) {
-    return CsDiagramTopic.dbTransaction;
+  if (text.contains('acid') || text.contains('트랜잭션') || text.contains('transaction') || text.contains('커밋') || text.contains('롤백') || text.contains('wal')) {
+    return CsDiagramTopic.dbTransactionLedger;
   }
-  if (text.contains('hash') || text.contains('해시') || text.contains('버킷') || text.contains('체이닝') || text.contains('bucket') || text.contains('충돌')) {
-    return CsDiagramTopic.hashTable;
+  if (text.contains('hash(') || text.contains('해시') || text.contains('버킷') || text.contains('체이닝') || text.contains('선형 탐사')) {
+    return CsDiagramTopic.arraySlotProbing;
   }
-  if (text.contains('tcp') || text.contains('handshake') || text.contains('핸드셰이크') || text.contains('syn') || text.contains('3-way')) {
-    return CsDiagramTopic.tcpHandshake;
+  if (text.contains('tcp') || text.contains('handshake') || text.contains('핸드셰이크') || text.contains('3-way')) {
+    return CsDiagramTopic.tcpSequenceLadder;
   }
-  if (text.contains('thread') || text.contains('스레드') || text.contains('프로세스') || text.contains('process') || text.contains('pcb') || text.contains('컨텍스트 스위칭')) {
-    return CsDiagramTopic.processThread;
+  if ((text.contains('프로세스') && text.contains('스레드')) ||
+      (text.contains('process') && text.contains('thread')) ||
+      text.contains('컨텍스트 스위칭') ||
+      text.contains('pcb')) {
+    return CsDiagramTopic.processThreadLayout;
   }
-  if (text.contains('이진 탐색') || text.contains('binary search') || text.contains('복잡도') || text.contains('complexity') || text.contains('o(log') || text.contains('정렬') || text.contains('sort') || text.contains('mid')) {
-    return CsDiagramTopic.searchComplexity;
+  if (text.contains('이진 탐색') || text.contains('binary search')) {
+    return CsDiagramTopic.binarySearchArray;
   }
-  if (text.contains('http') || text.contains('rest') || text.contains('status') || text.contains('429') || text.contains('404') || text.contains('tls') || text.contains('dns') || text.contains('udp')) {
-    return CsDiagramTopic.httpNetwork;
+  if (text.contains('분할 정복') || text.contains('merge(') || text.contains('divide and conquer') || text.contains('병합 정렬') || text.contains('퀵 정렬')) {
+    return CsDiagramTopic.divideAndConquerTree;
   }
-  return CsDiagramTopic.virtualMemory;
+  if (text.contains('http') || text.contains('상태 코드') || text.contains('status code') || text.contains('rest api')) {
+    return CsDiagramTopic.httpInspectorCard;
+  }
+  if (text.contains('페이지 폴트') || text.contains('page fault') || text.contains('스래싱') || text.contains('thrashing') || text.contains('페이지 교체') || text.contains('워킹 셋')) {
+    return CsDiagramTopic.thrashingCurve;
+  }
+  if (text.contains('tlb') || text.contains('주소 변환') || text.contains('페이지 테이블') || text.contains('page table') || text.contains('emat')) {
+    return CsDiagramTopic.tlbAddressTranslation;
+  }
+  if (text.contains('스케줄링') || text.contains('라운드로빈') || text.contains('round robin') || text.contains('sjf') || text.contains('fcfs') || text.contains('타임 슬라이스')) {
+    return CsDiagramTopic.cpuGanttSchedule;
+  }
+  return CsDiagramTopic.none;
 }
 
 String csDiagramTitle(CsDiagramTopic topic) {
   switch (topic) {
-    case CsDiagramTopic.virtualMemory:
-      return '아키텍처 · 가상 메모리 / TLB / 페이지 테이블';
-    case CsDiagramTopic.hashTable:
-      return '자료구조 · 해시 버킷 & 충돌 체이닝/프로빙';
-    case CsDiagramTopic.tcpHandshake:
-      return '네트워크 · TCP 3-Way Handshake';
-    case CsDiagramTopic.deadlock:
-      return '운영체제 · 교착상태 (Deadlock) 환형 대기 그래프';
-    case CsDiagramTopic.btreeIndex:
+    case CsDiagramTopic.none:
+      return '';
+    case CsDiagramTopic.tlbAddressTranslation:
+      return '아키텍처 · 가상 주소 변환 분기 (HIT vs MISS)';
+    case CsDiagramTopic.thrashingCurve:
+      return '운영체제 · 다중 프로그래밍 정도(N)와 CPU 이용률 곡선';
+    case CsDiagramTopic.deadlockRag:
+      return '운영체제 · 자원 할당 그래프 (Resource Allocation Graph)';
+    case CsDiagramTopic.processThreadLayout:
+      return '운영체제 · 단일 프로세스 내 다중 실행 흐름 & 코어 배정';
+    case CsDiagramTopic.tcpSequenceLadder:
+      return '네트워크 · 연결 수립 패킷 시퀀스 다이어그램';
+    case CsDiagramTopic.httpInspectorCard:
+      return '네트워크 · HTTP 요청/응답 메시지 구조';
+    case CsDiagramTopic.dbTransactionLedger:
+      return '데이터베이스 · 트랜잭션 상태 전이 & 원장 일관성';
+    case CsDiagramTopic.btreeHierarchy:
       return '데이터베이스 · B+Tree 인덱스 계층 구조';
-    case CsDiagramTopic.dbTransaction:
-      return '데이터베이스 · 트랜잭션 ACID / WAL 상태 전이';
-    case CsDiagramTopic.processThread:
-      return '운영체제 · 프로세스 공유 메모리 vs 스레드';
-    case CsDiagramTopic.searchComplexity:
-      return '알고리즘 · 탐색 구간 분할 (O(log n) vs O(n))';
-    case CsDiagramTopic.httpNetwork:
-      return '네트워크 · 클라이언트 / TLS / 서버 HTTP 파이프라인';
+    case CsDiagramTopic.arraySlotProbing:
+      return '자료구조 · 인덱스 슬롯 매핑 & 충돌 시 다음 슬롯 탐사';
+    case CsDiagramTopic.divideAndConquerTree:
+      return '알고리즘 · 재귀 분할 & 결합 트리 (깊이 log₂ n)';
+    case CsDiagramTopic.binarySearchArray:
+      return '알고리즘 · 탐색 구간 분할 (O(log n))';
+    case CsDiagramTopic.cpuGanttSchedule:
+      return '운영체제 · CPU 스케줄링 간트 차트';
   }
 }
 
@@ -196,17 +227,24 @@ class CsArchitectureStrip extends StatelessWidget {
   final String prompt;
   final List<String> tags;
   final bool? isHashTopic;
+  final CsDiagramTopic? explicitTopic;
 
   const CsArchitectureStrip({
     super.key,
     this.prompt = '',
     this.tags = const [],
     this.isHashTopic,
+    this.explicitTopic,
   });
 
   @override
   Widget build(BuildContext context) {
-    final topic = isHashTopic == true ? CsDiagramTopic.hashTable : classifyCsTopic(prompt, tags);
+    final topic = explicitTopic ??
+        (isHashTopic == true ? CsDiagramTopic.arraySlotProbing : classifyCsTopic(prompt, tags));
+    if (topic == CsDiagramTopic.none) {
+      return const SizedBox.shrink();
+    }
+
     return Container(
       key: const Key('cs_architecture_diagram'),
       width: double.infinity,
@@ -224,13 +262,137 @@ class CsArchitectureStrip extends StatelessWidget {
             style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF334155)),
           ),
           const SizedBox(height: 8),
-          SizedBox(
-            width: double.infinity,
-            height: 76,
-            child: CustomPaint(painter: _CsDiagramPainter(topic: topic)),
-          ),
+          switch (topic) {
+            CsDiagramTopic.httpInspectorCard => _buildHttpInspectorCard(),
+            CsDiagramTopic.dbTransactionLedger => _buildDbTransactionLedger(),
+            _ => SizedBox(
+                width: double.infinity,
+                height: switch (topic) {
+                  CsDiagramTopic.tlbAddressTranslation => 104,
+                  CsDiagramTopic.thrashingCurve => 108,
+                  CsDiagramTopic.tcpSequenceLadder => 108,
+                  CsDiagramTopic.divideAndConquerTree => 96,
+                  _ => 90,
+                },
+                child: CustomPaint(painter: _CsDiagramPainter(topic: topic)),
+              ),
+          },
         ],
       ),
+    );
+  }
+
+  /// Non-spoiler HTTP request inspector card (no '400' spoiler).
+  Widget _buildHttpInspectorCard() {
+    const bands = [
+      ('1xx 정보', Color(0xFF64748B), Color(0xFFF1F5F9)),
+      ('2xx 성공', AppTheme.successDark, AppTheme.successSoft),
+      ('3xx 리다이렉트', AppTheme.secondary, Color(0xFFE0F2FE)),
+      ('4xx 클라이언트', AppTheme.warningDark, AppTheme.warningSoft),
+      ('5xx 서버', AppTheme.dangerDark, AppTheme.dangerSoft),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+          decoration: BoxDecoration(
+            color: AppTheme.codeBg,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: const SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Text(
+              'GET /v1/items?count=-1 HTTP/1.1\nHost: api.example.com  ·  Accept: application/json',
+              style: TextStyle(fontFamily: 'Consolas', fontSize: 11.5, height: 1.4, color: AppTheme.codeText),
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: bands.map((b) {
+            return Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(
+                color: b.$3,
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(color: b.$2.withValues(alpha: 0.4)),
+              ),
+              child: Text(
+                b.$1,
+                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: b.$2),
+              ),
+            );
+          }).toList(),
+        ),
+      ],
+    );
+  }
+
+  /// Non-spoiler DB transaction ledger widget (no '원자성' spoiler).
+  Widget _buildDbTransactionLedger() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: double.infinity,
+          decoration: BoxDecoration(
+            color: AppTheme.surface,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: AppTheme.hairline),
+          ),
+          child: Column(
+            children: const [
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text('계좌 A', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                    Text('100 → 50 (-50)', style: TextStyle(fontFamily: 'Consolas', fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.dangerDark)),
+                  ],
+                ),
+              ),
+              Divider(height: 1, color: AppTheme.hairline),
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text('계좌 B', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                    Text('100 → 150 (+50)', style: TextStyle(fontFamily: 'Consolas', fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.successDark)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 6,
+          children: [
+            _ledgerPill('Commit: 변경 전체 확정', AppTheme.successDark, AppTheme.successSoft, AppTheme.successBorder),
+            _ledgerPill('Abort: 변경 전 상태 복구', AppTheme.dangerDark, AppTheme.dangerSoft, AppTheme.dangerBorder),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _ledgerPill(String label, Color fg, Color bg, Color border) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(7),
+        border: Border.all(color: border),
+      ),
+      child: Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: fg)),
     );
   }
 }
@@ -243,112 +405,219 @@ class _CsDiagramPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     switch (topic) {
-      case CsDiagramTopic.tcpHandshake:
-        _paintFlow(canvas, size, ['Client', 'SYN ->', '<- SYN+ACK', 'ACK / ESTAB'], highlight: 3, accent: AppTheme.success);
+      case CsDiagramTopic.none:
+      case CsDiagramTopic.httpInspectorCard:
+      case CsDiagramTopic.dbTransactionLedger:
         break;
-      case CsDiagramTopic.deadlock:
-        _paintDeadlockCycle(canvas, size);
+      case CsDiagramTopic.tlbAddressTranslation:
+        _paintTlbBranch(canvas, size);
         break;
-      case CsDiagramTopic.btreeIndex:
+      case CsDiagramTopic.thrashingCurve:
+        _paintThrashingCurve(canvas, size);
+        break;
+      case CsDiagramTopic.deadlockRag:
+        _paintDeadlockRag(canvas, size);
+        break;
+      case CsDiagramTopic.processThreadLayout:
+        _paintProcessThreadLayout(canvas, size);
+        break;
+      case CsDiagramTopic.tcpSequenceLadder:
+        _paintTcpLadder(canvas, size);
+        break;
+      case CsDiagramTopic.btreeHierarchy:
         _paintBTree(canvas, size);
         break;
-      case CsDiagramTopic.processThread:
-        _paintProcessThread(canvas, size);
+      case CsDiagramTopic.arraySlotProbing:
+        _paintArraySlotProbing(canvas, size);
         break;
-      case CsDiagramTopic.dbTransaction:
-        _paintFlow(canvas, size, ['BEGIN', 'WAL 기록', 'COMMIT', 'ROLLBACK'], highlight: 2, accent: AppTheme.success);
+      case CsDiagramTopic.divideAndConquerTree:
+        _paintDivideAndConquer(canvas, size);
         break;
-      case CsDiagramTopic.searchComplexity:
+      case CsDiagramTopic.binarySearchArray:
         _paintBinarySearch(canvas, size);
         break;
-      case CsDiagramTopic.hashTable:
-        _paintFlow(canvas, size, ['Key k', 'hash(k)', 'Bucket[i]', 'Chain/Probe'], highlight: 1, accent: AppTheme.primary);
-        break;
-      case CsDiagramTopic.httpNetwork:
-        _paintFlow(canvas, size, ['Client Req', 'Router / TLS', 'App Server', 'HTTP Status'], highlight: 3, accent: AppTheme.secondary);
-        break;
-      case CsDiagramTopic.virtualMemory:
-        _paintFlow(canvas, size, ['Virtual Addr', 'TLB HIT', 'Page Table', 'Phys Frame'], highlight: 1, accent: AppTheme.success);
+      case CsDiagramTopic.cpuGanttSchedule:
+        _paintCpuGantt(canvas, size);
         break;
     }
   }
 
-  void _paintFlow(Canvas canvas, Size size, List<String> labels, {int highlight = 1, Color accent = AppTheme.primary}) {
-    const gap = 18.0;
-    final boxW = ((size.width - gap * (labels.length - 1)) / labels.length).clamp(58.0, 220.0);
-    final totalW = boxW * labels.length + gap * (labels.length - 1);
-    final startX = (size.width - totalW) / 2;
-    const boxH = 40.0;
-    final y = (size.height - boxH) / 2;
+  void _paintArrowHead(Canvas canvas, Offset from, Offset to, Paint paint, {double size = 6}) {
+    final angle = math.atan2(to.dy - from.dy, to.dx - from.dx);
+    final p1 = Offset(to.dx - size * math.cos(angle - 0.5), to.dy - size * math.sin(angle - 0.5));
+    final p2 = Offset(to.dx - size * math.cos(angle + 0.5), to.dy - size * math.sin(angle + 0.5));
+    canvas.drawLine(to, p1, paint);
+    canvas.drawLine(to, p2, paint);
+  }
 
-    final arrowPaint = Paint()
-      ..color = AppTheme.textSecondary
-      ..strokeWidth = 1.6;
+  void _paintBox(Canvas canvas, Rect rect, String label, {Color bg = AppTheme.surface, Color border = AppTheme.surfaceBorder, Color textColor = AppTheme.textPrimary, double fontSize = 10.5}) {
+    final rr = RRect.fromRectAndRadius(rect, const Radius.circular(6));
+    canvas.drawRRect(rr, Paint()..color = bg);
+    canvas.drawRRect(rr, Paint()..color = border..style = PaintingStyle.stroke..strokeWidth = 1.3);
+    final tp = TextPainter(
+      text: TextSpan(text: label, style: TextStyle(fontSize: fontSize, fontWeight: FontWeight.w700, color: textColor)),
+      textDirection: TextDirection.ltr,
+      textAlign: TextAlign.center,
+    )..layout(maxWidth: rect.width - 6);
+    tp.paint(canvas, Offset(rect.left + (rect.width - tp.width) / 2, rect.top + (rect.height - tp.height) / 2));
+  }
 
-    for (var i = 0; i < labels.length; i++) {
-      final x = startX + i * (boxW + gap);
-      final isHi = i == highlight;
-      final rrect = RRect.fromRectAndRadius(Rect.fromLTWH(x, y, boxW, boxH), const Radius.circular(8));
-      canvas.drawRRect(rrect, Paint()..color = isHi ? accent.withValues(alpha: 0.12) : AppTheme.surface);
-      canvas.drawRRect(
-        rrect,
-        Paint()
-          ..color = isHi ? accent : AppTheme.surfaceBorder
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = isHi ? 1.8 : 1.2,
-      );
+  void _paintTlbBranch(Canvas canvas, Size size) {
+    final w = size.width;
+    final cy = size.height / 2;
+    final vaRect = Rect.fromLTWH(2, cy - 18, (w * 0.22).clamp(62, 118), 36);
+    final tlbRect = Rect.fromLTWH(vaRect.right + 16, cy - 18, (w * 0.16).clamp(50, 84), 36);
+    final hitFrame = Rect.fromLTWH(tlbRect.right + 44, 10, (w * 0.30).clamp(90, 175), 32);
+    final ptRect = Rect.fromLTWH(tlbRect.right + 40, size.height - 42, (w * 0.17).clamp(56, 94), 32);
+    final missFrame = Rect.fromLTWH(ptRect.right + 12, size.height - 42, (w - ptRect.right - 14).clamp(54, 130), 32);
 
-      final tp = TextPainter(
-        text: TextSpan(
-          text: labels[i],
-          style: TextStyle(fontSize: 11.2, fontWeight: FontWeight.w800, color: isHi ? accent : AppTheme.textPrimary),
-        ),
-        textDirection: TextDirection.ltr,
-      )..layout(maxWidth: boxW - 6);
-      tp.paint(canvas, Offset(x + (boxW - tp.width) / 2, y + (boxH - tp.height) / 2));
+    _paintBox(canvas, vaRect, '가상 주소\nVPN|Off', fontSize: 9.8);
+    _paintBox(canvas, tlbRect, 'TLB 조회', bg: AppTheme.primarySoft, border: AppTheme.primary, textColor: AppTheme.primary, fontSize: 10);
+    _paintBox(canvas, hitFrame, '물리 프레임\n(메모리 1회)', bg: AppTheme.successSoft, border: AppTheme.success, textColor: AppTheme.successDark, fontSize: 9.5);
+    _paintBox(canvas, ptRect, '페이지\n테이블', bg: AppTheme.warningSoft, border: AppTheme.warning, textColor: AppTheme.warningDark, fontSize: 9.5);
+    _paintBox(canvas, missFrame, '프레임\n(2회)', bg: AppTheme.warningSoft, border: AppTheme.warning, textColor: AppTheme.warningDark, fontSize: 9.5);
 
-      if (i < labels.length - 1) {
-        final ax1 = x + boxW + 2;
-        final ax2 = x + boxW + gap - 2;
-        final ay = y + boxH / 2;
-        canvas.drawLine(Offset(ax1, ay), Offset(ax2, ay), arrowPaint);
-        canvas.drawLine(Offset(ax2 - 4, ay - 3.5), Offset(ax2, ay), arrowPaint);
-        canvas.drawLine(Offset(ax2 - 4, ay + 3.5), Offset(ax2, ay), arrowPaint);
+    final neutral = Paint()..color = AppTheme.textSecondary..strokeWidth = 1.4;
+    canvas.drawLine(Offset(vaRect.right, cy), Offset(tlbRect.left, cy), neutral);
+    _paintArrowHead(canvas, Offset(vaRect.right, cy), Offset(tlbRect.left, cy), neutral);
+
+    final green = Paint()..color = AppTheme.success..strokeWidth = 1.6;
+    canvas.drawLine(Offset(tlbRect.right, cy - 8), Offset(hitFrame.left, hitFrame.center.dy), green);
+    _paintArrowHead(canvas, Offset(tlbRect.right, cy - 8), Offset(hitFrame.left, hitFrame.center.dy), green);
+    _drawText(canvas, 'HIT', Offset(tlbRect.right + 10, hitFrame.top + 3), AppTheme.successDark, 9.5, bold: true);
+
+    final amber = Paint()..color = AppTheme.warning..strokeWidth = 1.6;
+    canvas.drawLine(Offset(tlbRect.right, cy + 8), Offset(ptRect.left, ptRect.center.dy), amber);
+    _paintArrowHead(canvas, Offset(tlbRect.right, cy + 8), Offset(ptRect.left, ptRect.center.dy), amber);
+    _drawText(canvas, 'MISS', Offset(tlbRect.right + 6, ptRect.bottom - 14), AppTheme.warningDark, 9.5, bold: true);
+
+    canvas.drawLine(Offset(ptRect.right, ptRect.center.dy), Offset(missFrame.left, missFrame.center.dy), amber);
+    _paintArrowHead(canvas, Offset(ptRect.right, ptRect.center.dy), Offset(missFrame.left, missFrame.center.dy), amber);
+  }
+
+  void _paintThrashingCurve(Canvas canvas, Size size) {
+    final left = 26.0;
+    final right = size.width - 14.0;
+    final top = 12.0;
+    final bottom = size.height - 20.0;
+    final axis = Paint()..color = AppTheme.textSecondary..strokeWidth = 1.4;
+    canvas.drawLine(Offset(left, bottom), Offset(right, bottom), axis);
+    canvas.drawLine(Offset(left, bottom), Offset(left, top), axis);
+
+    final peakX = left + (right - left) * 0.56;
+    final rise = Path()
+      ..moveTo(left + 4, bottom - 4)
+      ..quadraticBezierTo(left + (peakX - left) * 0.35, top + 10, peakX, top + 12);
+    canvas.drawPath(rise, Paint()..color = AppTheme.primary..style = PaintingStyle.stroke..strokeWidth = 2.4);
+
+    // Steep dashed red drop past N*
+    final drop = Path()
+      ..moveTo(peakX, top + 12)
+      ..quadraticBezierTo(peakX + 18, top + 18, right - 18, bottom - 6);
+    _drawDashedPath(canvas, drop, Paint()..color = AppTheme.danger..style = PaintingStyle.stroke..strokeWidth = 2.2);
+
+    canvas.drawLine(Offset(peakX, top + 12), Offset(peakX, bottom), Paint()..color = AppTheme.textMuted..strokeWidth = 1.0);
+    _drawText(canvas, 'N*', Offset(peakX - 6, bottom + 3), AppTheme.dangerDark, 10, bold: true);
+    _drawText(canvas, 'CPU', Offset(2, top), AppTheme.textSecondary, 9.5, bold: true);
+    _drawText(canvas, '동시 프로세스 수 N', Offset(right - 92, bottom + 3), AppTheme.textSecondary, 9.5);
+    _drawText(canvas, '급격한 성능 저하 구간 (?)', Offset(peakX + 8, top + 24), AppTheme.dangerDark, 9.5, bold: true);
+  }
+
+  void _drawDashedPath(Canvas canvas, Path path, Paint paint, {double dash = 5, double gap = 4}) {
+    for (final metric in path.computeMetrics()) {
+      double dist = 0;
+      while (dist < metric.length) {
+        final next = math.min(dist + dash, metric.length);
+        canvas.drawPath(metric.extractPath(dist, next), paint);
+        dist = next + gap;
       }
     }
   }
 
-  void _paintDeadlockCycle(Canvas canvas, Size size) {
+  void _paintDeadlockRag(Canvas canvas, Size size) {
     final cx = size.width / 2;
     final cy = size.height / 2;
-    final p1 = Offset(cx - 88, cy - 18);
-    final r1 = Offset(cx + 88, cy - 18);
-    final p2 = Offset(cx + 88, cy + 18);
-    final r2 = Offset(cx - 88, cy + 18);
-    final edge = Paint()
-      ..color = AppTheme.danger
-      ..strokeWidth = 1.8;
+    final dx = math.min(92.0, size.width * 0.28);
+    final p1 = Offset(cx - dx, cy - 20);
+    final r1 = Offset(cx + dx, cy - 20);
+    final p2 = Offset(cx + dx, cy + 20);
+    final r2 = Offset(cx - dx, cy + 20);
+    final edge = Paint()..color = AppTheme.danger..strokeWidth = 1.7;
 
-    canvas.drawLine(Offset(p1.dx + 22, p1.dy), Offset(r1.dx - 22, r1.dy), edge);
+    canvas.drawLine(Offset(p1.dx + 20, p1.dy), Offset(r1.dx - 20, r1.dy), edge);
+    _paintArrowHead(canvas, p1, Offset(r1.dx - 20, r1.dy), edge);
     canvas.drawLine(Offset(r1.dx, r1.dy + 13), Offset(p2.dx, p2.dy - 13), edge);
-    canvas.drawLine(Offset(p2.dx - 22, p2.dy), Offset(r2.dx + 22, r2.dy), edge);
+    _paintArrowHead(canvas, r1, Offset(p2.dx, p2.dy - 13), edge);
+    canvas.drawLine(Offset(p2.dx - 20, p2.dy), Offset(r2.dx + 20, r2.dy), edge);
+    _paintArrowHead(canvas, p2, Offset(r2.dx + 20, r2.dy), edge);
     canvas.drawLine(Offset(r2.dx, r2.dy - 13), Offset(p1.dx, p1.dy + 13), edge);
+    _paintArrowHead(canvas, r2, Offset(p1.dx, p1.dy + 13), edge);
 
     for (final entry in [('P₁', p1, AppTheme.primary), ('R₁', r1, AppTheme.warning), ('P₂', p2, AppTheme.primary), ('R₂', r2, AppTheme.warning)]) {
-      final rect = RRect.fromRectAndRadius(Rect.fromCenter(center: entry.$2, width: 42, height: 24), const Radius.circular(6));
-      canvas.drawRRect(rect, Paint()..color = entry.$3.withValues(alpha: 0.14));
-      canvas.drawRRect(rect, Paint()..color = entry.$3..style = PaintingStyle.stroke..strokeWidth = 1.5);
-      _drawText(canvas, entry.$1, Offset(entry.$2.dx - 7, entry.$2.dy - 7), entry.$3, 11.5, bold: true);
+      final rr = Rect.fromCenter(center: entry.$2, width: 38, height: 24);
+      _paintBox(canvas, rr, entry.$1, bg: entry.$3.withValues(alpha: 0.14), border: entry.$3, textColor: entry.$3, fontSize: 11);
     }
-    _drawText(canvas, 'Circular Wait', Offset(cx - 38, cy - 7), AppTheme.dangerDark, 10.5, bold: true);
+    _drawText(canvas, 'Cycle?', Offset(cx - 18, cy - 7), AppTheme.dangerDark, 10.5, bold: true);
+  }
+
+  void _paintProcessThreadLayout(Canvas canvas, Size size) {
+    final procW = (size.width * 0.56).clamp(130.0, 260.0);
+    final procRect = Rect.fromLTWH(8, 8, procW, size.height - 16);
+    _paintBox(canvas, procRect, '', bg: AppTheme.surface, border: AppTheme.primary);
+    _drawText(canvas, '단일 프로세스', Offset(18, 12), AppTheme.primary, 10, bold: true);
+
+    final laneW = procW - 20;
+    _paintBox(canvas, Rect.fromLTWH(18, 30, laneW, 20), '실행 흐름 T₁', bg: AppTheme.primarySoft, border: AppTheme.primary, textColor: AppTheme.primary, fontSize: 10);
+    _paintBox(canvas, Rect.fromLTWH(18, 54, laneW, 20), '실행 흐름 T₂', bg: AppTheme.successSoft, border: AppTheme.success, textColor: AppTheme.successDark, fontSize: 10);
+
+    final coreX = procRect.right + 28;
+    final coreW = (size.width - coreX - 10).clamp(58.0, 140.0);
+    final c0 = Rect.fromLTWH(coreX, 16, coreW, 26);
+    final c1 = Rect.fromLTWH(coreX, 48, coreW, 26);
+    _paintBox(canvas, c0, 'Core 0', bg: AppTheme.primarySoft, border: AppTheme.primary, textColor: AppTheme.primary, fontSize: 10);
+    _paintBox(canvas, c1, 'Core 1', bg: AppTheme.successSoft, border: AppTheme.success, textColor: AppTheme.successDark, fontSize: 10);
+
+    final pBlue = Paint()..color = AppTheme.primary..strokeWidth = 1.4;
+    final pGreen = Paint()..color = AppTheme.success..strokeWidth = 1.4;
+    canvas.drawLine(Offset(18 + laneW, 40), Offset(coreX, c0.center.dy), pBlue);
+    _paintArrowHead(canvas, Offset(18 + laneW, 40), Offset(coreX, c0.center.dy), pBlue);
+    canvas.drawLine(Offset(18 + laneW, 64), Offset(coreX, c1.center.dy), pGreen);
+    _paintArrowHead(canvas, Offset(18 + laneW, 64), Offset(coreX, c1.center.dy), pGreen);
+  }
+
+  void _paintTcpLadder(Canvas canvas, Size size) {
+    final lx = size.width * 0.22;
+    final rx = size.width * 0.78;
+    final life = Paint()..color = AppTheme.textMuted..strokeWidth = 1.6;
+    canvas.drawLine(Offset(lx, 18), Offset(lx, size.height - 6), life);
+    canvas.drawLine(Offset(rx, 18), Offset(rx, size.height - 6), life);
+    _drawText(canvas, 'Client', Offset(lx - 18, 2), AppTheme.primary, 10.5, bold: true);
+    _drawText(canvas, 'Server', Offset(rx - 18, 2), AppTheme.secondary, 10.5, bold: true);
+
+    final p1 = Paint()..color = AppTheme.primary..strokeWidth = 1.8;
+    final p2 = Paint()..color = AppTheme.secondary..strokeWidth = 1.8;
+    final p3 = Paint()..color = AppTheme.success..strokeWidth = 1.8;
+
+    // 3 diagonal arrows WITHOUT SYN/ACK spoilers
+    canvas.drawLine(Offset(lx, 26), Offset(rx, 44), p1);
+    _paintArrowHead(canvas, Offset(lx, 26), Offset(rx, 44), p1);
+    _drawText(canvas, '① 패킷 전송', Offset((lx + rx) / 2 - 30, 20), AppTheme.primary, 10, bold: true);
+
+    canvas.drawLine(Offset(rx, 50), Offset(lx, 68), p2);
+    _paintArrowHead(canvas, Offset(rx, 50), Offset(lx, 68), p2);
+    _drawText(canvas, '② 응답 패킷', Offset((lx + rx) / 2 - 30, 44), AppTheme.secondary, 10, bold: true);
+
+    canvas.drawLine(Offset(lx, 74), Offset(rx, 92), p3);
+    _paintArrowHead(canvas, Offset(lx, 74), Offset(rx, 92), p3);
+    _drawText(canvas, '③ 확인 패킷 · ESTABLISHED', Offset((lx + rx) / 2 - 60, 68), AppTheme.successDark, 10, bold: true);
   }
 
   void _paintBTree(Canvas canvas, Size size) {
     final cx = size.width / 2;
     final root = Offset(cx, 16);
-    final l1 = Offset(cx - 72, 42);
-    final r1 = Offset(cx + 72, 42);
-    final leafs = [Offset(cx - 108, 66), Offset(cx - 36, 66), Offset(cx + 36, 66), Offset(cx + 108, 66)];
+    final l1 = Offset(cx - 72, 44);
+    final r1 = Offset(cx + 72, 44);
+    final leafs = [Offset(cx - 108, 72), Offset(cx - 36, 72), Offset(cx + 36, 72), Offset(cx + 108, 72)];
 
     final line = Paint()..color = AppTheme.textMuted..strokeWidth = 1.2;
     canvas.drawLine(Offset(root.dx, 26), l1, line);
@@ -358,42 +627,80 @@ class _CsDiagramPainter extends CustomPainter {
     canvas.drawLine(r1, leafs[2], line);
     canvas.drawLine(r1, leafs[3], line);
 
+    final link = Paint()..color = AppTheme.primary..strokeWidth = 1.4;
     for (var i = 0; i < leafs.length - 1; i++) {
-      canvas.drawLine(Offset(leafs[i].dx + 18, leafs[i].dy), Offset(leafs[i + 1].dx - 18, leafs[i + 1].dy), Paint()..color = AppTheme.primary..strokeWidth = 1.2);
+      canvas.drawLine(Offset(leafs[i].dx + 18, leafs[i].dy), Offset(leafs[i + 1].dx - 18, leafs[i + 1].dy), link);
+      _paintArrowHead(canvas, leafs[i], Offset(leafs[i + 1].dx - 18, leafs[i + 1].dy), link, size: 4.5);
     }
 
-    for (final pt in [root, l1, r1]) {
-      final rr = RRect.fromRectAndRadius(Rect.fromCenter(center: pt, width: 52, height: 18), const Radius.circular(4));
-      canvas.drawRRect(rr, Paint()..color = AppTheme.surface);
-      canvas.drawRRect(rr, Paint()..color = AppTheme.primary..style = PaintingStyle.stroke..strokeWidth = 1.3);
-    }
-    _drawText(canvas, 'Root', Offset(root.dx - 14, root.dy - 6), AppTheme.primary, 9.5, bold: true);
+    _paintBox(canvas, Rect.fromCenter(center: root, width: 58, height: 18), 'Root', border: AppTheme.primary, textColor: AppTheme.primary, fontSize: 9.5);
+    _paintBox(canvas, Rect.fromCenter(center: l1, width: 52, height: 18), 'Internal', border: AppTheme.primary, textColor: AppTheme.primary, fontSize: 9);
+    _paintBox(canvas, Rect.fromCenter(center: r1, width: 52, height: 18), 'Internal', border: AppTheme.primary, textColor: AppTheme.primary, fontSize: 9);
     for (final lf in leafs) {
-      final rr = RRect.fromRectAndRadius(Rect.fromCenter(center: lf, width: 34, height: 14), const Radius.circular(3));
-      canvas.drawRRect(rr, Paint()..color = AppTheme.successSoft);
-      canvas.drawRRect(rr, Paint()..color = AppTheme.success..style = PaintingStyle.stroke..strokeWidth = 1.2);
+      _paintBox(canvas, Rect.fromCenter(center: lf, width: 34, height: 15), 'Leaf', bg: AppTheme.successSoft, border: AppTheme.success, textColor: AppTheme.successDark, fontSize: 8.5);
     }
   }
 
-  void _paintProcessThread(Canvas canvas, Size size) {
-    final outer = RRect.fromRectAndRadius(Rect.fromLTWH(16, 6, size.width - 32, size.height - 12), const Radius.circular(8));
-    canvas.drawRRect(outer, Paint()..color = AppTheme.surface);
-    canvas.drawRRect(outer, Paint()..color = AppTheme.surfaceBorder..style = PaintingStyle.stroke..strokeWidth = 1.4);
+  /// Non-spoiler array slot probing (ZERO '해시'/'Hash' text).
+  void _paintArraySlotProbing(Canvas canvas, Size size) {
+    const count = 6;
+    final bw = ((size.width - 36) / count).clamp(32.0, 68.0);
+    final total = bw * count;
+    final sx = (size.width - total) / 2;
+    const y = 38.0;
 
-    final shared = RRect.fromRectAndRadius(Rect.fromLTWH(28, 16, size.width * 0.44, size.height - 32), const Radius.circular(6));
-    canvas.drawRRect(shared, Paint()..color = AppTheme.primarySoft);
-    canvas.drawRRect(shared, Paint()..color = AppTheme.primary..style = PaintingStyle.stroke..strokeWidth = 1.2);
-    _drawText(canvas, 'Shared: Code | Data | Heap', Offset(38, size.height / 2 - 7), AppTheme.primary, 10.5, bold: true);
-
-    final tx = size.width * 0.54;
-    final tw = size.width * 0.36;
-    for (var i = 0; i < 2; i++) {
-      final ty = 14.0 + i * 26.0;
-      final tbox = RRect.fromRectAndRadius(Rect.fromLTWH(tx, ty, tw, 22), const Radius.circular(5));
-      canvas.drawRRect(tbox, Paint()..color = AppTheme.successSoft);
-      canvas.drawRRect(tbox, Paint()..color = AppTheme.success..style = PaintingStyle.stroke..strokeWidth = 1.2);
-      _drawText(canvas, 'Thread ${i + 1}: Stack · PC', Offset(tx + 8, ty + 5), AppTheme.successDark, 10, bold: true);
+    for (var i = 0; i < count; i++) {
+      final x = sx + i * bw;
+      final isHit = i == 2;
+      final isProbe = i == 3;
+      final bg = isHit ? AppTheme.dangerSoft : (isProbe ? AppTheme.primarySoft : AppTheme.surface);
+      final border = isHit ? AppTheme.danger : (isProbe ? AppTheme.primary : AppTheme.surfaceBorder);
+      final fg = isHit ? AppTheme.dangerDark : (isProbe ? AppTheme.primary : AppTheme.textPrimary);
+      final label = isHit ? '[$i]\n충돌' : (isProbe ? '[$i]\n탐사' : '[$i]');
+      _paintBox(canvas, Rect.fromLTWH(x + 2, y, bw - 4, 34), label, bg: bg, border: border, textColor: fg, fontSize: 9.5);
     }
+
+    // Incoming arrow to slot [2]
+    final hitX = sx + 2 * bw + bw / 2;
+    final probeX = sx + 3 * bw + bw / 2;
+    final red = Paint()..color = AppTheme.danger..strokeWidth = 1.6;
+    canvas.drawLine(Offset(hitX, 6), Offset(hitX, y - 2), red);
+    _paintArrowHead(canvas, Offset(hitX, 6), Offset(hitX, y - 2), red);
+
+    // Curved jump arc from [2] to [3]
+    final arc = Path()
+      ..moveTo(hitX, y - 2)
+      ..quadraticBezierTo((hitX + probeX) / 2, 10, probeX, y - 2);
+    final blue = Paint()..color = AppTheme.primary..style = PaintingStyle.stroke..strokeWidth = 1.8;
+    canvas.drawPath(arc, blue);
+    _paintArrowHead(canvas, Offset((hitX + probeX) / 2, 10), Offset(probeX, y - 2), blue);
+    _drawText(canvas, '+1 슬롯', Offset((hitX + probeX) / 2 - 16, 4), AppTheme.primary, 9.5, bold: true);
+  }
+
+  /// Non-spoiler divide-and-conquer tree (ZERO '병합'/'Merge' text).
+  void _paintDivideAndConquer(Canvas canvas, Size size) {
+    final cx = size.width / 2;
+    final top = Rect.fromCenter(center: Offset(cx, 16), width: 108, height: 22);
+    final leftMid = Rect.fromCenter(center: Offset(cx - 64, 48), width: 66, height: 20);
+    final rightMid = Rect.fromCenter(center: Offset(cx + 64, 48), width: 66, height: 20);
+    final leaves = ['38', '27', '43', '10'];
+    final lx = [cx - 96, cx - 32, cx + 32, cx + 96];
+
+    final line = Paint()..color = AppTheme.textMuted..strokeWidth = 1.2;
+    canvas.drawLine(Offset(cx, top.bottom), Offset(leftMid.center.dx, leftMid.top), line);
+    canvas.drawLine(Offset(cx, top.bottom), Offset(rightMid.center.dx, rightMid.top), line);
+    canvas.drawLine(Offset(leftMid.center.dx, leftMid.bottom), Offset(lx[0], 70), line);
+    canvas.drawLine(Offset(leftMid.center.dx, leftMid.bottom), Offset(lx[1], 70), line);
+    canvas.drawLine(Offset(rightMid.center.dx, rightMid.bottom), Offset(lx[2], 70), line);
+    canvas.drawLine(Offset(rightMid.center.dx, rightMid.bottom), Offset(lx[3], 70), line);
+
+    _paintBox(canvas, top, '38 | 27 | 43 | 10', bg: AppTheme.primarySoft, border: AppTheme.primary, textColor: AppTheme.primary, fontSize: 10);
+    _paintBox(canvas, leftMid, '38 | 27', fontSize: 9.5);
+    _paintBox(canvas, rightMid, '43 | 10', fontSize: 9.5);
+    for (var i = 0; i < 4; i++) {
+      _paintBox(canvas, Rect.fromCenter(center: Offset(lx[i], 79), width: 32, height: 18), leaves[i], bg: AppTheme.successSoft, border: AppTheme.success, textColor: AppTheme.successDark, fontSize: 9.5);
+    }
+    _drawText(canvas, '단계 수: log₂ n · 단계당 비교: O(n)', Offset(8, size.height - 14), AppTheme.textSecondary, 9.5, bold: true);
   }
 
   void _paintBinarySearch(Canvas canvas, Size size) {
@@ -401,18 +708,41 @@ class _CsDiagramPainter extends CustomPainter {
     final bw = ((size.width - 40) / count).clamp(24.0, 64.0);
     final total = bw * count;
     final sx = (size.width - total) / 2;
-    const y = 24.0;
+    const y = 30.0;
     for (var i = 0; i < count; i++) {
       final x = sx + i * bw;
       final isMid = i == 4;
-      final rr = RRect.fromRectAndRadius(Rect.fromLTWH(x + 2, y, bw - 4, 28), const Radius.circular(5));
-      canvas.drawRRect(rr, Paint()..color = isMid ? AppTheme.primary : (i < 4 ? AppTheme.bg : AppTheme.primarySoft));
-      canvas.drawRRect(rr, Paint()..color = isMid ? AppTheme.primary : AppTheme.surfaceBorder..style = PaintingStyle.stroke..strokeWidth = 1.2);
-      _drawText(canvas, '${(i + 1) * 5}', Offset(x + bw / 2 - 7, y + 7), isMid ? Colors.white : AppTheme.textPrimary, 10.5, bold: true);
+      _paintBox(
+        canvas,
+        Rect.fromLTWH(x + 2, y, bw - 4, 28),
+        '${(i + 1) * 5}',
+        bg: isMid ? AppTheme.primary : (i < 4 ? AppTheme.bg : AppTheme.primarySoft),
+        border: isMid ? AppTheme.primary : AppTheme.surfaceBorder,
+        textColor: isMid ? Colors.white : AppTheme.textPrimary,
+        fontSize: 10.5,
+      );
     }
-    _drawText(canvas, 'low', Offset(sx + 4, 6), AppTheme.textMuted, 10, bold: true);
-    _drawText(canvas, 'mid (O(log n))', Offset(sx + 4 * bw - 14, 6), AppTheme.primary, 10, bold: true);
-    _drawText(canvas, 'high', Offset(sx + total - 26, 6), AppTheme.textMuted, 10, bold: true);
+    _drawText(canvas, 'low', Offset(sx + 4, 10), AppTheme.textMuted, 10, bold: true);
+    _drawText(canvas, 'mid (O(log n))', Offset(sx + 4 * bw - 14, 10), AppTheme.primary, 10, bold: true);
+    _drawText(canvas, 'high', Offset(sx + total - 26, 10), AppTheme.textMuted, 10, bold: true);
+  }
+
+  void _paintCpuGantt(Canvas canvas, Size size) {
+    final segments = [
+      ('P1', 0.25, AppTheme.primary),
+      ('P2', 0.20, AppTheme.success),
+      ('P3', 0.30, AppTheme.warning),
+      ('P1', 0.25, AppTheme.primary),
+    ];
+    final usableW = size.width - 24;
+    var curX = 12.0;
+    for (final s in segments) {
+      final segW = usableW * s.$2;
+      _paintBox(canvas, Rect.fromLTWH(curX + 1, 24, segW - 2, 34), s.$1, bg: s.$3.withValues(alpha: 0.16), border: s.$3, textColor: s.$3, fontSize: 11);
+      curX += segW;
+    }
+    _drawText(canvas, '0', const Offset(10, 62), AppTheme.textMuted, 9.5);
+    _drawText(canvas, 'time →', Offset(size.width - 48, 62), AppTheme.textMuted, 9.5);
   }
 
   @override
@@ -425,11 +755,15 @@ enum PhysicsDiagramTopic {
   electromagnetism,
   oscillation,
   mechanicsCollision,
+  rotationalInertia,
   relativity,
 }
 
 PhysicsDiagramTopic classifyPhysicsTopic(String prompt, [List<String> tags = const []]) {
   final text = '${prompt.toLowerCase()} ${tags.join(' ').toLowerCase()}';
+  if (text.contains('관성모멘트') || text.contains('원판') || text.contains('회전')) {
+    return PhysicsDiagramTopic.rotationalInertia;
+  }
   if (text.contains('bloch') || text.contains('블로흐') || text.contains('중첩') || text.contains('superposition') || text.contains('위상')) {
     return PhysicsDiagramTopic.quantumBloch;
   }
@@ -458,6 +792,8 @@ String physicsDiagramTitle(PhysicsDiagramTopic topic) {
       return '전자기학 · 패러데이 / 가우스 선속 (Φ = ∫ B·dA)';
     case PhysicsDiagramTopic.oscillation:
       return '단진자 · 조화 진동 (T = 2π√(L/g))';
+    case PhysicsDiagramTopic.rotationalInertia:
+      return '회전 역학 · 관성모멘트 (I = ∫ r² dm)';
     case PhysicsDiagramTopic.relativity:
       return '특수상대성이론 · 광시계와 시간 지연 (Δt = γΔτ)';
     case PhysicsDiagramTopic.mechanicsCollision:
@@ -506,6 +842,7 @@ class QuantumCircuitCard extends StatelessWidget {
                 PhysicsDiagramTopic.quantumBloch => _BlochSpherePainter(),
                 PhysicsDiagramTopic.electromagnetism => _EmFluxPainter(),
                 PhysicsDiagramTopic.oscillation => _PendulumPainter(),
+                PhysicsDiagramTopic.rotationalInertia => _RotationalInertiaPainter(),
                 PhysicsDiagramTopic.relativity => _LightClockPainter(),
                 PhysicsDiagramTopic.mechanicsCollision => _PhysicsVectorPainter(),
               },
@@ -630,6 +967,24 @@ class _PhysicsVectorPainter extends CustomPainter {
     final pEnd = Offset(origin.dx + 96, origin.dy);
     canvas.drawLine(origin, pEnd, force);
     _drawText(canvas, 'Fx = F cos θ', Offset(pEnd.dx - 24, pEnd.dy + 4), AppTheme.successDark, 11);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _RotationalInertiaPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    canvas.drawCircle(center, 34, Paint()..color = AppTheme.primarySoft);
+    canvas.drawCircle(center, 34, Paint()..color = AppTheme.surfaceBorder..style = PaintingStyle.stroke..strokeWidth = 1.5);
+    canvas.drawCircle(center, 22, Paint()..color = AppTheme.primary..style = PaintingStyle.stroke..strokeWidth = 4.0);
+    canvas.drawCircle(center, 3.5, Paint()..color = AppTheme.textPrimary);
+    canvas.drawLine(center, Offset(center.dx + 22, center.dy), Paint()..color = AppTheme.danger..strokeWidth = 1.6);
+    _drawText(canvas, 'r', Offset(center.dx + 8, center.dy - 14), AppTheme.dangerDark, 10.5, bold: true);
+    _drawText(canvas, 'dr', Offset(center.dx + 26, center.dy - 7), AppTheme.primary, 10, bold: true);
+    _drawText(canvas, 'I = ∫ r² dm', Offset(center.dx + 46, center.dy - 8), AppTheme.textPrimary, 11, bold: true);
   }
 
   @override

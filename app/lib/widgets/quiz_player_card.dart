@@ -260,6 +260,9 @@ class _QuizPlayerCardState extends State<QuizPlayerCard> {
     final codeParts = q.subjectCode == 'CS'
         ? extractCodeBlock(q.prompt)
         : (before: q.prompt, code: null, after: '', lang: 'code');
+    final csTopic = q.subjectCode == 'CS'
+        ? classifyCsTopic(q.prompt, q.tags)
+        : CsDiagramTopic.none;
     final isWide = MediaQuery.of(context).size.width >= 960;
 
     return Card(
@@ -425,9 +428,9 @@ class _QuizPlayerCardState extends State<QuizPlayerCard> {
                   ),
                 ),
 
-                // Side-by-side 2-column stage on PC for CS & Physics
+                // Side-by-side 2-column stage on PC for CS (only when topic diagram applies)
                 if (q.subjectCode == 'CS') ...[
-                  if (codeParts.code != null && isWide)
+                  if (codeParts.code != null && csTopic != CsDiagramTopic.none && isWide)
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -435,22 +438,17 @@ class _QuizPlayerCardState extends State<QuizPlayerCard> {
                         const SizedBox(width: 12),
                         Expanded(
                           flex: 10,
-                          child: CsArchitectureStrip(
-                            prompt: q.prompt,
-                            tags: q.tags,
-                          ),
+                          child: CsArchitectureStrip(explicitTopic: csTopic),
                         ),
                       ],
                     )
                   else ...[
                     if (codeParts.code != null) ...[
                       CsCodeViewer(code: codeParts.code!, lang: codeParts.lang),
-                      const SizedBox(height: 10),
+                      if (csTopic != CsDiagramTopic.none) const SizedBox(height: 10),
                     ],
-                    CsArchitectureStrip(
-                      prompt: q.prompt,
-                      tags: q.tags,
-                    ),
+                    if (csTopic != CsDiagramTopic.none)
+                      CsArchitectureStrip(explicitTopic: csTopic),
                   ],
                   if (codeParts.after.isNotEmpty) ...[
                     const SizedBox(height: 8),
