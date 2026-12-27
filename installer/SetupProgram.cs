@@ -36,6 +36,14 @@ namespace HardStudySetup
         public static readonly Color Border = Color.FromArgb(203, 213, 225);      // #CBD5E1
     }
 
+    internal sealed class ExistingInstallInfo
+    {
+        public string InstallDir;
+        public string ExePath;
+        public string InstalledVersion;
+        public string DetectionSource;
+    }
+
     internal static class Program
     {
         [STAThread]
@@ -45,6 +53,7 @@ namespace HardStudySetup
             bool uninstall = false;
             bool noRegister = false;
             bool autoInstall = false;
+            bool forceUpdateMode = false;
             bool createDesktop = true;
             bool createStartMenu = true;
             bool launchAfter = true;
@@ -70,6 +79,10 @@ namespace HardStudySetup
                 else if (lower == "--auto-install")
                 {
                     autoInstall = true;
+                }
+                else if (lower == "--update" || lower == "/update")
+                {
+                    forceUpdateMode = true;
                 }
                 else if (lower == "--no-desktop")
                 {
@@ -129,9 +142,17 @@ namespace HardStudySetup
 
             if (silent)
             {
-                string targetDir = string.IsNullOrWhiteSpace(customDir)
-                    ? defaultDir
-                    : InstallerEngine.NormalizeInstallDir(customDir, false);
+                string targetDir;
+                if (string.IsNullOrWhiteSpace(customDir))
+                {
+                    ExistingInstallInfo detected = InstallerEngine.DetectExistingInstallation();
+                    targetDir = (detected != null) ? detected.InstallDir : defaultDir;
+                }
+                else
+                {
+                    targetDir = InstallerEngine.NormalizeInstallDir(customDir, false);
+                }
+
                 try
                 {
                     InstallerEngine.Install(
@@ -157,8 +178,35 @@ namespace HardStudySetup
 
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
-            string initialDir = string.IsNullOrWhiteSpace(customDir) ? defaultDir : customDir;
-            Application.Run(new SetupForm(initialDir, autoInstall, createDesktop, createStartMenu, launchAfter));
+
+            List<ExistingInstallInfo> detectedAll = InstallerEngine.DetectAllExistingInstallations();
+            ExistingInstallInfo detectedPrimary = detectedAll.Count > 0 ? detectedAll[0] : null;
+            int additionalCount = Math.Max(0, detectedAll.Count - 1);
+
+            string initialDir;
+            if (!string.IsNullOrWhiteSpace(customDir))
+            {
+                initialDir = customDir;
+            }
+            else if (detectedPrimary != null)
+            {
+                initialDir = detectedPrimary.InstallDir;
+            }
+            else
+            {
+                initialDir = defaultDir;
+            }
+
+            Application.Run(new SetupForm(
+                initialDir,
+                autoInstall,
+                createDesktop,
+                createStartMenu,
+                launchAfter,
+                detectedPrimary,
+                additionalCount,
+                forceUpdateMode
+            ));
             return 0;
         }
 
@@ -220,6 +268,100 @@ namespace HardStudySetup
                 failures.Add("IsProtectedOrRootDirectory(D:\\Program Files\\HardStudyApp) expected false");
             }
 
+            // FormatCleanVersion tests
+            AssertEqual("FormatCleanVersion(1.0.0+1)", "1.0.0", InstallerEngine.FormatCleanVersion("1.0.0+1"), failures);
+            AssertEqual("FormatCleanVersion(1.0.1.0)", "1.0.1", InstallerEngine.FormatCleanVersion("1.0.1.0"), failures);
+            AssertEqual("FormatCleanVersion(v1.0.1)", "1.0.1", InstallerEngine.FormatCleanVersion("v1.0.1"), failures);
+            AssertEqual("FormatCleanVersion(V1.2.3.4+build9)", "1.2.3.4", InstallerEngine.FormatCleanVersion("V1.2.3.4+build9"), failures);
+
+            // IsExcludedBuildDirectory tests
+            if (!InstallerEngine.IsExcludedBuildDirectory(@"d:\project\hard_study_working\app\build\windows\x64\runner\Release"))
+            {
+                failures.Add("IsExcludedBuildDirectory(app\\build\\windows\\x64\\runner\\Release) expected true");
+            }
+            if (!InstallerEngine.IsExcludedBuildDirectory(@"d:\project\hard_study_working\installer\dist"))
+            {
+                failures.Add("IsExcludedBuildDirectory(installer\\dist) expected true");
+            }
+            if (InstallerEngine.IsExcludedBuildDirectory(@"D:\Games\HardStudyApp"))
+            {
+                failures.Add("IsExcludedBuildDirectory(D:\\Games\\HardStudyApp) expected false");
+            }
+
+            // Temp folder validation & prompt message tests
+            string tempRoot = Path.Combine(Path.GetTempPath(), "HardStudySelfTest_" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                string portableDir = Path.Combine(tempRoot, "PortableTest", "HardStudyApp");
+                string devBuildDir = Path.Combine(tempRoot, "app", "build", "windows", "x64", "runner", "Release");
+                Directory.CreateDirectory(portableDir);
+                Directory.CreateDirectory(devBuildDir);
+
+                File.WriteAllText(Path.Combine(portableDir, AppInfo.ExeName), "dummy");
+                File.WriteAllText(Path.Combine(portableDir, "flutter_windows.dll"), "dummy");
+                File.WriteAllText(Path.Combine(devBuildDir, AppInfo.ExeName), "dummy");
+                File.WriteAllText(Path.Combine(devBuildDir, "flutter_windows.dll"), "dummy");
+
+                if (!InstallerEngine.IsValidExistingInstallDir(portableDir))
+                {
+                    failures.Add("IsValidExistingInstallDir(portableDir) expected true");
+                }
+                if (InstallerEngine.IsValidExistingInstallDir(devBuildDir))
+                {
+                    failures.Add("IsValidExistingInstallDir(devBuildDir) expected false");
+                }
+
+                ExistingInstallInfo mockInfo = new ExistingInstallInfo();
+                mockInfo.InstallDir = portableDir;
+                mockInfo.ExePath = Path.Combine(portableDir, AppInfo.ExeName);
+                mockInfo.InstalledVersion = "1.0.0";
+                mockInfo.DetectionSource = "기존 포터블/설치 폴더 스캔";
+
+                string prompt = InstallerEngine.BuildUpdatePromptMessage(mockInfo, 0);
+                if (prompt.IndexOf("업데이트하시겠습니까?", StringComparison.Ordinal) < 0)
+                {
+                    failures.Add("BuildUpdatePromptMessage missing '업데이트하시겠습니까?'");
+                }
+                if (prompt.IndexOf(portableDir, StringComparison.OrdinalIgnoreCase) < 0)
+                {
+                    failures.Add("BuildUpdatePromptMessage missing detected path");
+                }
+                if (prompt.IndexOf("v" + AppInfo.DisplayVersion, StringComparison.OrdinalIgnoreCase) < 0)
+                {
+                    failures.Add("BuildUpdatePromptMessage missing target version v" + AppInfo.DisplayVersion);
+                }
+
+                ExistingInstallInfo sameVerInfo = new ExistingInstallInfo();
+                sameVerInfo.InstallDir = portableDir;
+                sameVerInfo.ExePath = Path.Combine(portableDir, AppInfo.ExeName);
+                sameVerInfo.InstalledVersion = AppInfo.DisplayVersion;
+                sameVerInfo.DetectionSource = "Windows 레지스트리 등록 정보";
+                string samePrompt = InstallerEngine.BuildUpdatePromptMessage(sameVerInfo, 1);
+                if (samePrompt.IndexOf("다시 업데이트", StringComparison.Ordinal) < 0)
+                {
+                    failures.Add("BuildUpdatePromptMessage(same version) missing '다시 업데이트'");
+                }
+                if (samePrompt.IndexOf("외 1곳", StringComparison.Ordinal) < 0)
+                {
+                    failures.Add("BuildUpdatePromptMessage(additionalCount=1) missing '외 1곳'");
+                }
+            }
+            catch (Exception ex)
+            {
+                failures.Add("Temp self-test exception: " + ex.Message);
+            }
+            finally
+            {
+                try
+                {
+                    if (Directory.Exists(tempRoot))
+                    {
+                        Directory.Delete(tempRoot, true);
+                    }
+                }
+                catch { }
+            }
+
             if (failures.Count > 0)
             {
                 Console.Error.WriteLine("SELF_TEST_FAILED:");
@@ -252,19 +394,20 @@ namespace HardStudySetup
         {
             try
             {
-                using (RegistryKey key = Registry.CurrentUser.OpenSubKey(AppInfo.UninstallKeyPath))
+                string selfDir = Path.GetDirectoryName(Application.ExecutablePath);
+                if (!string.IsNullOrWhiteSpace(selfDir) && InstallerEngine.IsValidExistingInstallDir(selfDir))
                 {
-                    if (key != null)
-                    {
-                        object loc = key.GetValue("InstallLocation");
-                        if (loc != null && !string.IsNullOrWhiteSpace(loc.ToString()))
-                        {
-                            return loc.ToString();
-                        }
-                    }
+                    return selfDir.TrimEnd('\\', '/');
                 }
             }
             catch { }
+
+            ExistingInstallInfo detected = InstallerEngine.DetectExistingInstallation();
+            if (detected != null && !string.IsNullOrWhiteSpace(detected.InstallDir))
+            {
+                return detected.InstallDir;
+            }
+
             return fallback;
         }
     }
@@ -301,6 +444,625 @@ namespace HardStudySetup
                 "Programs",
                 AppInfo.AppFolderName
             );
+        }
+
+        public static bool IsExcludedBuildDirectory(string dir)
+        {
+            if (string.IsNullOrWhiteSpace(dir)) return true;
+
+            string normalized = dir.Trim().Trim('"').Replace('/', '\\').ToLowerInvariant();
+            if (!normalized.EndsWith("\\"))
+            {
+                normalized = normalized + "\\";
+            }
+
+            return normalized.IndexOf("\\build\\windows\\", StringComparison.Ordinal) >= 0 ||
+                   normalized.IndexOf("\\installer\\build\\", StringComparison.Ordinal) >= 0 ||
+                   normalized.IndexOf("\\installer\\dist\\", StringComparison.Ordinal) >= 0 ||
+                   normalized.IndexOf("\\.dart_tool\\", StringComparison.Ordinal) >= 0;
+        }
+
+        public static bool IsValidExistingInstallDir(string dir)
+        {
+            if (string.IsNullOrWhiteSpace(dir)) return false;
+
+            string normalized;
+            try
+            {
+                normalized = Path.GetFullPath(dir.Trim().Trim('"')).TrimEnd('\\', '/');
+            }
+            catch
+            {
+                return false;
+            }
+
+            if (string.IsNullOrEmpty(normalized)) return false;
+            if (IsExcludedBuildDirectory(normalized)) return false;
+
+            try
+            {
+                if (!Directory.Exists(normalized)) return false;
+
+                string exePath = Path.Combine(normalized, AppInfo.ExeName);
+                if (!File.Exists(exePath)) return false;
+
+                bool hasFlutterDll = File.Exists(Path.Combine(normalized, "flutter_windows.dll"));
+                bool hasUninstall = File.Exists(Path.Combine(normalized, "Uninstall.exe"));
+                bool hasFlutterAssets = Directory.Exists(Path.Combine(normalized, "data", "flutter_assets"));
+
+                return hasFlutterDll || hasUninstall || hasFlutterAssets;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        public static string FormatCleanVersion(string rawVer)
+        {
+            if (string.IsNullOrWhiteSpace(rawVer)) return string.Empty;
+
+            string v = rawVer.Trim();
+            if (v.StartsWith("v", StringComparison.OrdinalIgnoreCase))
+            {
+                v = v.Substring(1).Trim();
+            }
+
+            int plusIdx = v.IndexOf('+');
+            if (plusIdx >= 0)
+            {
+                v = v.Substring(0, plusIdx).Trim();
+            }
+
+            string[] parts = v.Split('.');
+            if (parts.Length == 4 && parts[3] == "0")
+            {
+                v = string.Format("{0}.{1}.{2}", parts[0], parts[1], parts[2]);
+            }
+
+            return v;
+        }
+
+        public static string ResolveInstalledVersion(string installDir, string exePath, string registryVersionHint)
+        {
+            string regClean = FormatCleanVersion(registryVersionHint);
+            if (!string.IsNullOrEmpty(regClean))
+            {
+                return regClean;
+            }
+
+            try
+            {
+                if (!string.IsNullOrWhiteSpace(exePath) && File.Exists(exePath))
+                {
+                    FileVersionInfo fvi = FileVersionInfo.GetVersionInfo(exePath);
+                    string prod = FormatCleanVersion(fvi.ProductVersion);
+                    if (!string.IsNullOrEmpty(prod)) return prod;
+                    string fv = FormatCleanVersion(fvi.FileVersion);
+                    if (!string.IsNullOrEmpty(fv)) return fv;
+                }
+            }
+            catch { }
+
+            return string.Empty;
+        }
+
+        public static ExistingInstallInfo DetectExistingInstallation()
+        {
+            List<ExistingInstallInfo> all = DetectAllExistingInstallations();
+            return all.Count > 0 ? all[0] : null;
+        }
+
+        public static List<ExistingInstallInfo> DetectAllExistingInstallations()
+        {
+            List<ExistingInstallInfo> results = new List<ExistingInstallInfo>();
+            HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            // Step 1: Windows Registry
+            ScanRegistryCandidates(results, seen);
+
+            // Step 2: Desktop / Start Menu Shortcuts
+            ScanShortcutCandidates(results, seen);
+
+            // Step 3: Running Process
+            ScanRunningProcessCandidates(results, seen);
+
+            // Step 4: User AppData & Fixed Drives Sweep
+            ScanFilesystemCandidates(results, seen);
+
+            return results;
+        }
+
+        private static void TryAddCandidate(
+            string rawDir,
+            string detectionSource,
+            string registryVersionHint,
+            List<ExistingInstallInfo> results,
+            HashSet<string> seen
+        )
+        {
+            if (string.IsNullOrWhiteSpace(rawDir)) return;
+
+            string normalized;
+            try
+            {
+                normalized = Path.GetFullPath(rawDir.Trim().Trim('"')).TrimEnd('\\', '/');
+            }
+            catch
+            {
+                return;
+            }
+
+            if (string.IsNullOrEmpty(normalized)) return;
+            if (seen.Contains(normalized)) return;
+            if (!IsValidExistingInstallDir(normalized)) return;
+
+            string exePath = Path.Combine(normalized, AppInfo.ExeName);
+            ExistingInstallInfo info = new ExistingInstallInfo();
+            info.InstallDir = normalized;
+            info.ExePath = exePath;
+            info.InstalledVersion = ResolveInstalledVersion(normalized, exePath, registryVersionHint);
+            info.DetectionSource = detectionSource;
+
+            seen.Add(normalized);
+            results.Add(info);
+        }
+
+        private static void ScanRegistryUninstallKey(
+            RegistryKey rootKey,
+            string sourceLabel,
+            List<ExistingInstallInfo> results,
+            HashSet<string> seen
+        )
+        {
+            if (rootKey == null) return;
+            try
+            {
+                using (RegistryKey key = rootKey.OpenSubKey(AppInfo.UninstallKeyPath))
+                {
+                    if (key == null) return;
+
+                    object verObj = key.GetValue("DisplayVersion");
+                    string verHint = verObj != null ? verObj.ToString() : string.Empty;
+
+                    object locObj = key.GetValue("InstallLocation");
+                    if (locObj != null && !string.IsNullOrWhiteSpace(locObj.ToString()))
+                    {
+                        TryAddCandidate(locObj.ToString(), sourceLabel, verHint, results, seen);
+                    }
+
+                    object iconObj = key.GetValue("DisplayIcon");
+                    if (iconObj != null && !string.IsNullOrWhiteSpace(iconObj.ToString()))
+                    {
+                        string iconPath = ExtractPathFromCommand(iconObj.ToString());
+                        if (!string.IsNullOrWhiteSpace(iconPath))
+                        {
+                            string iconDir = Path.GetDirectoryName(iconPath);
+                            TryAddCandidate(iconDir, sourceLabel, verHint, results, seen);
+                        }
+                    }
+
+                    object uninstObj = key.GetValue("UninstallString");
+                    if (uninstObj != null && !string.IsNullOrWhiteSpace(uninstObj.ToString()))
+                    {
+                        string uninstPath = ExtractPathFromCommand(uninstObj.ToString());
+                        if (!string.IsNullOrWhiteSpace(uninstPath))
+                        {
+                            string uninstDir = Path.GetDirectoryName(uninstPath);
+                            TryAddCandidate(uninstDir, sourceLabel, verHint, results, seen);
+                        }
+                    }
+                }
+            }
+            catch { }
+        }
+
+        private static string ExtractPathFromCommand(string raw)
+        {
+            if (string.IsNullOrWhiteSpace(raw)) return string.Empty;
+            string s = raw.Trim();
+            if (s.StartsWith("\""))
+            {
+                int endQuote = s.IndexOf('"', 1);
+                if (endQuote > 1)
+                {
+                    return s.Substring(1, endQuote - 1).Trim();
+                }
+            }
+
+            int exeIdx = s.IndexOf(".exe", StringComparison.OrdinalIgnoreCase);
+            if (exeIdx > 0)
+            {
+                return s.Substring(0, exeIdx + 4).Trim().Trim('"');
+            }
+
+            int commaIdx = s.IndexOf(',');
+            if (commaIdx > 0)
+            {
+                return s.Substring(0, commaIdx).Trim().Trim('"');
+            }
+
+            return s.Trim('"');
+        }
+
+        private static void ScanRegistryCandidates(List<ExistingInstallInfo> results, HashSet<string> seen)
+        {
+            const string source = "Windows 레지스트리 등록 정보";
+
+            try
+            {
+                ScanRegistryUninstallKey(Registry.CurrentUser, source, results, seen);
+            }
+            catch { }
+
+            try
+            {
+                using (RegistryKey hklm64 = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64))
+                {
+                    ScanRegistryUninstallKey(hklm64, source, results, seen);
+                }
+            }
+            catch { }
+
+            try
+            {
+                using (RegistryKey hklm32 = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry32))
+                {
+                    ScanRegistryUninstallKey(hklm32, source, results, seen);
+                }
+            }
+            catch { }
+
+            try
+            {
+                string[] sids = Registry.Users.GetSubKeyNames();
+                for (int i = 0; i < sids.Length; i++)
+                {
+                    string sid = sids[i];
+                    if (string.IsNullOrEmpty(sid) || sid.EndsWith("_Classes", StringComparison.OrdinalIgnoreCase))
+                        continue;
+
+                    try
+                    {
+                        using (RegistryKey sidKey = Registry.Users.OpenSubKey(sid))
+                        {
+                            ScanRegistryUninstallKey(sidKey, source, results, seen);
+                        }
+                    }
+                    catch { }
+                }
+            }
+            catch { }
+        }
+
+        private static void ScanShortcutCandidates(List<ExistingInstallInfo> results, HashSet<string> seen)
+        {
+            const string source = "바탕화면/시작 메뉴 바로가기";
+            List<string> dirsToCheck = new List<string>();
+
+            try { dirsToCheck.Add(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory)); } catch { }
+            try { dirsToCheck.Add(Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory)); } catch { }
+            try
+            {
+                string p = Environment.GetFolderPath(Environment.SpecialFolder.Programs);
+                if (!string.IsNullOrWhiteSpace(p))
+                {
+                    dirsToCheck.Add(p);
+                    dirsToCheck.Add(Path.Combine(p, AppInfo.AppName));
+                }
+            }
+            catch { }
+            try
+            {
+                string cp = Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms);
+                if (!string.IsNullOrWhiteSpace(cp))
+                {
+                    dirsToCheck.Add(cp);
+                    dirsToCheck.Add(Path.Combine(cp, AppInfo.AppName));
+                }
+            }
+            catch { }
+
+            object shell = null;
+            Type shellType = null;
+            try
+            {
+                shellType = Type.GetTypeFromProgID("WScript.Shell");
+                if (shellType != null)
+                {
+                    shell = Activator.CreateInstance(shellType);
+                }
+            }
+            catch { }
+
+            if (shell == null || shellType == null) return;
+
+            try
+            {
+                HashSet<string> checkedLinks = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+                for (int i = 0; i < dirsToCheck.Count; i++)
+                {
+                    string d = dirsToCheck[i];
+                    if (string.IsNullOrWhiteSpace(d) || !Directory.Exists(d)) continue;
+
+                    string knownLink = Path.Combine(d, AppInfo.AppName + ".lnk");
+                    if (File.Exists(knownLink) && checkedLinks.Add(knownLink))
+                    {
+                        CheckShortcutTarget(shell, shellType, knownLink, source, results, seen);
+                    }
+
+                    string[] matchedLinks = new string[0];
+                    try
+                    {
+                        matchedLinks = Directory.GetFiles(d, "*Hard*Study*.lnk", SearchOption.TopDirectoryOnly);
+                    }
+                    catch { }
+
+                    for (int j = 0; j < matchedLinks.Length; j++)
+                    {
+                        if (checkedLinks.Add(matchedLinks[j]))
+                        {
+                            CheckShortcutTarget(shell, shellType, matchedLinks[j], source, results, seen);
+                        }
+                    }
+                }
+            }
+            finally
+            {
+                try { Marshal.ReleaseComObject(shell); } catch { }
+            }
+        }
+
+        private static void CheckShortcutTarget(
+            object shell,
+            Type shellType,
+            string lnkPath,
+            string source,
+            List<ExistingInstallInfo> results,
+            HashSet<string> seen
+        )
+        {
+            object shortcut = null;
+            try
+            {
+                shortcut = shellType.InvokeMember("CreateShortcut", BindingFlags.InvokeMethod, null, shell, new object[] { lnkPath });
+                if (shortcut == null) return;
+                object targetObj = shortcut.GetType().InvokeMember("TargetPath", BindingFlags.GetProperty, null, shortcut, null);
+                if (targetObj != null)
+                {
+                    string targetPath = targetObj.ToString();
+                    if (!string.IsNullOrWhiteSpace(targetPath))
+                    {
+                        string targetDir = Path.GetDirectoryName(targetPath);
+                        TryAddCandidate(targetDir, source, string.Empty, results, seen);
+                    }
+                }
+            }
+            catch { }
+            finally
+            {
+                if (shortcut != null)
+                {
+                    try { Marshal.ReleaseComObject(shortcut); } catch { }
+                }
+            }
+        }
+
+        private static void ScanRunningProcessCandidates(List<ExistingInstallInfo> results, HashSet<string> seen)
+        {
+            const string source = "실행 중인 Hard Study App 프로세스";
+            try
+            {
+                Process[] procs = Process.GetProcessesByName("hard_study_app");
+                for (int i = 0; i < procs.Length; i++)
+                {
+                    try
+                    {
+                        string exePath = procs[i].MainModule.FileName;
+                        if (!string.IsNullOrWhiteSpace(exePath))
+                        {
+                            string dir = Path.GetDirectoryName(exePath);
+                            TryAddCandidate(dir, source, string.Empty, results, seen);
+                        }
+                    }
+                    catch { }
+                    finally
+                    {
+                        try { procs[i].Dispose(); } catch { }
+                    }
+                }
+            }
+            catch { }
+        }
+
+        private static bool MatchesAppDirName(string leaf)
+        {
+            if (string.IsNullOrWhiteSpace(leaf)) return false;
+            string lower = leaf.ToLowerInvariant();
+            return lower.IndexOf("hardstudy", StringComparison.Ordinal) >= 0 ||
+                   lower.IndexOf("hard study", StringComparison.Ordinal) >= 0 ||
+                   lower.IndexOf("hard-study", StringComparison.Ordinal) >= 0 ||
+                   lower.IndexOf("hard_study", StringComparison.Ordinal) >= 0;
+        }
+
+        private static void ScanOneLevelMatchingSubdirs(
+            string parentDir,
+            string source,
+            bool checkNestedAppFolder,
+            List<ExistingInstallInfo> results,
+            HashSet<string> seen
+        )
+        {
+            if (string.IsNullOrWhiteSpace(parentDir) || !Directory.Exists(parentDir)) return;
+
+            string[] subdirs = new string[0];
+            try
+            {
+                subdirs = Directory.GetDirectories(parentDir);
+            }
+            catch
+            {
+                return;
+            }
+
+            for (int i = 0; i < subdirs.Length; i++)
+            {
+                string sub = subdirs[i];
+                string leaf = string.Empty;
+                try { leaf = Path.GetFileName(sub); } catch { }
+
+                if (MatchesAppDirName(leaf))
+                {
+                    TryAddCandidate(sub, source, string.Empty, results, seen);
+                    if (checkNestedAppFolder)
+                    {
+                        TryAddCandidate(Path.Combine(sub, AppInfo.AppFolderName), source, string.Empty, results, seen);
+                        TryAddCandidate(Path.Combine(sub, AppInfo.AppName), source, string.Empty, results, seen);
+                    }
+                }
+            }
+        }
+
+        private static void ScanFilesystemCandidates(List<ExistingInstallInfo> results, HashSet<string> seen)
+        {
+            const string source = "기존 포터블/설치 폴더 스캔";
+
+            // Standard user folders
+            try
+            {
+                string localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+                if (!string.IsNullOrWhiteSpace(localAppData))
+                {
+                    TryAddCandidate(Path.Combine(localAppData, "Programs", AppInfo.AppFolderName), source, string.Empty, results, seen);
+                    TryAddCandidate(Path.Combine(localAppData, "Programs", AppInfo.AppName), source, string.Empty, results, seen);
+                    TryAddCandidate(Path.Combine(localAppData, AppInfo.AppFolderName), source, string.Empty, results, seen);
+                    TryAddCandidate(Path.Combine(localAppData, AppInfo.AppName), source, string.Empty, results, seen);
+                    ScanOneLevelMatchingSubdirs(Path.Combine(localAppData, "Programs"), source, false, results, seen);
+                }
+            }
+            catch { }
+
+            try
+            {
+                string appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+                if (!string.IsNullOrWhiteSpace(appData))
+                {
+                    TryAddCandidate(Path.Combine(appData, AppInfo.AppFolderName), source, string.Empty, results, seen);
+                }
+            }
+            catch { }
+
+            try
+            {
+                string userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+                if (!string.IsNullOrWhiteSpace(userProfile))
+                {
+                    TryAddCandidate(Path.Combine(userProfile, AppInfo.AppFolderName), source, string.Empty, results, seen);
+                    TryAddCandidate(Path.Combine(userProfile, "Programs", AppInfo.AppFolderName), source, string.Empty, results, seen);
+                }
+            }
+            catch { }
+
+            // Fixed drives sweep
+            DriveInfo[] drives = new DriveInfo[0];
+            try
+            {
+                drives = DriveInfo.GetDrives();
+            }
+            catch { }
+
+            string[] baseParents = new string[]
+            {
+                "Program Files",
+                "Program Files (x86)",
+                "Programs",
+                "Apps",
+                "Games"
+            };
+
+            for (int d = 0; d < drives.Length; d++)
+            {
+                DriveInfo drive = drives[d];
+                try
+                {
+                    if (drive.DriveType != DriveType.Fixed || !drive.IsReady) continue;
+                }
+                catch
+                {
+                    continue;
+                }
+
+                string root = drive.RootDirectory.FullName;
+
+                TryAddCandidate(Path.Combine(root, AppInfo.AppFolderName), source, string.Empty, results, seen);
+                TryAddCandidate(Path.Combine(root, AppInfo.AppName), source, string.Empty, results, seen);
+                ScanOneLevelMatchingSubdirs(root, source, false, results, seen);
+
+                for (int p = 0; p < baseParents.Length; p++)
+                {
+                    string parent = Path.Combine(root, baseParents[p]);
+                    TryAddCandidate(Path.Combine(parent, AppInfo.AppFolderName), source, string.Empty, results, seen);
+                    TryAddCandidate(Path.Combine(parent, AppInfo.AppName), source, string.Empty, results, seen);
+                    ScanOneLevelMatchingSubdirs(parent, source, false, results, seen);
+                }
+            }
+
+            // Portable extraction directories (Desktop / Downloads / Documents)
+            List<string> portableRoots = new List<string>();
+            try { portableRoots.Add(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory)); } catch { }
+            try
+            {
+                string userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+                if (!string.IsNullOrWhiteSpace(userProfile))
+                {
+                    portableRoots.Add(Path.Combine(userProfile, "Downloads"));
+                }
+            }
+            catch { }
+            try { portableRoots.Add(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)); } catch { }
+
+            for (int i = 0; i < portableRoots.Count; i++)
+            {
+                string pr = portableRoots[i];
+                if (string.IsNullOrWhiteSpace(pr)) continue;
+                TryAddCandidate(Path.Combine(pr, AppInfo.AppFolderName), source, string.Empty, results, seen);
+                TryAddCandidate(Path.Combine(pr, AppInfo.AppName), source, string.Empty, results, seen);
+                ScanOneLevelMatchingSubdirs(pr, source, true, results, seen);
+            }
+        }
+
+        public static string BuildUpdatePromptMessage(ExistingInstallInfo info, int additionalCount)
+        {
+            StringBuilder sb = new StringBuilder();
+            if (!string.IsNullOrEmpty(info.InstalledVersion))
+            {
+                sb.AppendFormat("기존에 설치된 {0} (v{1})이(가) 감지되었습니다.", AppInfo.AppName, info.InstalledVersion);
+            }
+            else
+            {
+                sb.AppendFormat("기존에 설치된 {0}이(가) 감지되었습니다.", AppInfo.AppName);
+            }
+
+            sb.Append("\n\n• 감지된 경로: ").Append(info.InstallDir);
+            sb.Append("\n• 감지 위치: ").Append(info.DetectionSource);
+            if (additionalCount > 0)
+            {
+                sb.AppendFormat("\n• 추가 감지 경로: 외 {0}곳", additionalCount);
+            }
+
+            sb.Append("\n\n");
+            if (!string.IsNullOrEmpty(info.InstalledVersion) &&
+                string.Equals(FormatCleanVersion(info.InstalledVersion), AppInfo.DisplayVersion, StringComparison.OrdinalIgnoreCase))
+            {
+                sb.AppendFormat("기존 앱을 v{0} 버전으로 다시 업데이트(최신 파일 덮어쓰기)하시겠습니까?\n(기존 학습 기록·오답 노트·설정은 그대로 유지됩니다.)", AppInfo.DisplayVersion);
+            }
+            else
+            {
+                sb.AppendFormat("기존 앱을 v{0} 버전으로 업데이트하시겠습니까?\n(기존 학습 기록·오답 노트·설정은 그대로 유지됩니다.)", AppInfo.DisplayVersion);
+            }
+
+            return sb.ToString();
         }
 
         public static string NormalizeInstallDir(string rawPath, bool forceSubfolderOnNonEmpty)
@@ -723,6 +1485,12 @@ namespace HardStudySetup
             }
             catch { }
 
+            try
+            {
+                Registry.LocalMachine.DeleteSubKeyTree(AppInfo.UninstallKeyPath, false);
+            }
+            catch { }
+
             if (!Directory.Exists(targetDir)) return;
 
             if (IsProtectedOrRootDirectory(targetDir))
@@ -837,6 +1605,7 @@ namespace HardStudySetup
 
     internal class SetupForm : Form
     {
+        private Label _titleLabel;
         private TextBox _pathBox;
         private Label _hintLabel;
         private Button _browseBtn;
@@ -849,14 +1618,41 @@ namespace HardStudySetup
         private Button _cancelBtn;
         private bool _isInstalled;
         private bool _autoInstall;
+        private bool _hasPromptedUpdate;
+        private bool _forceUpdateMode;
+        private bool _activeUpdateMode;
+        private ExistingInstallInfo _detectedExisting;
+        private int _additionalDetectedCount;
         private string _installedDir;
 
-        public SetupForm(string defaultDir, bool autoInstall, bool createDesktop, bool createStartMenu, bool launchAfter)
+        public SetupForm(
+            string defaultDir,
+            bool autoInstall,
+            bool createDesktop,
+            bool createStartMenu,
+            bool launchAfter,
+            ExistingInstallInfo detectedExisting,
+            int additionalDetectedCount,
+            bool forceUpdateMode
+        )
         {
             _installedDir = defaultDir;
             _autoInstall = autoInstall;
+            _detectedExisting = detectedExisting;
+            _additionalDetectedCount = additionalDetectedCount;
+            _forceUpdateMode = forceUpdateMode;
+            _activeUpdateMode = forceUpdateMode || (detectedExisting != null);
             InitializeUi(defaultDir, createDesktop, createStartMenu, launchAfter);
             this.Shown += OnFormShown;
+        }
+
+        private bool IsTargetExistingInstall(string rawPath)
+        {
+            if (_forceUpdateMode) return true;
+            if (string.IsNullOrWhiteSpace(rawPath)) return false;
+
+            string normalized = InstallerEngine.NormalizeInstallDir(rawPath, false);
+            return InstallerEngine.IsValidExistingInstallDir(normalized);
         }
 
         private void OnFormShown(object sender, EventArgs e)
@@ -865,6 +1661,25 @@ namespace HardStudySetup
             {
                 _autoInstall = false;
                 OnInstallClick(this, EventArgs.Empty);
+                return;
+            }
+
+            if (!_isInstalled && _detectedExisting != null && !_hasPromptedUpdate)
+            {
+                _hasPromptedUpdate = true;
+                string message = InstallerEngine.BuildUpdatePromptMessage(_detectedExisting, _additionalDetectedCount);
+                DialogResult res = MessageBox.Show(
+                    this,
+                    message,
+                    AppInfo.AppName + " — 기존 앱 업데이트 감지",
+                    MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Question
+                );
+                if (res == DialogResult.Yes)
+                {
+                    _pathBox.Text = _detectedExisting.InstallDir;
+                    OnInstallClick(this, EventArgs.Empty);
+                }
             }
         }
 
@@ -908,12 +1723,12 @@ namespace HardStudySetup
             mark.TextAlign = ContentAlignment.MiddleCenter;
             mark.Bounds = new Rectangle(22, 20, 42, 42);
 
-            Label title = new Label();
-            title.Text = "Hard Study App v" + AppInfo.DisplayVersion + " 설치 마법사";
-            title.Font = new Font("Malgun Gothic", 13f, FontStyle.Bold);
-            title.ForeColor = AppInfo.Ink;
-            title.AutoSize = true;
-            title.Location = new Point(78, 18);
+            _titleLabel = new Label();
+            _titleLabel.Text = "Hard Study App v" + AppInfo.DisplayVersion + " 설치 마법사";
+            _titleLabel.Font = new Font("Malgun Gothic", 13f, FontStyle.Bold);
+            _titleLabel.ForeColor = AppInfo.Ink;
+            _titleLabel.AutoSize = true;
+            _titleLabel.Location = new Point(78, 18);
 
             Label sub = new Label();
             sub.Text = "독립 출처 3곳+ 교차 검증 · 로컬 Ollama 학습 게이트키퍼 (Windows x64)";
@@ -923,7 +1738,7 @@ namespace HardStudySetup
             sub.Location = new Point(79, 46);
 
             header.Controls.Add(mark);
-            header.Controls.Add(title);
+            header.Controls.Add(_titleLabel);
             header.Controls.Add(sub);
 
             // Content Card
@@ -1046,6 +1861,31 @@ namespace HardStudySetup
         {
             if (_hintLabel == null || _pathBox == null) return;
             string raw = _pathBox.Text.Trim();
+            bool isExisting = IsTargetExistingInstall(raw);
+            _activeUpdateMode = isExisting;
+
+            if (!_isInstalled && _installBtn != null && _statusLabel != null && _titleLabel != null)
+            {
+                if (isExisting)
+                {
+                    string updateTitle = string.Format("Hard Study App v{0} 업데이트 / 설치 마법사", AppInfo.DisplayVersion);
+                    this.Text = updateTitle;
+                    _titleLabel.Text = updateTitle;
+                    _installBtn.Text = "업데이트";
+                    _statusLabel.ForeColor = AppInfo.Muted;
+                    _statusLabel.Text = "기존 설치가 감지되었습니다 — '업데이트' 버튼을 눌러 진행하세요.";
+                }
+                else
+                {
+                    string installTitle = string.Format("Hard Study App v{0} 설치 마법사", AppInfo.DisplayVersion);
+                    this.Text = installTitle;
+                    _titleLabel.Text = installTitle;
+                    _installBtn.Text = "설치 시작";
+                    _statusLabel.ForeColor = AppInfo.Muted;
+                    _statusLabel.Text = "준비 완료 — '설치 시작' 버튼을 눌러주세요.";
+                }
+            }
+
             if (string.IsNullOrEmpty(raw))
             {
                 _hintLabel.Text = string.Empty;
@@ -1067,6 +1907,11 @@ namespace HardStudySetup
                 _hintLabel.ForeColor = AppInfo.Muted;
                 _hintLabel.Text = "실제 설치 경로: " + normalized;
             }
+            else if (isExisting)
+            {
+                _hintLabel.ForeColor = AppInfo.Emerald;
+                _hintLabel.Text = "✓ 기존 설치 경로 감지됨 — 기존 학습 데이터를 유지한 채 업데이트합니다.";
+            }
             else
             {
                 _hintLabel.Text = string.Empty;
@@ -1086,10 +1931,11 @@ namespace HardStudySetup
             }
         }
 
-        private bool TryRelaunchElevated(string targetDir)
+        private bool TryRelaunchElevated(string targetDir, bool isUpdate)
         {
             StringBuilder sb = new StringBuilder();
             sb.Append("--auto-install ");
+            if (isUpdate) sb.Append("--update ");
             sb.Append("--dir=\"").Append(targetDir).Append("\"");
             if (!_desktopChk.Checked) sb.Append(" --no-desktop");
             if (!_startMenuChk.Checked) sb.Append(" --no-startmenu");
@@ -1147,6 +1993,9 @@ namespace HardStudySetup
                 _pathBox.Text = targetDir;
             }
 
+            bool isUpdateRun = IsTargetExistingInstall(targetDir);
+            _activeUpdateMode = isUpdateRun;
+
             bool writable = InstallerEngine.ProbeDirectoryWritable(targetDir);
             if (!writable)
             {
@@ -1164,7 +2013,7 @@ namespace HardStudySetup
 
                     if (elevateRes == DialogResult.Yes)
                     {
-                        if (TryRelaunchElevated(targetDir))
+                        if (TryRelaunchElevated(targetDir, isUpdateRun))
                         {
                             this.Close();
                             return;
@@ -1185,6 +2034,8 @@ namespace HardStudySetup
                     {
                         targetDir = defaultDir;
                         _pathBox.Text = targetDir;
+                        isUpdateRun = IsTargetExistingInstall(targetDir);
+                        _activeUpdateMode = isUpdateRun;
                     }
                     else
                     {
@@ -1213,6 +2064,8 @@ namespace HardStudySetup
                     {
                         targetDir = driveFallback;
                         _pathBox.Text = targetDir;
+                        isUpdateRun = IsTargetExistingInstall(targetDir);
+                        _activeUpdateMode = isUpdateRun;
                     }
                     else
                     {
@@ -1249,7 +2102,14 @@ namespace HardStudySetup
                     {
                         _isInstalled = true;
                         _statusLabel.ForeColor = AppInfo.Emerald;
-                        _statusLabel.Text = "✓ 설치가 완료되었습니다! '완료'를 눌러 마법사를 닫으세요.";
+                        if (_activeUpdateMode)
+                        {
+                            _statusLabel.Text = "✓ 업데이트가 완료되었습니다! '완료'를 눌러 마법사를 닫으세요.";
+                        }
+                        else
+                        {
+                            _statusLabel.Text = "✓ 설치가 완료되었습니다! '완료'를 눌러 마법사를 닫으세요.";
+                        }
                         _installBtn.BackColor = AppInfo.Emerald;
                         _installBtn.Text = "완료";
                         _installBtn.Enabled = true;
