@@ -93,6 +93,7 @@ class _QuizPlayerCardState extends State<QuizPlayerCard> {
   bool _showFurigana = false;
   bool _showBlockFurigana = true;
   bool _listeningMic = false;
+  bool _analyzingStt = false;
   double _playbackSpeed = 1.0;
   String? _sttHint;
   String? _selectedChoice;
@@ -150,6 +151,7 @@ class _QuizPlayerCardState extends State<QuizPlayerCard> {
       _showFurigana = false;
       _showBlockFurigana = widget.question.subjectCode == 'Japanese';
       _listeningMic = false;
+      _analyzingStt = false;
       _sttHint = null;
       _selectedChoice = null;
       _prepareShuffledOptions(widget.question);
@@ -193,6 +195,28 @@ class _QuizPlayerCardState extends State<QuizPlayerCard> {
     );
   }
 
+  void _applySttResult(SttStopResult? stopRes, String langLabel) {
+    if (!mounted) return;
+    setState(() {
+      _listeningMic = false;
+      _analyzingStt = false;
+      if (stopRes != null) {
+        if (stopRes.transcript.isNotEmpty) {
+          _textController.text = stopRes.transcript;
+        }
+        if (stopRes.lowVolumeWarning) {
+          _sttHint = '마이크 입력이 작아 자동 증폭(AGC)했습니다. 좀 더 크게 말해 보세요. ($langLabel)';
+        } else if (stopRes.transcript.isNotEmpty) {
+          _sttHint = 'Whisper Neural 인식 완료 · 자동 입력됨 ($langLabel)';
+        } else {
+          _sttHint = '감지된 음성이 없습니다. 다시 말하거나 직접 입력해 주세요. ($langLabel)';
+        }
+      } else {
+        _sttHint = '음성 인식이 종료되었습니다. ($langLabel)';
+      }
+    });
+  }
+
   Future<void> _toggleMic() async {
     final locale = widget.question.subjectCode == 'English' ? 'en-US' : 'ja-JP';
     final langLabel = locale == 'en-US' ? '영어 고정' : '일본어 고정';
@@ -200,24 +224,11 @@ class _QuizPlayerCardState extends State<QuizPlayerCard> {
     if (_listeningMic) {
       setState(() {
         _listeningMic = false;
+        _analyzingStt = true;
         _sttHint = 'Whisper Neural 음성 분석 중... ($langLabel)';
       });
       final stopRes = await widget.sttService.stopListening();
-      if (!mounted) return;
-      setState(() {
-        if (stopRes != null) {
-          if (stopRes.transcript.isNotEmpty) {
-            _textController.text = stopRes.transcript;
-          }
-          if (stopRes.lowVolumeWarning) {
-            _sttHint = '마이크 입력이 작아 자동 증폭(AGC)했습니다. 좀 더 크게 말해 보세요. ($langLabel)';
-          } else {
-            _sttHint = 'Whisper Neural 인식 완료 ($langLabel)';
-          }
-        } else {
-          _sttHint = '음성 인식이 종료되었습니다. ($langLabel)';
-        }
-      });
+      _applySttResult(stopRes, langLabel);
       return;
     }
 
@@ -230,16 +241,31 @@ class _QuizPlayerCardState extends State<QuizPlayerCard> {
           if (isFinal) _listeningMic = false;
         });
       },
+      onPhaseChanged: (phase) {
+        if (!mounted) return;
+        setState(() {
+          if (phase == 'speech_detected') {
+            _sttHint = '음성 감지됨 · 말을 멈추고 2초 뒤 자동으로 적어줍니다 ($langLabel)';
+          } else if (phase == 'transcribing') {
+            _listeningMic = false;
+            _analyzingStt = true;
+            _sttHint = 'Whisper Neural 음성 분석 중... ($langLabel)';
+          }
+        });
+      },
+      onAutoStopped: (res) => _applySttResult(res, langLabel),
     );
     if (!mounted) return;
     if (started) {
       setState(() {
         _listeningMic = true;
-        _sttHint = '듣는 중... ($langLabel · 다시 누르면 인식 종료)';
+        _analyzingStt = false;
+        _sttHint = '듣는 중... 말을 멈추고 2초 뒤 자동 완료 ($langLabel)';
       });
     } else {
       setState(() {
         _listeningMic = false;
+        _analyzingStt = false;
         _sttHint = '마이크(STT)를 사용할 수 없어 아래 입력창에 직접 입력해 제출할 수 있습니다.';
       });
     }
@@ -946,13 +972,25 @@ class _QuizPlayerCardState extends State<QuizPlayerCard> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             ElevatedButton.icon(
-              onPressed: widget.submitting ? null : _toggleMic,
+              onPressed: (widget.submitting || _analyzingStt) ? null : _toggleMic,
               style: ElevatedButton.styleFrom(
                 backgroundColor: _listeningMic ? AppTheme.danger : AppTheme.primary,
                 minimumSize: const Size.fromHeight(52),
               ),
-              icon: Icon(_listeningMic ? Icons.stop_rounded : Icons.mic_rounded),
-              label: Text(_listeningMic ? '인식 중지' : '마이크로 말하기'),
+              icon: _analyzingStt
+                  ? const SizedBox(
+                      width: 17,
+                      height: 17,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                    )
+                  : Icon(_listeningMic ? Icons.stop_rounded : Icons.mic_rounded),
+              label: Text(
+                _analyzingStt
+                    ? '음성 텍스트 변환 중...'
+                    : _listeningMic
+                        ? '듣는 중... (2초 무음 시 자동 완료)'
+                        : '마이크로 말하기',
+              ),
             ),
             if (_sttHint != null) ...[
               const SizedBox(height: 6),

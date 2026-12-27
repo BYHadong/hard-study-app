@@ -49,6 +49,8 @@
     mediaRecorder: null,
     mediaStream: null,
     audioChunks: [],
+    vadTimer: null,
+    audioCtx: null,
     audioEl: null,
     audioStatus: "",
     ttsPhase: "idle", // idle | loading | playing
@@ -165,7 +167,25 @@
     });
   }
 
+  function cleanupVad() {
+    if (state.vadTimer) {
+      clearInterval(state.vadTimer);
+      state.vadTimer = null;
+    }
+    if (state.audioCtx) {
+      try {
+        if (state.audioCtx.state !== "closed") {
+          state.audioCtx.close().catch(() => {});
+        }
+      } catch {
+        // Ignore
+      }
+      state.audioCtx = null;
+    }
+  }
+
   function stopPlaybackAndMic() {
+    cleanupVad();
     if (state.audioEl) {
       try {
         state.audioEl.pause();
@@ -597,6 +617,7 @@
         };
 
         recorder.onstop = async () => {
+          cleanupVad();
           const chunks = state.audioChunks;
           const recordedType = recorder.mimeType || "audio/webm";
           if (state.mediaStream) {
@@ -645,6 +666,98 @@
         };
 
         recorder.start();
+        // Attach WebAudio 2s post-speech silence auto-stop VAD
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            const audioCtx = new AudioCtx();
+            const source = audioCtx.createMediaStreamSource(stream);
+            const analyser = audioCtx.createAnalyser();
+            analyser.fftSize = 512;
+            source.connect(analyser);
+            state.audioCtx = audioCtx;
+
+            const bufLen = analyser.fftSize;
+            const timeData = new Float32Array(bufLen);
+            const byteFallback = new Uint8Array(bufLen);
+            const startedAt = performance.now();
+            let lastSpeechAt = startedAt;
+            let speechDetected = false;
+            let speechMs = 0;
+            let noiseHpRms = 0.002;
+            let noiseRawRms = 0.006;
+
+            state.vadTimer = setInterval(() => {
+              if (!state.isRecording || recorder.state === "inactive") {
+                cleanupVad();
+                return;
+              }
+              if (typeof analyser.getFloatTimeDomainData === "function") {
+                analyser.getFloatTimeDomainData(timeData);
+              } else {
+                analyser.getByteTimeDomainData(byteFallback);
+                for (let i = 0; i < bufLen; i++) {
+                  timeData[i] = (byteFallback[i] - 128) / 128.0;
+                }
+              }
+
+              let sum = 0;
+              for (let i = 0; i < bufLen; i++) sum += timeData[i];
+              const mean = sum / bufLen;
+
+              let rawSq = 0;
+              let hpSq = 0;
+              for (let i = 0; i < bufLen; i++) {
+                const v = timeData[i] - mean;
+                rawSq += v * v;
+                if (i > 0) {
+                  const d = timeData[i] - timeData[i - 1];
+                  hpSq += d * d;
+                }
+              }
+              const rawRms = Math.sqrt(rawSq / bufLen);
+              const hpRms = Math.sqrt(hpSq / Math.max(1, bufLen - 1));
+
+              const isVoice =
+                hpRms > Math.max(0.004, noiseHpRms * 2.6) ||
+                rawRms > Math.max(0.015, noiseRawRms * 2.8);
+
+              const now = performance.now();
+              if (isVoice) {
+                lastSpeechAt = now;
+                speechMs += 100;
+                if (!speechDetected && speechMs >= 120) {
+                  speechDetected = true;
+                  const tEl = state.shadow?.querySelector("#sg-transcript");
+                  if (tEl && !state.recognizedText) {
+                    tEl.textContent = "음성 감지됨 · 말을 멈추고 2초 뒤 자동으로 변환해 입력합니다...";
+                  }
+                }
+              } else if (!speechDetected) {
+                noiseHpRms = Math.min(0.02, Math.max(0.0008, noiseHpRms * 0.85 + hpRms * 0.15));
+                noiseRawRms = Math.min(0.035, Math.max(0.002, noiseRawRms * 0.85 + rawRms * 0.15));
+              }
+
+              const shouldStop =
+                (speechDetected && now - lastSpeechAt >= 2000) ||
+                (!speechDetected && now - startedAt >= 6000) ||
+                now - startedAt >= 15000;
+
+              if (shouldStop) {
+                cleanupVad();
+                try {
+                  if (recorder.state !== "inactive") {
+                    recorder.stop();
+                  }
+                } catch {
+                  // Ignore
+                }
+              }
+            }, 100);
+          }
+        } catch {
+          cleanupVad();
+        }
         render();
         return;
       } catch (err) {
@@ -1011,7 +1124,7 @@
       const micLabel = state.isTranscribing
         ? "⏳ Whisper 인식 중..."
         : state.isRecording
-          ? "⏹ 듣는 중... (누르면 인식 시작)"
+          ? "⏹ 듣는 중... (2초 무음 시 자동 입력)"
           : `🎤 마이크로 말하기 (${targetLang === "en-US" ? "EN 고정" : "JA 고정"})`;
       const speakPlayText = state.ttsPhase === "loading"
         ? "⏳ 음성 준비 중..."

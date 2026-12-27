@@ -495,4 +495,62 @@ void main() {
     expect(find.text('모르겠음 복습'), findsOneWidget);
     expect(jumped, isFalse);
   });
+
+  testWidgets('speaking mic auto-stops after 2s silence and populates transcript hands-free', (tester) async {
+    final stt = NoopSttService(shouldStartSucceed: true);
+    const speakQ = QuizQuestion(
+      id: 401,
+      subjectCode: 'English',
+      subjectName: '영어',
+      questionType: 'speaking',
+      prompt: 'Speak: Let us ship it',
+      ttsText: 'Let us ship it',
+      ttsLang: 'en-US',
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: QuizPlayerCard(
+              question: speakQ,
+              position: 1,
+              total: 1,
+              result: null,
+              submitting: false,
+              isOfflineMode: false,
+              ttsService: NoopTtsService(),
+              sttService: stt,
+              onSubmit: ({userAnswer, selfGrade, spokenTranscript, dontKnow = false}) async {},
+              onNext: () async {},
+              onSkip: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('마이크로 말하기'), findsOneWidget);
+    await tester.tap(find.text('마이크로 말하기'));
+    await tester.pump();
+    expect(find.text('듣는 중... (2초 무음 시 자동 완료)'), findsOneWidget);
+
+    stt.triggerPhase('speech_detected');
+    await tester.pump();
+    expect(find.textContaining('음성 감지됨'), findsOneWidget);
+
+    stt.triggerAutoStop(
+      const SttStopResult(
+        transcript: 'Let us ship it',
+        engine: 'faster-whisper-small',
+        stopReason: 'silence_timeout',
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('마이크로 말하기'), findsOneWidget);
+    final field = tester.widget<TextField>(find.byType(TextField));
+    expect(field.controller?.text, 'Let us ship it');
+  });
 }

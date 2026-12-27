@@ -185,6 +185,14 @@ class MainActivity : FlutterActivity() {
                         }
                         result.success(ok)
                     }
+                    "getMicAmplitude" -> {
+                        val amp = try {
+                            mediaRecorder?.maxAmplitude ?: 0
+                        } catch (_: Exception) {
+                            0
+                        }
+                        result.success(amp)
+                    }
                     "stopMicRecording" -> {
                         val b64 = try {
                             mediaRecorder?.apply {

@@ -572,6 +572,86 @@ def test_dont_know_queues_review_without_wrong_stat_penalty(client: TestClient):
     assert "모르겠음" in hr["message"]
 
 
+def test_stt_2s_silence_endpoint_tracker_and_poll_autofinalize(client: TestClient):
+    import numpy as np
+    from app import stt_engine
+
+    sr = stt_engine.SAMPLE_RATE
+    chunk_n = int(sr * 0.1)  # 100ms chunks
+
+    # (1) 60 Hz laptop fan hum must NOT falsely trigger speech_detected
+    t = np.arange(chunk_n, dtype=np.float32) / sr
+    fan_chunk = 0.008 * np.sin(2 * np.pi * 60.0 * t)
+    tracker_fan = stt_engine.SilenceEndpointTracker(silence_timeout_sec=2.0, initial_silence_sec=6.0, max_seconds=15.0)
+    elapsed = 0.0
+    for _ in range(25):  # 2.5s of fan hum
+        elapsed += 0.1
+        stopped = tracker_fan.process_chunk(fan_chunk, elapsed)
+        assert stopped is False
+        assert tracker_fan.speech_detected is False
+
+    # (2) 400 + 1100 Hz speech -> 1.9s silence (still open) -> 2.05s silence (silence_timeout)
+    speech_chunk = 0.08 * (np.sin(2 * np.pi * 400.0 * t) + 0.7 * np.sin(2 * np.pi * 1100.0 * t))
+    quiet_chunk = np.zeros(chunk_n, dtype=np.float32)
+    tracker = stt_engine.SilenceEndpointTracker(silence_timeout_sec=2.0, initial_silence_sec=6.0, max_seconds=15.0)
+    assert tracker.process_chunk(speech_chunk, 0.1) is False
+    assert tracker.process_chunk(speech_chunk, 0.2) is False
+    assert tracker.speech_detected is True
+    assert tracker.process_chunk(quiet_chunk, 2.10) is False  # 1.9s silence -> still open
+    assert tracker.process_chunk(quiet_chunk, 2.25) is True   # 2.05s silence -> auto-stop!
+    assert tracker.stop_reason == "silence_timeout"
+
+    # (3) 6.05s initial no-speech -> no_speech_timeout
+    tracker_empty = stt_engine.SilenceEndpointTracker(silence_timeout_sec=2.0, initial_silence_sec=6.0, max_seconds=15.0)
+    assert tracker_empty.process_chunk(quiet_chunk, 5.9) is False
+    assert tracker_empty.process_chunk(quiet_chunk, 6.05) is True
+    assert tracker_empty.stop_reason == "no_speech_timeout"
+
+    # (4) GET /api/stt/record/poll auto-finalizes a synthetic auto-stopped buffer exactly once
+    fake_tracker = stt_engine.SilenceEndpointTracker()
+    fake_tracker.speech_detected = True
+    fake_tracker.stop_reason = "silence_timeout"
+    with stt_engine._rec_lock:
+        sid = int(stt_engine._rec_state["session_id"]) + 1
+        stt_engine._rec_state.update(
+            {
+                "session_id": sid,
+                "active": False,
+                "auto_stopped": True,
+                "stream": None,
+                "chunks": [speech_chunk.copy()],
+                "lang": "en-US",
+                "tracker": fake_tracker,
+                "finalized_session_id": -1,
+                "completed_result": None,
+            }
+        )
+
+    fake_result = {
+        "ok": True,
+        "transcript": "hello world",
+        "lang": "en-US",
+        "engine": stt_engine.ENGINE_NAME,
+        "duration_sec": 0.1,
+        "mic_level": 0.1,
+        "low_volume_warning": False,
+    }
+    with patch("app.stt_engine.transcribe_pcm", return_value=fake_result) as mock_tx:
+        p1 = client.get("/api/stt/record/poll")
+        assert p1.status_code == 200
+        d1 = p1.json()
+        assert d1["completed"] is True
+        assert d1["recording"] is False
+        assert d1["stop_reason"] == "silence_timeout"
+        assert d1["transcript"] == "hello world"
+
+        # Second poll returns cached result without double-transcribing!
+        p2 = client.get("/api/stt/record/poll")
+        assert p2.status_code == 200
+        assert p2.json()["transcript"] == "hello world"
+        assert mock_tx.call_count == 1
+
+
 def test_hints_and_non_spoiler_furigana(client: TestClient):
     pack = client.get("/api/sync/pack?limit=150").json()["questions"]
     assert len(pack) >= 44

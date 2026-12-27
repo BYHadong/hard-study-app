@@ -82,7 +82,8 @@ class SettingsUpdateRequest(BaseModel):
 
 class SttRecordStartRequest(BaseModel):
     lang: str = "en-US"
-    max_seconds: int = Field(default=12, ge=1, le=30)
+    max_seconds: int = Field(default=15, ge=1, le=30)
+    silence_timeout_sec: float = Field(default=2.0, ge=0.8, le=10.0)
 
 
 class SttTranscribeRequest(BaseModel):

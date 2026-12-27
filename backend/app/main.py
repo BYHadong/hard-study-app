@@ -55,6 +55,7 @@ from .stt_engine import (
     ENGINE_NAME as STT_ENGINE_NAME,
     get_default_input_device_name,
     is_model_loaded as stt_is_model_loaded,
+    poll_mic_recording,
     start_mic_recording,
     stop_and_transcribe_mic,
     transcribe_audio_base64,
@@ -811,11 +812,26 @@ def stt_status():
 @app.post("/api/stt/record/start")
 def stt_record_start(payload: SttRecordStartRequest):
     try:
-        return start_mic_recording(lang=payload.lang, max_seconds=payload.max_seconds)
+        return start_mic_recording(
+            lang=payload.lang,
+            max_seconds=payload.max_seconds,
+            silence_timeout_sec=payload.silence_timeout_sec,
+        )
     except Exception as exc:
         return JSONResponse(
             status_code=503,
             content={"ok": False, "error": "mic_unavailable", "detail": str(exc)},
+        )
+
+
+@app.get("/api/stt/record/poll")
+def stt_record_poll():
+    try:
+        return poll_mic_recording()
+    except Exception as exc:
+        return JSONResponse(
+            status_code=500,
+            content={"ok": False, "error": "stt_poll_failed", "detail": str(exc)},
         )
 
 

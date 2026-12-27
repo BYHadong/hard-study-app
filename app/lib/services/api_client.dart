@@ -269,18 +269,40 @@ class ApiClient {
     return res.bytes;
   }
 
-  Future<bool> startSttRecording({required String lang, int maxSeconds = 12}) async {
+  Future<bool> startSttRecording({
+    required String lang,
+    int maxSeconds = 15,
+    double silenceTimeoutSec = 2.0,
+  }) async {
     try {
       final res = await _client
           .post(
             _uri('/api/stt/record/start'),
             headers: _jsonHeaders,
-            body: jsonEncode({'lang': lang, 'max_seconds': maxSeconds}),
+            body: jsonEncode({
+              'lang': lang,
+              'max_seconds': maxSeconds,
+              'silence_timeout_sec': silenceTimeoutSec,
+            }),
           )
           .timeout(const Duration(seconds: 4));
       return res.statusCode >= 200 && res.statusCode < 300;
     } catch (_) {
       return false;
+    }
+  }
+
+  Future<Map<String, dynamic>?> pollSttRecording() async {
+    try {
+      final res = await _client
+          .get(_uri('/api/stt/record/poll'))
+          .timeout(const Duration(seconds: 25));
+      if (res.statusCode >= 200 && res.statusCode < 300) {
+        return _decodeBody(res) as Map<String, dynamic>;
+      }
+      return null;
+    } catch (_) {
+      return null;
     }
   }
 
