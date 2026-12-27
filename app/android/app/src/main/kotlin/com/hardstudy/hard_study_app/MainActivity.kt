@@ -3,11 +3,15 @@ package com.hardstudy.hard_study_app
 import android.app.AppOpsManager
 import android.content.Context
 import android.content.Intent
+import android.media.MediaPlayer
+import android.media.MediaRecorder
 import android.net.Uri
 import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.Process
 import android.provider.Settings
+import android.util.Base64
+import java.io.File
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -19,6 +23,9 @@ class MainActivity : FlutterActivity() {
     }
 
     private var pendingGatePackage: String? = null
+    private var mediaPlayer: MediaPlayer? = null
+    private var mediaRecorder: MediaRecorder? = null
+    private var recordedFile: File? = null
 
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         super.onCreate(savedInstanceState)
@@ -126,6 +133,77 @@ class MainActivity : FlutterActivity() {
                             false
                         }
                         result.success(ok)
+                    }
+                    "playAudioFile" -> {
+                        val path = call.argument<String>("path") ?: ""
+                        val ok = try {
+                            mediaPlayer?.release()
+                            mediaPlayer = MediaPlayer().apply {
+                                setDataSource(path)
+                                prepare()
+                                start()
+                            }
+                            true
+                        } catch (_: Exception) {
+                            false
+                        }
+                        result.success(ok)
+                    }
+                    "stopAudioFile" -> {
+                        try {
+                            mediaPlayer?.stop()
+                            mediaPlayer?.release()
+                            mediaPlayer = null
+                        } catch (_: Exception) {}
+                        result.success(true)
+                    }
+                    "startMicRecording" -> {
+                        val ok = try {
+                            val outFile = File(cacheDir, "hard_study_mic.m4a")
+                            if (outFile.exists()) outFile.delete()
+                            recordedFile = outFile
+                            val recorder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                                MediaRecorder(this)
+                            } else {
+                                @Suppress("DEPRECATION")
+                                MediaRecorder()
+                            }
+                            recorder.apply {
+                                setAudioSource(MediaRecorder.AudioSource.MIC)
+                                setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
+                                setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
+                                setAudioSamplingRate(16000)
+                                setAudioEncodingBitRate(64000)
+                                setOutputFile(outFile.absolutePath)
+                                prepare()
+                                start()
+                            }
+                            mediaRecorder = recorder
+                            true
+                        } catch (_: Exception) {
+                            false
+                        }
+                        result.success(ok)
+                    }
+                    "stopMicRecording" -> {
+                        val b64 = try {
+                            mediaRecorder?.apply {
+                                stop()
+                                release()
+                            }
+                            mediaRecorder = null
+                            val f = recordedFile
+                            if (f != null && f.exists()) {
+                                Base64.encodeToString(f.readBytes(), Base64.NO_WRAP)
+                            } else {
+                                null
+                            }
+                        } catch (_: Exception) {
+                            mediaRecorder?.release()
+                            mediaRecorder = null
+                            null
+                        }
+                        result.success(b64)
                     }
                     else -> result.notImplemented()
                 }

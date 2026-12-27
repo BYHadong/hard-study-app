@@ -42,7 +42,11 @@
     textDraft: "",
     recognizedText: "",
     isRecording: false,
+    isTranscribing: false,
     recognition: null,
+    mediaRecorder: null,
+    mediaStream: null,
+    audioChunks: [],
     audioEl: null,
     audioStatus: "",
     solutionRevealed: false,
@@ -131,6 +135,33 @@
     });
   }
 
+  function getStrictTargetLang(q) {
+    return q?.subject_code === "English" ? "en-US" : "ja-JP";
+  }
+
+  function sanitizeTranscriptForLang(text, targetLang) {
+    const raw = String(text || "").trim();
+    if (!raw) return "";
+    if (String(targetLang).toLowerCase().startsWith("en")) {
+      // Strictly strip accidental Japanese kana / CJK characters in English mode
+      return raw.replace(/[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uff66-\uff9f]/g, "").replace(/\s+/g, " ").trim();
+    }
+    return raw;
+  }
+
+  function blobToBase64(blob) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const result = String(reader.result || "");
+        const comma = result.indexOf(",");
+        resolve(comma >= 0 ? result.slice(comma + 1) : result);
+      };
+      reader.onerror = () => reject(reader.error || new Error("base64 conversion failed"));
+      reader.readAsDataURL(blob);
+    });
+  }
+
   function stopPlaybackAndMic() {
     if (state.audioEl) {
       try {
@@ -148,6 +179,26 @@
     } catch {
       // Ignore
     }
+    if (state.mediaRecorder) {
+      try {
+        if (state.mediaRecorder.state !== "inactive") {
+          state.mediaRecorder.onstop = null;
+          state.mediaRecorder.stop();
+        }
+      } catch {
+        // Ignore
+      }
+      state.mediaRecorder = null;
+    }
+    if (state.mediaStream) {
+      try {
+        state.mediaStream.getTracks().forEach((t) => t.stop());
+      } catch {
+        // Ignore
+      }
+      state.mediaStream = null;
+    }
+    state.audioChunks = [];
     if (state.recognition) {
       try {
         state.recognition.stop();
@@ -157,6 +208,7 @@
       state.recognition = null;
     }
     state.isRecording = false;
+    state.isTranscribing = false;
   }
 
   async function ensureShadowRoot() {
@@ -248,21 +300,20 @@
   async function playQuestionTts(q, rate = 1.0) {
     if (!q) return;
     const text = q.tts_text || q.prompt;
-    const lang = q.tts_lang || "ja-JP";
+    const lang = q.tts_lang || getStrictTargetLang(q);
     if (!text) return;
 
     stopPlaybackAndMic();
-    state.audioStatus = "음성 불러오는 중...";
+    state.audioStatus = "뉴럴 음성 불러오는 중...";
     updateAudioStatusEl();
 
-    const ttsResp = await sendMessage({ type: "FETCH_TTS", text, lang });
+    const ttsResp = await sendMessage({ type: "FETCH_TTS_AUDIO", text, lang, rate });
     if (ttsResp && ttsResp.ok && ttsResp.dataUrl) {
       try {
         const audio = new Audio(ttsResp.dataUrl);
-        audio.playbackRate = rate;
         state.audioEl = audio;
         audio.onplay = () => {
-          state.audioStatus = `재생 중 (${rate}x)`;
+          state.audioStatus = `뉴럴 TTS 재생 중 (${rate}x)`;
           updateAudioStatusEl();
         };
         audio.onended = () => {
@@ -316,20 +367,10 @@
     if (el) el.textContent = state.audioStatus;
   }
 
-  function toggleSpeechRecognition(q) {
+  function startWebSpeechFallback(q, targetLang) {
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRec) {
       state.errorMsg = "이 브라우저는 음성 인식을 지원하지 않습니다. 아래 직접 입력칸을 이용해 주세요.";
-      render();
-      return;
-    }
-    if (state.isRecording && state.recognition) {
-      try {
-        state.recognition.stop();
-      } catch {
-        // Ignore
-      }
-      state.isRecording = false;
       render();
       return;
     }
@@ -337,7 +378,7 @@
     stopPlaybackAndMic();
     state.errorMsg = "";
     const rec = new SpeechRec();
-    rec.lang = q.tts_lang || "ja-JP";
+    rec.lang = targetLang;
     rec.interimResults = true;
     rec.continuous = false;
     rec.maxAlternatives = 1;
@@ -351,10 +392,11 @@
       for (let i = 0; i < event.results.length; i++) {
         transcript += event.results[i][0].transcript;
       }
-      state.recognizedText = transcript.trim();
-      state.textDraft = state.recognizedText;
+      const cleaned = sanitizeTranscriptForLang(transcript, targetLang);
+      state.recognizedText = cleaned;
+      state.textDraft = cleaned;
       const tEl = state.shadow?.querySelector("#sg-transcript");
-      if (tEl) tEl.textContent = state.recognizedText || "음성을 듣고 있습니다...";
+      if (tEl) tEl.textContent = cleaned || "음성을 듣고 있습니다...";
       const inputEl = state.shadow?.querySelector("#sg-text-input");
       if (inputEl) inputEl.value = state.textDraft;
       const submitBtn = state.shadow?.querySelector("#sg-submit-btn");
@@ -381,6 +423,126 @@
       state.errorMsg = "마이크를 시작할 수 없습니다. 아래 직접 입력칸을 이용해 주세요.";
       render();
     }
+  }
+
+  async function toggleSpeechRecognition(q) {
+    const targetLang = getStrictTargetLang(q);
+
+    // Stop active MediaRecorder -> send audio to local Whisper STT
+    if (state.isRecording && state.mediaRecorder) {
+      try {
+        state.mediaRecorder.stop();
+      } catch {
+        stopPlaybackAndMic();
+        render();
+      }
+      return;
+    }
+
+    // Stop active fallback Web Speech recognition
+    if (state.isRecording && state.recognition) {
+      try {
+        state.recognition.stop();
+      } catch {
+        // Ignore
+      }
+      state.isRecording = false;
+      render();
+      return;
+    }
+
+    // Primary path: getUserMedia + MediaRecorder -> backend faster-whisper small
+    if (navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== "undefined") {
+      stopPlaybackAndMic();
+      state.errorMsg = "";
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true
+          }
+        });
+        const mimeType = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
+          ? "audio/webm;codecs=opus"
+          : MediaRecorder.isTypeSupported("audio/webm")
+            ? "audio/webm"
+            : "";
+        const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+        state.mediaStream = stream;
+        state.mediaRecorder = recorder;
+        state.audioChunks = [];
+        state.isRecording = true;
+
+        recorder.ondataavailable = (ev) => {
+          if (ev.data && ev.data.size > 0) {
+            state.audioChunks.push(ev.data);
+          }
+        };
+
+        recorder.onstop = async () => {
+          const chunks = state.audioChunks;
+          const recordedType = recorder.mimeType || "audio/webm";
+          if (state.mediaStream) {
+            try {
+              state.mediaStream.getTracks().forEach((t) => t.stop());
+            } catch {
+              // Ignore
+            }
+            state.mediaStream = null;
+          }
+          state.mediaRecorder = null;
+          state.audioChunks = [];
+          state.isRecording = false;
+          state.isTranscribing = true;
+          render();
+
+          try {
+            const blob = new Blob(chunks, { type: recordedType });
+            const audio_base64 = await blobToBase64(blob);
+            const res = await sendMessage({
+              type: "TRANSCRIBE_STT",
+              audio_base64,
+              filename: "mic.webm",
+              lang: targetLang
+            });
+            state.isTranscribing = false;
+
+            if (res && res.ok && typeof res.transcript === "string") {
+              const cleaned = sanitizeTranscriptForLang(res.transcript, targetLang);
+              state.recognizedText = cleaned;
+              state.textDraft = cleaned;
+              if (res.low_volume_warning) {
+                state.errorMsg = "마이크 입력 볼륨이 작게 감지되었습니다. 조금 더 크게 말해 보세요.";
+              }
+              render();
+              return;
+            }
+            // Backend STT offline/unavailable -> inform user and offer Web Speech fallback
+            state.errorMsg = "로컬 Whisper STT 서버에 연결할 수 없습니다. 브라우저 음성 인식 또는 직접 입력을 사용해 주세요.";
+            render();
+          } catch {
+            state.isTranscribing = false;
+            state.errorMsg = "음성 처리 중 오류가 발생했습니다. 직접 입력칸을 사용할 수 있습니다.";
+            render();
+          }
+        };
+
+        recorder.start();
+        render();
+        return;
+      } catch (err) {
+        stopPlaybackAndMic();
+        if (err && err.name === "NotAllowedError") {
+          state.errorMsg = "마이크 권한이 차단되었습니다. 아래 직접 입력칸을 사용하거나 무음 모드를 켜세요.";
+          render();
+          return;
+        }
+        // Fallback to Web Speech API if MediaRecorder fails
+      }
+    }
+
+    startWebSpeechFallback(q, targetLang);
   }
 
   async function submitAnswer({ user_answer = null, self_grade = null, spoken_transcript = null }) {
@@ -712,21 +874,30 @@
     }
 
     if (type === "speaking") {
-      const hasStt = Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
+      const hasMediaRec = Boolean(navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== "undefined");
+      const hasStt = hasMediaRec || Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
+      const targetLang = getStrictTargetLang(q);
+      const micLabel = state.isTranscribing
+        ? "⏳ Whisper 인식 중..."
+        : state.isRecording
+          ? "⏹ 듣는 중... (누르면 인식 시작)"
+          : `🎤 마이크로 말하기 (${targetLang === "en-US" ? "EN 고정" : "JA 고정"})`;
       return `
         <div class="sg-speaking-panel">
           <div class="sg-mic-row">
-            <button type="button" id="sg-mic-btn" class="sg-mic-btn ${state.isRecording ? "recording" : ""}">
-              ${state.isRecording ? "⏹ 듣는 중... (누르면 중지)" : "🎤 마이크로 말하기"}
+            <button type="button" id="sg-mic-btn" class="sg-mic-btn ${state.isRecording ? "recording" : ""}" ${state.isTranscribing ? "disabled" : ""}>
+              ${micLabel}
             </button>
-            <button type="button" id="sg-play-btn" class="sg-btn-secondary">🔊 발음 듣기</button>
+            <button type="button" id="sg-play-btn" class="sg-btn-secondary">🔊 원어민 발음 듣기</button>
           </div>
           <div class="sg-transcript" id="sg-transcript">
-            ${state.recognizedText
-              ? escapeHtml(state.recognizedText)
-              : hasStt
-                ? "인식된 음성이 여기에 표시됩니다."
-                : "현재 브라우저는 음성 인식을 지원하지 않습니다. 아래 직접 입력칸을 사용하세요."}
+            ${state.isTranscribing
+              ? "로컬 Whisper 모델로 음성을 변환하고 있습니다..."
+              : state.recognizedText
+                ? escapeHtml(state.recognizedText)
+                : hasStt
+                  ? "인식된 음성이 여기에 표시됩니다."
+                  : "현재 브라우저는 음성 인식을 지원하지 않습니다. 아래 직접 입력칸을 사용하세요."}
           </div>
           <div class="sg-input-row">
             <input type="text" id="sg-text-input" class="sg-text-input" placeholder="마이크 사용이 어려우면 직접 입력하세요 (Enter 제출)" value="${escapeHtml(state.textDraft)}" autocomplete="off" />

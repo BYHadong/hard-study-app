@@ -76,3 +76,14 @@ class SettingsUpdateRequest(BaseModel):
     interest_tags: Optional[list[str]] = None
     # Allow arbitrary extra keys if passed in raw dict form later
     extra: Optional[dict[str, Any]] = None
+
+
+class SttRecordStartRequest(BaseModel):
+    lang: str = "en-US"
+    max_seconds: int = Field(default=12, ge=1, le=30)
+
+
+class SttTranscribeRequest(BaseModel):
+    audio_base64: str
+    filename: str = "mic.wav"
+    lang: str = "en-US"

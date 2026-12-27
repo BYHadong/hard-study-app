@@ -86,4 +86,19 @@ class TextNormalizer {
     }
     return (isCorrect: best >= 0.82, score: best);
   }
+
+  /// Strict target-language sanitization for STT transcripts:
+  /// - In `en-US` mode, strips accidental Hiragana/Katakana/CJK/Hangul characters.
+  /// - In `ja-JP` mode, preserves Japanese text verbatim (trimmed).
+  static String sanitizeTranscriptForLanguage(String text, String localeId) {
+    final trimmed = text.trim();
+    if (localeId.toLowerCase().startsWith('en')) {
+      final cleaned = trimmed
+          .replaceAll(RegExp(r'[\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF\u3000-\u303F]+'), '')
+          .replaceAll(RegExp(r'\s+'), ' ')
+          .trim();
+      return cleaned;
+    }
+    return trimmed;
+  }
 }

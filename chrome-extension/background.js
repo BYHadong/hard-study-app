@@ -771,12 +771,13 @@ async function handleSkipGate({ domain, reason = "user_skip" }) {
   }
 }
 
-async function handleFetchTts({ text, lang = "ja-JP" }) {
+async function handleFetchTts({ text, lang = "ja-JP", rate = 1.0 }) {
   if (!text) return { ok: false, fallback: true };
+  const clampedRate = Math.min(1.5, Math.max(0.6, Number(rate) || 1.0));
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 5000);
+  const timer = setTimeout(() => controller.abort(), 8000);
   try {
-    const url = `${API_BASE}/api/tts?text=${encodeURIComponent(text)}&lang=${encodeURIComponent(lang)}`;
+    const url = `${API_BASE}/api/tts?text=${encodeURIComponent(text)}&lang=${encodeURIComponent(lang)}&rate=${encodeURIComponent(clampedRate.toFixed(2))}&format=mp3`;
     const resp = await fetch(url, { signal: controller.signal });
     clearTimeout(timer);
     if (!resp.ok) {
@@ -798,6 +799,40 @@ async function handleFetchTts({ text, lang = "ja-JP" }) {
   } catch {
     clearTimeout(timer);
     return { ok: false, fallback: true };
+  }
+}
+
+async function handleTranscribeStt({ audio_base64, filename = "mic.webm", lang = "ja-JP" }) {
+  if (!audio_base64) return { ok: false, fallback: true, error: "empty audio" };
+  try {
+    const res = await fetchJsonWithTimeout(
+      "/api/stt/transcribe",
+      {
+        method: "POST",
+        body: JSON.stringify({
+          audio_base64,
+          filename: filename || "mic.webm",
+          lang
+        })
+      },
+      20000
+    );
+    return {
+      ok: Boolean(res?.ok),
+      transcript: String(res?.transcript || ""),
+      lang: res?.lang || lang,
+      engine: res?.engine || "faster-whisper-small",
+      duration_sec: res?.duration_sec ?? null,
+      mic_level: res?.mic_level ?? null,
+      low_volume_warning: Boolean(res?.low_volume_warning),
+      fallback: false
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      fallback: true,
+      error: String(err?.message || err)
+    };
   }
 }
 
@@ -917,7 +952,10 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
       case "SKIP_GATE":
         return await handleSkipGate(msg);
       case "FETCH_TTS":
+      case "FETCH_TTS_AUDIO":
         return await handleFetchTts(msg);
+      case "TRANSCRIBE_STT":
+        return await handleTranscribeStt(msg);
       case "GET_SETTINGS": {
         const domainInfo = await getMergedBlockedDomains();
         const silent = await getSilentModeState();

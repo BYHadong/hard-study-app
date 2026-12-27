@@ -214,8 +214,91 @@ class ApiClient {
     return _decodeBody(res) as Map<String, dynamic>;
   }
 
-  String ttsEndpointUrl(String text, String lang) {
-    return _uri('/api/tts', {'text': text, 'lang': lang}).toString();
+  String ttsEndpointUrl(String text, String lang, {double rate = 1.0, String format = 'wav'}) {
+    return _uri('/api/tts', {
+      'text': text,
+      'lang': lang,
+      'rate': rate.toStringAsFixed(2),
+      'format': format,
+    }).toString();
+  }
+
+  Future<List<int>?> fetchTtsAudioBytes({
+    required String text,
+    required String lang,
+    double rate = 1.0,
+    String format = 'wav',
+  }) async {
+    try {
+      final uri = _uri('/api/tts', {
+        'text': text,
+        'lang': lang,
+        'rate': rate.toStringAsFixed(2),
+        'format': format,
+      });
+      final res = await _client.get(uri).timeout(const Duration(seconds: 10));
+      if (res.statusCode == 200 && res.bodyBytes.isNotEmpty) {
+        return res.bodyBytes;
+      }
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<bool> startSttRecording({required String lang, int maxSeconds = 12}) async {
+    try {
+      final res = await _client
+          .post(
+            _uri('/api/stt/record/start'),
+            headers: _jsonHeaders,
+            body: jsonEncode({'lang': lang, 'max_seconds': maxSeconds}),
+          )
+          .timeout(const Duration(seconds: 4));
+      return res.statusCode >= 200 && res.statusCode < 300;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<Map<String, dynamic>?> stopSttRecording() async {
+    try {
+      final res = await _client
+          .post(_uri('/api/stt/record/stop'), headers: _jsonHeaders)
+          .timeout(const Duration(seconds: 25));
+      if (res.statusCode >= 200 && res.statusCode < 300) {
+        return _decodeBody(res) as Map<String, dynamic>;
+      }
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<Map<String, dynamic>?> transcribeSttAudio({
+    required String audioBase64,
+    required String filename,
+    required String lang,
+  }) async {
+    try {
+      final res = await _client
+          .post(
+            _uri('/api/stt/transcribe'),
+            headers: _jsonHeaders,
+            body: jsonEncode({
+              'audio_base64': audioBase64,
+              'filename': filename,
+              'lang': lang,
+            }),
+          )
+          .timeout(const Duration(seconds: 25));
+      if (res.statusCode >= 200 && res.statusCode < 300) {
+        return _decodeBody(res) as Map<String, dynamic>;
+      }
+      return null;
+    } catch (_) {
+      return null;
+    }
   }
 }
 

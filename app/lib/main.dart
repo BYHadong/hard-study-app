@@ -12,11 +12,12 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final store = await OfflineStore.create();
   final initialUrl = store.getBackendUrl() ?? AppController.defaultBackendUrl();
+  final api = ApiClient(baseUrl: initialUrl);
   final controller = AppController(
     store: store,
-    api: ApiClient(baseUrl: initialUrl),
-    tts: PlatformTtsService(),
-    stt: PlatformSttService(),
+    api: api,
+    tts: PlatformTtsService(api: api),
+    stt: PlatformSttService(api: api),
     gateBridge: AndroidGateBridge(),
   );
   runApp(HardStudyApp(controller: controller));

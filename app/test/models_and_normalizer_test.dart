@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hard_study_app/models/api_models.dart';
 import 'package:hard_study_app/services/offline_store.dart';
 import 'package:hard_study_app/services/text_normalizer.dart';
+import 'package:hard_study_app/widgets/subject_visuals.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -197,6 +198,46 @@ void main() {
       expect(after.previousAttempts, 1);
       expect(after.previousWrongCount, 1);
       expect(after.message, contains('1번 틀렸습니다'));
+    });
+  });
+
+  group('Neural STT sanitization and diagram classifiers', () {
+    test('sanitizeTranscriptForLanguage strips kana/kanji in en-US and keeps Japanese in ja-JP', () {
+      expect(
+        TextNormalizer.sanitizeTranscriptForLanguage('Hello こんにちは world 世界!', 'en-US'),
+        'Hello world !',
+      );
+      expect(
+        TextNormalizer.sanitizeTranscriptForLanguage('このグッズ、予約しました', 'ja-JP'),
+        'このグッズ、予約しました',
+      );
+    });
+
+    test('classifyCsTopic maps 8+ distinct CS topics', () {
+      final topics = {
+        classifyCsTopic('가상 메모리 TLB 페이지 폴트'),
+        classifyCsTopic('해시 테이블 체이닝 충돌'),
+        classifyCsTopic('TCP 3-way handshake SYN ACK'),
+        classifyCsTopic('데드락 교착상태 환형 대기'),
+        classifyCsTopic('B+Tree 인덱스 리프 노드'),
+        classifyCsTopic('트랜잭션 ACID WAL COMMIT'),
+        classifyCsTopic('프로세스와 스레드 스택 공유'),
+        classifyCsTopic('이진 탐색 시간 복잡도 O(log n)'),
+        classifyCsTopic('HTTP 429 응답 코드'),
+      };
+      expect(topics.length, 9);
+    });
+
+    test('classifyPhysicsTopic maps 6 distinct Physics/Quantum topics', () {
+      final topics = {
+        classifyPhysicsTopic('Bell 상태 |Φ⁺⟩ 얽힘 회로'),
+        classifyPhysicsTopic('블로흐 구 중첩 상태'),
+        classifyPhysicsTopic('패러데이 전자기 유도 법칙'),
+        classifyPhysicsTopic('단진자 주기 유도'),
+        classifyPhysicsTopic('두 물체 충돌 운동량 보존'),
+        classifyPhysicsTopic('특수상대성이론 시간 지연 광시계'),
+      };
+      expect(topics.length, 6);
     });
   });
 }

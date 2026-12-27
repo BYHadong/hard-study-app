@@ -331,10 +331,80 @@ def test_materials_settings_sync_and_ollama_keep_alive_zero(client: TestClient):
 
 
 def test_tts_returns_503_gracefully_on_failure(client: TestClient):
-    with patch("edge_tts.Communicate", side_effect=RuntimeError("offline")):
+    with patch("app.main.synthesize_tts", side_effect=RuntimeError("offline")):
         resp = client.get("/api/tts?text=hello&lang=en-US")
     assert resp.status_code == 503
     assert resp.json()["fallback"] == "client_native_tts"
+
+
+def test_neural_tts_wav_and_whisper_stt_roundtrip(client: TestClient):
+    import base64
+    import re
+
+    # (a) /api/tts WAV output check (24kHz PCM RIFF) + disk caching
+    r_wav = client.get("/api/tts?text=Hello+world&lang=en-US&rate=0.8&format=wav")
+    assert r_wav.status_code == 200
+    assert r_wav.headers["content-type"].startswith("audio/wav")
+    assert r_wav.content[:4] == b"RIFF"
+    assert len(r_wav.content) > 1000
+
+    # Second call should be an instant cache HIT
+    r_wav_hit = client.get("/api/tts?text=Hello+world&lang=en-US&rate=0.8&format=wav")
+    assert r_wav_hit.status_code == 200
+    assert r_wav_hit.headers.get("X-TTS-Cache") == "HIT"
+
+    # (b) End-to-End Neural TTS -> Whisper STT Round-Trip (EN)
+    en_sentence = "Could you drop the repro steps before we ship it?"
+    en_audio = client.get(
+        "/api/tts",
+        params={"text": en_sentence, "lang": "en-US", "rate": 1.0, "format": "wav"},
+    )
+    assert en_audio.status_code == 200
+    en_stt = client.post(
+        "/api/stt/transcribe",
+        json={
+            "audio_base64": base64.b64encode(en_audio.content).decode("ascii"),
+            "filename": "en_test.wav",
+            "lang": "en-US",
+        },
+    )
+    assert en_stt.status_code == 200
+    en_data = en_stt.json()
+    assert en_data["ok"] is True
+    assert en_data["engine"] == "faster-whisper-small"
+    en_text = en_data["transcript"].lower()
+    assert "repro" in en_text or "ship" in en_text, f"Unexpected EN transcript: {en_data}"
+    assert not re.search(r"[\u3040-\u30ff\u4e00-\u9fff]", en_data["transcript"]), (
+        f"Japanese script leaked into EN mode: {en_data['transcript']}"
+    )
+
+    # (c) End-to-End Neural TTS -> Whisper STT Round-Trip (JA)
+    ja_sentence = "このグッズ、予約しました"
+    ja_audio = client.get(
+        "/api/tts",
+        params={"text": ja_sentence, "lang": "ja-JP", "rate": 1.0, "format": "wav"},
+    )
+    assert ja_audio.status_code == 200
+    ja_stt = client.post(
+        "/api/stt/transcribe",
+        json={
+            "audio_base64": base64.b64encode(ja_audio.content).decode("ascii"),
+            "filename": "ja_test.wav",
+            "lang": "ja-JP",
+        },
+    )
+    assert ja_stt.status_code == 200
+    ja_data = ja_stt.json()
+    assert ja_data["ok"] is True
+    sim = compute_similarity(ja_data["transcript"], ja_sentence)
+    assert sim >= 0.85 or ("グッズ" in ja_data["transcript"] and "予約" in ja_data["transcript"]), (
+        f"Unexpected JA transcript ({sim}): {ja_data}"
+    )
+
+    # (d) /api/stt/status reports model loaded
+    st_resp = client.get("/api/stt/status")
+    assert st_resp.status_code == 200
+    assert st_resp.json()["model_loaded"] is True
 
 
 def test_hints_and_non_spoiler_furigana(client: TestClient):

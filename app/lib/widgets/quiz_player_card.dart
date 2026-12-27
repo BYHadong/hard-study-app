@@ -94,11 +94,10 @@ class _QuizPlayerCardState extends State<QuizPlayerCard> {
   Future<void> _playTts() async {
     final text = widget.question.ttsText ?? widget.question.prompt;
     final lang = widget.question.ttsLang ?? (widget.question.subjectCode == 'English' ? 'en-US' : 'ja-JP');
-    final rate = 0.48 * _playbackSpeed;
-    final ok = await widget.ttsService.speak(text, lang: lang, rate: rate);
+    final ok = await widget.ttsService.speak(text, lang: lang, rate: _playbackSpeed);
     if (!ok && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('이 환경에서는 기기 TTS를 사용할 수 없습니다.')),
+        const SnackBar(content: Text('이 환경에서는 음성을 재생할 수 없습니다.')),
       );
     }
   }
@@ -116,12 +115,33 @@ class _QuizPlayerCardState extends State<QuizPlayerCard> {
   }
 
   Future<void> _toggleMic() async {
+    final locale = widget.question.subjectCode == 'English' ? 'en-US' : 'ja-JP';
+    final langLabel = locale == 'en-US' ? '영어 고정' : '일본어 고정';
+
     if (_listeningMic) {
-      await widget.sttService.stopListening();
-      if (mounted) setState(() => _listeningMic = false);
+      setState(() {
+        _listeningMic = false;
+        _sttHint = 'Whisper Neural 음성 분석 중... ($langLabel)';
+      });
+      final stopRes = await widget.sttService.stopListening();
+      if (!mounted) return;
+      setState(() {
+        if (stopRes != null) {
+          if (stopRes.transcript.isNotEmpty) {
+            _textController.text = stopRes.transcript;
+          }
+          if (stopRes.lowVolumeWarning) {
+            _sttHint = '마이크 입력이 작아 자동 증폭(AGC)했습니다. 좀 더 크게 말해 보세요. ($langLabel)';
+          } else {
+            _sttHint = 'Whisper Neural 인식 완료 ($langLabel)';
+          }
+        } else {
+          _sttHint = '음성 인식이 종료되었습니다. ($langLabel)';
+        }
+      });
       return;
     }
-    final locale = widget.question.ttsLang ?? (widget.question.subjectCode == 'English' ? 'en-US' : 'ja-JP');
+
     final started = await widget.sttService.startListening(
       localeId: locale,
       onResult: (text, isFinal) {
@@ -136,7 +156,7 @@ class _QuizPlayerCardState extends State<QuizPlayerCard> {
     if (started) {
       setState(() {
         _listeningMic = true;
-        _sttHint = '듣는 중... ($locale)';
+        _sttHint = '듣는 중... ($langLabel · 다시 누르면 인식 종료)';
       });
     } else {
       setState(() {
@@ -312,7 +332,8 @@ class _QuizPlayerCardState extends State<QuizPlayerCard> {
                         Expanded(
                           flex: 10,
                           child: CsArchitectureStrip(
-                            isHashTopic: q.prompt.contains('해시') || q.prompt.toLowerCase().contains('hash'),
+                            prompt: q.prompt,
+                            tags: q.tags,
                           ),
                         ),
                       ],
@@ -323,7 +344,8 @@ class _QuizPlayerCardState extends State<QuizPlayerCard> {
                       const SizedBox(height: 10),
                     ],
                     CsArchitectureStrip(
-                      isHashTopic: q.prompt.contains('해시') || q.prompt.toLowerCase().contains('hash'),
+                      prompt: q.prompt,
+                      tags: q.tags,
                     ),
                   ],
                   if (codeParts.after.isNotEmpty) ...[
@@ -331,7 +353,7 @@ class _QuizPlayerCardState extends State<QuizPlayerCard> {
                     Text(codeParts.after, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: AppTheme.textPrimary)),
                   ],
                 ] else if (q.subjectCode == 'Physics') ...[
-                  QuantumCircuitCard(prompt: q.prompt),
+                  QuantumCircuitCard(prompt: q.prompt, tags: q.tags),
                 ] else if (q.subjectCode == 'English' && q.ttsText != null && q.ttsText!.isNotEmpty) ...[
                   AudioWaveformPlayer(
                     speed: _playbackSpeed,

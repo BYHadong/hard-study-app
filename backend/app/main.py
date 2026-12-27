@@ -42,8 +42,19 @@ from .schemas import (
     MaterialCreateRequest,
     QuizSubmitRequest,
     SettingsUpdateRequest,
+    SttRecordStartRequest,
+    SttTranscribeRequest,
     SyncUploadRequest,
 )
+from .stt_engine import (
+    ENGINE_NAME as STT_ENGINE_NAME,
+    get_default_input_device_name,
+    is_model_loaded as stt_is_model_loaded,
+    start_mic_recording,
+    stop_and_transcribe_mic,
+    transcribe_audio_base64,
+)
+from .tts_engine import synthesize_tts
 
 
 @asynccontextmanager
@@ -553,20 +564,21 @@ def game_event(payload: GameEventRequest):
 async def tts_audio(
     text: str = Query(..., min_length=1, max_length=300),
     lang: str = Query("ja-JP", pattern="^(ja-JP|en-US)$"),
+    rate: float = Query(1.0, ge=0.6, le=1.5),
+    format: str = Query("mp3", pattern="^(mp3|wav)$"),
 ):
-    voice = "ja-JP-NanamiNeural" if lang == "ja-JP" else "en-US-AriaNeural"
     try:
-        import edge_tts
-
-        communicate = edge_tts.Communicate(text=text, voice=voice)
-        audio_chunks: list[bytes] = []
-        async for chunk in communicate.stream():
-            if chunk.get("type") == "audio":
-                audio_chunks.append(chunk["data"])
-        audio_bytes = b"".join(audio_chunks)
-        if not audio_bytes:
-            raise RuntimeError("Empty audio stream")
-        return Response(content=audio_bytes, media_type="audio/mpeg")
+        audio_bytes, media_type, cache_hit = await synthesize_tts(
+            text=text,
+            lang=lang,
+            rate=rate,
+            fmt=format,  # type: ignore[arg-type]
+        )
+        return Response(
+            content=audio_bytes,
+            media_type=media_type,
+            headers={"X-TTS-Cache": "HIT" if cache_hit else "MISS"},
+        )
     except Exception as exc:
         return JSONResponse(
             status_code=503,
@@ -575,6 +587,49 @@ async def tts_audio(
                 "detail": str(exc),
                 "fallback": "client_native_tts",
             },
+        )
+
+
+@app.get("/api/stt/status")
+def stt_status():
+    return {
+        "ok": True,
+        "engine": STT_ENGINE_NAME,
+        "model_loaded": stt_is_model_loaded(),
+        "default_input_device": get_default_input_device_name(),
+    }
+
+
+@app.post("/api/stt/record/start")
+def stt_record_start(payload: SttRecordStartRequest):
+    try:
+        return start_mic_recording(lang=payload.lang, max_seconds=payload.max_seconds)
+    except Exception as exc:
+        return JSONResponse(
+            status_code=503,
+            content={"ok": False, "error": "mic_unavailable", "detail": str(exc)},
+        )
+
+
+@app.post("/api/stt/record/stop")
+def stt_record_stop():
+    try:
+        return stop_and_transcribe_mic()
+    except Exception as exc:
+        return JSONResponse(
+            status_code=500,
+            content={"ok": False, "error": "stt_failed", "detail": str(exc)},
+        )
+
+
+@app.post("/api/stt/transcribe")
+def stt_transcribe(payload: SttTranscribeRequest):
+    try:
+        return transcribe_audio_base64(audio_base64=payload.audio_base64, lang=payload.lang)
+    except Exception as exc:
+        return JSONResponse(
+            status_code=400,
+            content={"ok": False, "error": "stt_transcribe_failed", "detail": str(exc)},
         )
 
 
