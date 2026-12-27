@@ -40,6 +40,7 @@
     // Interactive question states
     selectedWordIndices: [],
     wordBankOrder: [],
+    choiceOrder: [],
     textDraft: "",
     recognizedText: "",
     isRecording: false,
@@ -277,6 +278,27 @@
     return state.questions[state.currentIndex] || null;
   }
 
+  function shuffleIndices(length) {
+    const n = Math.max(0, Number(length) || 0);
+    const arr = Array.from({ length: n }, (_, i) => i);
+    if (n < 2) return arr;
+    for (let attempt = 0; attempt < 20; attempt++) {
+      for (let i = n - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = arr[i];
+        arr[i] = arr[j];
+        arr[j] = tmp;
+      }
+      const isIdentity = arr.every((val, idx) => val === idx);
+      if (!isIdentity) return arr;
+    }
+    // Guaranteed non-identity fallback
+    const tmp = arr[0];
+    arr[0] = arr[1];
+    arr[1] = tmp;
+    return arr;
+  }
+
   function resetQuestionInputs(q) {
     stopPlaybackAndMic();
     state.selectedWordIndices = [];
@@ -288,11 +310,12 @@
     state.showHint = false;
     state.errorMsg = "";
     state.questionStartedAt = Date.now();
-    if (q && Array.isArray(q.word_blocks) && q.word_blocks.length > 0) {
-      state.wordBankOrder = q.word_blocks.map((_, i) => i).sort(() => Math.random() - 0.5);
-    } else {
-      state.wordBankOrder = [];
-    }
+    state.wordBankOrder = Array.isArray(q?.word_blocks) && q.word_blocks.length > 0
+      ? shuffleIndices(q.word_blocks.length)
+      : [];
+    state.choiceOrder = Array.isArray(q?.choices) && q.choices.length > 0
+      ? shuffleIndices(q.choices.length)
+      : [];
     prefetchQuestionTts(q);
   }
 
@@ -850,12 +873,15 @@
 
     if (type === "mcq") {
       const choices = Array.isArray(q.choices) ? q.choices : [];
+      const order = state.choiceOrder.length === choices.length
+        ? state.choiceOrder
+        : choices.map((_, i) => i);
       return `
         <div class="sg-choices">
-          ${choices.map((c, idx) => `
-            <button type="button" class="sg-choice-btn" data-choice-idx="${idx}">
-              <span class="sg-choice-key">${idx + 1}</span>
-              <span>${escapeHtml(c)}</span>
+          ${order.map((origIdx, pos) => `
+            <button type="button" class="sg-choice-btn" data-choice-idx="${origIdx}">
+              <span class="sg-choice-key">${pos + 1}</span>
+              <span>${escapeHtml(choices[origIdx])}</span>
             </button>
           `).join("")}
         </div>
@@ -881,7 +907,7 @@
             </div>
           </div>
           <div>
-            <div class="sg-wb-label">단어 블록</div>
+            <div class="sg-wb-label">단어 블록 (함정 블록 포함)</div>
             <div class="sg-wb-bank">
               ${availableIndices.map((bankIdx) => `
                 <button type="button" class="sg-wb-chip" data-add-idx="${bankIdx}">
@@ -905,12 +931,15 @@
       const hasBlocks = Array.isArray(q.word_blocks) && q.word_blocks.length > 0;
       let answerUi = "";
       if (hasChoices) {
+        const order = state.choiceOrder.length === q.choices.length
+          ? state.choiceOrder
+          : q.choices.map((_, i) => i);
         answerUi = `
           <div class="sg-choices">
-            ${q.choices.map((c, idx) => `
-              <button type="button" class="sg-choice-btn" data-choice-idx="${idx}">
-                <span class="sg-choice-key">${idx + 1}</span>
-                <span>${escapeHtml(c)}</span>
+            ${order.map((origIdx, pos) => `
+              <button type="button" class="sg-choice-btn" data-choice-idx="${origIdx}">
+                <span class="sg-choice-key">${pos + 1}</span>
+                <span>${escapeHtml(q.choices[origIdx])}</span>
               </button>
             `).join("")}
           </div>
@@ -1422,8 +1451,13 @@
       const q = currentQuestion();
       if (state.phase === "solving" && q?.question_type === "mcq" && !isTextInput) {
         if (["1", "2", "3", "4"].includes(e.key)) {
-          const idx = Number(e.key) - 1;
-          const choice = (q.choices || [])[idx];
+          const visualPos = Number(e.key) - 1;
+          const choices = Array.isArray(q.choices) ? q.choices : [];
+          const order = state.choiceOrder.length === choices.length
+            ? state.choiceOrder
+            : choices.map((_, i) => i);
+          const origIdx = order[visualPos];
+          const choice = origIdx !== undefined ? choices[origIdx] : undefined;
           if (choice !== undefined) {
             e.preventDefault();
             e.stopPropagation();

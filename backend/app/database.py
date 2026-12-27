@@ -252,6 +252,8 @@ def init_db(db_path: Path | None = None) -> None:
                         SET
                             furigana_prompt = ?,
                             hint = ?,
+                            choices_json = ?,
+                            word_blocks_json = ?,
                             word_block_readings_json = ?,
                             references_json = ?,
                             consensus_note = ?,
@@ -261,6 +263,8 @@ def init_db(db_path: Path | None = None) -> None:
                         (
                             q["furigana_prompt"],
                             q.get("hint"),
+                            json.dumps(q["choices"], ensure_ascii=False) if q["choices"] is not None else None,
+                            json.dumps(q["word_blocks"], ensure_ascii=False) if q["word_blocks"] is not None else None,
                             json.dumps(readings, ensure_ascii=False) if readings is not None else None,
                             json.dumps(refs, ensure_ascii=False),
                             consensus,
@@ -276,6 +280,8 @@ def init_db(db_path: Path | None = None) -> None:
                         SET
                             furigana_prompt = ?,
                             hint = ?,
+                            choices_json = ?,
+                            word_blocks_json = ?,
                             word_block_readings_json = ?,
                             references_json = ?,
                             consensus_note = ?,
@@ -285,6 +291,8 @@ def init_db(db_path: Path | None = None) -> None:
                         (
                             q["furigana_prompt"],
                             q.get("hint"),
+                            json.dumps(q["choices"], ensure_ascii=False) if q["choices"] is not None else None,
+                            json.dumps(q["word_blocks"], ensure_ascii=False) if q["word_blocks"] is not None else None,
                             json.dumps(readings, ensure_ascii=False) if readings is not None else None,
                             json.dumps(refs, ensure_ascii=False),
                             consensus,
@@ -301,6 +309,8 @@ def init_db(db_path: Path | None = None) -> None:
                                 prompt = ?,
                                 furigana_prompt = ?,
                                 hint = ?,
+                                choices_json = ?,
+                                word_blocks_json = ?,
                                 word_block_readings_json = ?,
                                 references_json = ?,
                                 consensus_note = ?,
@@ -311,6 +321,8 @@ def init_db(db_path: Path | None = None) -> None:
                                 q["prompt"],
                                 q["furigana_prompt"],
                                 q.get("hint"),
+                                json.dumps(q["choices"], ensure_ascii=False) if q["choices"] is not None else None,
+                                json.dumps(q["word_blocks"], ensure_ascii=False) if q["word_blocks"] is not None else None,
                                 json.dumps(readings, ensure_ascii=False) if readings is not None else None,
                                 json.dumps(refs, ensure_ascii=False),
                                 consensus,

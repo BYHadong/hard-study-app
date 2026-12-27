@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 import '../models/api_models.dart';
 import '../services/stt_service.dart';
@@ -6,6 +7,44 @@ import '../theme/app_theme.dart';
 import 'ime_safe_text_field.dart';
 import 'references_card.dart';
 import 'subject_visuals.dart';
+
+/// Unbiased Fisher-Yates permutation of `0..length-1`.
+/// Guarantees non-identity order for `length >= 2`, and non-reverse order for `length >= 4`.
+List<int> buildShuffledIndices(int length, {Random? random}) {
+  if (length <= 1) return List<int>.generate(length, (i) => i);
+  final rng = random ?? Random();
+  final base = List<int>.generate(length, (i) => i);
+
+  bool isIdentity(List<int> list) {
+    for (var i = 0; i < list.length; i++) {
+      if (list[i] != i) return false;
+    }
+    return true;
+  }
+
+  bool isReverse(List<int> list) {
+    for (var i = 0; i < list.length; i++) {
+      if (list[i] != list.length - 1 - i) return false;
+    }
+    return true;
+  }
+
+  for (var attempt = 0; attempt < 30; attempt++) {
+    final arr = List<int>.from(base);
+    for (var i = arr.length - 1; i > 0; i--) {
+      final j = rng.nextInt(i + 1);
+      final tmp = arr[i];
+      arr[i] = arr[j];
+      arr[j] = tmp;
+    }
+    if (isIdentity(arr)) continue;
+    if (length >= 4 && isReverse(arr)) continue;
+    return arr;
+  }
+
+  // Deterministic non-identity fallback
+  return List<int>.generate(length, (i) => (i + 1) % length);
+}
 
 class QuizPlayerCard extends StatefulWidget {
   final QuizQuestion question;
@@ -46,6 +85,8 @@ class QuizPlayerCard extends StatefulWidget {
 class _QuizPlayerCardState extends State<QuizPlayerCard> {
   final TextEditingController _textController = TextEditingController();
   final List<int> _pickedBlockIndices = [];
+  List<int> _blockBankOrder = [];
+  List<String> _displayChoices = [];
   bool _solutionRevealed = false;
   bool _showHint = false;
   bool _showFurigana = false;
@@ -59,8 +100,23 @@ class _QuizPlayerCardState extends State<QuizPlayerCard> {
   void initState() {
     super.initState();
     _showBlockFurigana = widget.question.subjectCode == 'Japanese';
+    _prepareShuffledOptions(widget.question);
     _textController.addListener(_onTextChanged);
     _prefetchCurrentQuestionAudio();
+  }
+
+  void _prepareShuffledOptions(QuizQuestion q) {
+    final blocks = q.wordBlocks;
+    _blockBankOrder = (blocks != null && blocks.isNotEmpty)
+        ? buildShuffledIndices(blocks.length)
+        : [];
+    final choices = q.choices;
+    if (choices != null && choices.isNotEmpty) {
+      final order = buildShuffledIndices(choices.length);
+      _displayChoices = order.map((i) => choices[i]).toList();
+    } else {
+      _displayChoices = [];
+    }
   }
 
   void _prefetchCurrentQuestionAudio() {
@@ -95,6 +151,7 @@ class _QuizPlayerCardState extends State<QuizPlayerCard> {
       _listeningMic = false;
       _sttHint = null;
       _selectedChoice = null;
+      _prepareShuffledOptions(widget.question);
       _prefetchCurrentQuestionAudio();
     }
   }
@@ -684,7 +741,8 @@ class _QuizPlayerCardState extends State<QuizPlayerCard> {
   Widget _buildAnswerInput(QuizQuestion q, {required bool isWide}) {
     switch (q.questionType) {
       case 'mcq':
-        final choices = q.choices ?? const [];
+        final rawChoices = q.choices ?? const [];
+        final choices = _displayChoices.length == rawChoices.length ? _displayChoices : rawChoices;
         final cards = List.generate(choices.length, (idx) {
           final choice = choices[idx];
           final selected = _selectedChoice == choice;
@@ -763,8 +821,13 @@ class _QuizPlayerCardState extends State<QuizPlayerCard> {
 
       case 'word_blocks':
         final blocks = q.wordBlocks ?? const [];
+        final bankOrder = _blockBankOrder.length == blocks.length
+            ? _blockBankOrder
+            : List<int>.generate(blocks.length, (i) => i);
         final readings = q.wordBlockReadings ?? const {};
-        final assembled = _pickedBlockIndices.map((i) => blocks[i]).join(' ');
+        final assembled = q.subjectCode == 'Japanese'
+            ? _pickedBlockIndices.map((i) => blocks[i]).join('')
+            : _pickedBlockIndices.map((i) => blocks[i]).join(' ');
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -773,7 +836,7 @@ class _QuizPlayerCardState extends State<QuizPlayerCard> {
               children: [
                 const Text('조립 영역', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AppTheme.textSecondary)),
                 Text(
-                  '${_pickedBlockIndices.length} / ${blocks.length} 블록 배치됨',
+                  '선택 ${_pickedBlockIndices.length}개 · 전체 ${blocks.length}개 (함정 블록 포함)',
                   style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.primary),
                 ),
               ],
@@ -810,19 +873,20 @@ class _QuizPlayerCardState extends State<QuizPlayerCard> {
             ),
             const SizedBox(height: 14),
             Wrap(
+              key: const Key('word_block_bank'),
               spacing: 10,
               runSpacing: 10,
-              children: List.generate(blocks.length, (i) {
-                final word = blocks[i];
-                final used = _pickedBlockIndices.contains(i);
+              children: bankOrder.map((origIdx) {
+                final word = blocks[origIdx];
+                final used = _pickedBlockIndices.contains(origIdx);
                 return _buildWordBlockChip(
                   word: word,
                   reading: readings[word],
                   isPicked: false,
                   disabled: used,
-                  onTap: used ? null : () => setState(() => _pickedBlockIndices.add(i)),
+                  onTap: used ? null : () => setState(() => _pickedBlockIndices.add(origIdx)),
                 );
-              }),
+              }).toList(),
             ),
             const SizedBox(height: 14),
             SizedBox(
@@ -839,8 +903,9 @@ class _QuizPlayerCardState extends State<QuizPlayerCard> {
         );
 
       case 'listening':
-        final choices = q.choices;
-        if (choices != null && choices.isNotEmpty) {
+        final rawChoices = q.choices;
+        if (rawChoices != null && rawChoices.isNotEmpty) {
+          final choices = _displayChoices.length == rawChoices.length ? _displayChoices : rawChoices;
           return Column(
             children: choices.map((choice) {
               return Padding(

@@ -461,6 +461,59 @@ def test_tts_voices_failover_and_prefetch(client: TestClient, tmp_path: Path, mo
     assert get_wav.headers.get("X-TTS-Cache") == "HIT"
 
 
+def test_word_blocks_and_choices_shuffled_without_order_leak(client: TestClient):
+    pack = client.get("/api/sync/pack?limit=150").json()["questions"]
+    answer_by_id = {q["id"]: q["answer"] for q in pack}
+
+    wb_pack = [q for q in pack if q["question_type"] == "word_blocks"]
+    assert len(wb_pack) == 5
+
+    # Check every seeded word_blocks item across repeated /api/quiz/next calls
+    seen_orders_by_id: dict[int, set[tuple[str, ...]]] = {q["id"]: set() for q in wb_pack}
+    for _ in range(8):
+        next_qs = client.get("/api/quiz/next?count=20&silent_mode=true").json()["questions"]
+        for q in next_qs:
+            if q["question_type"] != "word_blocks":
+                continue
+            blocks = q["word_blocks"]
+            assert isinstance(blocks, list) and len(blocks) >= 8, f"Expected >=8 blocks on Q{q['id']}, got {blocks}"
+            norm_ans = normalize_text(answer_by_id[q["id"]])
+
+            # No left-to-right prefix may equal normalized answer
+            prefix = ""
+            for b in blocks:
+                prefix += normalize_text(b)
+                assert prefix != norm_ans, f"Left-to-right prefix leaked answer on Q{q['id']}: {blocks}"
+
+            # Distractors must not all sit at the tail
+            dist_idx = [i for i, b in enumerate(blocks) if normalize_text(b) not in norm_ans]
+            assert len(dist_idx) >= 2
+            tail_start = len(blocks) - len(dist_idx)
+            assert not all(i >= tail_start for i in dist_idx), f"Distractors clustered at tail on Q{q['id']}: {blocks}"
+            assert any(i < len(blocks) // 2 for i in dist_idx), f"No distractor in first half on Q{q['id']}: {blocks}"
+
+            seen_orders_by_id[q["id"]].add(tuple(blocks))
+
+    assert any(len(orders) >= 2 for orders in seen_orders_by_id.values()), "Expected block order to vary across calls"
+
+    # Verify MCQ choices vary answer position across calls while exact answer submission grades True
+    mcq_cs = next(q for q in pack if q["subject_code"] == "CS" and q["question_type"] == "mcq")
+    ans_positions: set[int] = set()
+    for _ in range(10):
+        qs = client.get("/api/quiz/next?count=20&subject=CS").json()["questions"]
+        matched = next((x for x in qs if x["id"] == mcq_cs["id"]), None)
+        if matched:
+            ans_positions.add(matched["choices"].index(mcq_cs["answer"]))
+    assert len(ans_positions) >= 2, f"Expected MCQ answer index to vary, got {ans_positions}"
+
+    sub = client.post(
+        "/api/quiz/submit",
+        json={"question_id": mcq_cs["id"], "user_answer": mcq_cs["answer"], "elapsed_ms": 500},
+    )
+    assert sub.status_code == 200
+    assert sub.json()["is_correct"] is True
+
+
 def test_hints_and_non_spoiler_furigana(client: TestClient):
     pack = client.get("/api/sync/pack?limit=150").json()["questions"]
     assert len(pack) >= 44

@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import random
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
@@ -26,6 +27,7 @@ from .database import (
 from .grading import (
     format_history_reminder,
     grade_answer,
+    normalize_text,
     parse_iso,
     update_sm2,
 )
@@ -254,11 +256,101 @@ def _parse_references(raw_json: Optional[str]) -> list[dict[str, str]]:
     return []
 
 
+_SYS_RAND = random.SystemRandom()
+
+
+def _is_bad_word_block_order(
+    shuffled: list[str],
+    original: list[str],
+    norm_answer: str,
+) -> bool:
+    if len(shuffled) >= 4 and shuffled == original:
+        return True
+    if not norm_answer:
+        return False
+
+    # (1) No left-to-right prefix of shuffled may equal normalize_text(answer)
+    prefix = ""
+    for token in shuffled:
+        prefix += normalize_text(token)
+        if prefix == norm_answer:
+            return True
+
+    # (2) Distractors must not all sit in the tail, and >=1 distractor in first half
+    distractor_indices = [
+        i for i, b in enumerate(shuffled) if normalize_text(b) not in norm_answer
+    ]
+    if distractor_indices:
+        tail_start = len(shuffled) - len(distractor_indices)
+        if all(idx >= tail_start for idx in distractor_indices):
+            return True
+        half = max(1, len(shuffled) // 2)
+        if not any(idx < half for idx in distractor_indices):
+            return True
+
+    # (3) Answer block indices (mapped by sentence occurrence position) must NOT be strictly increasing
+    answer_positions: list[tuple[int, int]] = []
+    search_cursor = 0
+    for idx, b in enumerate(shuffled):
+        nb = normalize_text(b)
+        if not nb:
+            continue
+        pos = norm_answer.find(nb, search_cursor)
+        if pos == -1:
+            pos = norm_answer.find(nb)
+        if pos != -1:
+            answer_positions.append((pos, idx))
+    if len(answer_positions) >= 2:
+        answer_positions.sort(key=lambda x: x[0])
+        ordered_indices = [idx for _, idx in answer_positions]
+        if all(ordered_indices[i] < ordered_indices[i + 1] for i in range(len(ordered_indices) - 1)):
+            return True
+
+    return False
+
+
+def shuffle_question_options(
+    word_blocks: Optional[list[str]],
+    choices: Optional[list[str]],
+    answer: Optional[str] = None,
+) -> tuple[Optional[list[str]], Optional[list[str]]]:
+    shuffled_choices: Optional[list[str]] = None
+    if isinstance(choices, list):
+        shuffled_choices = list(choices)
+        if len(shuffled_choices) >= 2:
+            for _ in range(10):
+                _SYS_RAND.shuffle(shuffled_choices)
+                if shuffled_choices != choices:
+                    break
+
+    shuffled_blocks: Optional[list[str]] = None
+    if isinstance(word_blocks, list):
+        norm_answer = normalize_text(answer or "")
+        candidate = list(word_blocks)
+        if len(candidate) >= 4:
+            for _ in range(30):
+                _SYS_RAND.shuffle(candidate)
+                if not _is_bad_word_block_order(candidate, word_blocks, norm_answer):
+                    break
+        elif len(candidate) >= 2:
+            _SYS_RAND.shuffle(candidate)
+        shuffled_blocks = candidate
+
+    return shuffled_blocks, shuffled_choices
+
+
 def _row_to_public_question(row) -> dict[str, Any]:
     """Build /api/quiz/next payload. NEVER includes answer (for auto-graded), past attempts, or reference titles/snippets."""
     is_self = bool(row["is_self_graded"])
     refs = _parse_references(row["references_json"])
     deduped_refs, families = dedupe_and_count_families(refs)
+    raw_choices = json.loads(row["choices_json"]) if row["choices_json"] else None
+    raw_blocks = json.loads(row["word_blocks_json"]) if row["word_blocks_json"] else None
+    shuffled_blocks, shuffled_choices = shuffle_question_options(
+        word_blocks=raw_blocks,
+        choices=raw_choices,
+        answer=row["answer"],
+    )
     return {
         "id": int(row["id"]),
         "subject_code": row["subject_code"],
@@ -269,8 +361,8 @@ def _row_to_public_question(row) -> dict[str, Any]:
         "hint": row["hint"],
         "tts_text": row["tts_text"],
         "tts_lang": row["tts_lang"],
-        "choices": json.loads(row["choices_json"]) if row["choices_json"] else None,
-        "word_blocks": json.loads(row["word_blocks_json"]) if row["word_blocks_json"] else None,
+        "choices": shuffled_choices,
+        "word_blocks": shuffled_blocks,
         "word_block_readings": json.loads(row["word_block_readings_json"]) if row["word_block_readings_json"] else None,
         "difficulty": int(row["difficulty"]),
         "tags": json.loads(row["tags_json"]) if row["tags_json"] else [],
@@ -932,6 +1024,12 @@ async def generate_batch(payload: GenerateBatchRequest):
                 continue
 
             word_blocks = item.get("word_blocks")
+            if isinstance(word_blocks, list) or isinstance(choices, list):
+                word_blocks, choices = shuffle_question_options(
+                    word_blocks=word_blocks if isinstance(word_blocks, list) else None,
+                    choices=choices if isinstance(choices, list) else None,
+                    answer=answer,
+                )
             tags = item.get("tags") if isinstance(item.get("tags"), list) else [payload.theme]
             is_self = bool(item.get("is_self_graded")) or q_type == "self_grade"
             cited_providers = [r["provider"] for r in cited_refs]
@@ -1267,32 +1365,40 @@ def sync_pack(limit: int = Query(150, ge=1, le=500)):
             (limit,),
         ).fetchall()
 
-        items = [
-            {
-                "id": int(r["id"]),
-                "subject_code": r["subject_code"],
-                "subject_name": r["subject_name"],
-                "question_type": r["question_type"],
-                "prompt": r["prompt"],
-                "furigana_prompt": r["furigana_prompt"],
-                "hint": r["hint"],
-                "tts_text": r["tts_text"],
-                "tts_lang": r["tts_lang"],
-                "choices": json.loads(r["choices_json"]) if r["choices_json"] else None,
-                "word_blocks": json.loads(r["word_blocks_json"]) if r["word_blocks_json"] else None,
-                "word_block_readings": json.loads(r["word_block_readings_json"]) if r["word_block_readings_json"] else None,
-                "answer": r["answer"],
-                "explanation": r["explanation"],
-                "difficulty": int(r["difficulty"]),
-                "tags": json.loads(r["tags_json"]) if r["tags_json"] else [],
-                "is_self_graded": bool(r["is_self_graded"]),
-                "self_grade_solution": r["self_grade_solution"],
-                "verification_status": r["verification_status"] or "verified",
-                "references": _parse_references(r["references_json"]),
-                "consensus_note": r["consensus_note"] or "",
-            }
-            for r in rows
-        ]
+        items = []
+        for r in rows:
+            raw_choices = json.loads(r["choices_json"]) if r["choices_json"] else None
+            raw_blocks = json.loads(r["word_blocks_json"]) if r["word_blocks_json"] else None
+            shuffled_blocks, shuffled_choices = shuffle_question_options(
+                word_blocks=raw_blocks,
+                choices=raw_choices,
+                answer=r["answer"],
+            )
+            items.append(
+                {
+                    "id": int(r["id"]),
+                    "subject_code": r["subject_code"],
+                    "subject_name": r["subject_name"],
+                    "question_type": r["question_type"],
+                    "prompt": r["prompt"],
+                    "furigana_prompt": r["furigana_prompt"],
+                    "hint": r["hint"],
+                    "tts_text": r["tts_text"],
+                    "tts_lang": r["tts_lang"],
+                    "choices": shuffled_choices,
+                    "word_blocks": shuffled_blocks,
+                    "word_block_readings": json.loads(r["word_block_readings_json"]) if r["word_block_readings_json"] else None,
+                    "answer": r["answer"],
+                    "explanation": r["explanation"],
+                    "difficulty": int(r["difficulty"]),
+                    "tags": json.loads(r["tags_json"]) if r["tags_json"] else [],
+                    "is_self_graded": bool(r["is_self_graded"]),
+                    "self_grade_solution": r["self_grade_solution"],
+                    "verification_status": r["verification_status"] or "verified",
+                    "references": _parse_references(r["references_json"]),
+                    "consensus_note": r["consensus_note"] or "",
+                }
+            )
         return {
             "generated_at": utc_now_iso(),
             "count": len(items),

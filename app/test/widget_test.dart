@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hard_study_app/main.dart';
@@ -203,5 +204,78 @@ void main() {
     await tester.pump();
     expect(tts.stopCount, greaterThanOrEqualTo(1));
     expect(find.text('음성 준비 완료 · 버튼을 누르면 즉시 재생'), findsOneWidget);
+  });
+
+  test('buildShuffledIndices produces valid non-identity permutations across 50 seeds', () {
+    for (var seed = 0; seed < 50; seed++) {
+      final perm = buildShuffledIndices(8, random: Random(seed));
+      expect(perm.length, 8);
+      expect(perm.toSet().length, 8);
+      expect(perm, isNot([0, 1, 2, 3, 4, 5, 6, 7]));
+      expect(perm, isNot([7, 6, 5, 4, 3, 2, 1, 0]));
+    }
+  });
+
+  testWidgets('QuizPlayerCard shuffles word_blocks stably and submits assembled sentence', (tester) async {
+    const blocks = ['Can', 'you', 'reproduce', 'this', 'bug?', 'delete', 'deploy', 'feature?'];
+    String? submitted;
+    const wbQ = QuizQuestion(
+      id: 101,
+      subjectCode: 'English',
+      subjectName: '영어',
+      questionType: 'word_blocks',
+      prompt: 'Reorder the sentence: 이 버그를 재현할 수 있나요?',
+      wordBlocks: blocks,
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: QuizPlayerCard(
+              question: wbQ,
+              position: 1,
+              total: 1,
+              result: null,
+              submitting: false,
+              isOfflineMode: false,
+              ttsService: NoopTtsService(),
+              sttService: NoopSttService(),
+              onSubmit: ({userAnswer, selfGrade, spokenTranscript}) async {
+                submitted = userAnswer;
+              },
+              onNext: () async {},
+              onSkip: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+
+    List<String> readBankLabels() {
+      final bank = find.byKey(const Key('word_block_bank'));
+      final texts = tester.widgetList<Text>(find.descendant(of: bank, matching: find.byType(Text)));
+      return texts.map((t) => t.data ?? '').toList();
+    }
+
+    final initialOrder = readBankLabels();
+    expect(initialOrder.length, blocks.length);
+    expect(initialOrder, isNot(equals(blocks)));
+    expect(find.textContaining('함정 블록 포함'), findsOneWidget);
+
+    await tester.tap(find.descendant(of: find.byKey(const Key('word_block_bank')), matching: find.text('Can')));
+    await tester.pump();
+    // Bank order must remain stable after tapping a chip
+    expect(readBankLabels(), equals(initialOrder));
+
+    for (final word in ['you', 'reproduce', 'this', 'bug?']) {
+      await tester.tap(find.descendant(of: find.byKey(const Key('word_block_bank')), matching: find.text(word)));
+      await tester.pump();
+    }
+
+    await tester.tap(find.text('제출하기'));
+    await tester.pump();
+    expect(submitted, 'Can you reproduce this bug?');
   });
 }

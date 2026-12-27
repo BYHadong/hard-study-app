@@ -101,7 +101,7 @@ Each JSON object must have:
 - tts_text: clean Japanese or English sentence for TTS if language item, else null
 - tts_lang: "ja-JP" or "en-US" or null
 - choices: list of 4 strings for "mcq", else null
-- word_blocks: list of 5-7 string tokens for "word_blocks", else null
+- word_blocks: list of 7-9 shuffled string tokens including 2-3 plausible distractor tokens for "word_blocks", else null
 - word_block_readings: object mapping kanji word_blocks tokens to hiragana readings for Japanese word_blocks (e.g. {{"切り抜き、": "きりぬき、"}}), else null
 - answer: exact correct answer string
 - explanation: concise Korean explanation
@@ -216,7 +216,7 @@ Return a JSON object with:
 - tts_text: sentence for TTS if language item, else null
 - tts_lang: "ja-JP" or "en-US" or null
 - choices: list of 4 strings for "mcq" (must contain exact answer), else null
-- word_blocks: list of 5-7 string tokens for "word_blocks", else null
+- word_blocks: list of 7-9 shuffled string tokens including 2-3 plausible distractor tokens for "word_blocks", else null
 - word_block_readings: object mapping kanji blocks to hiragana if Japanese word_blocks, else null
 - answer: exact correct answer string
 - explanation: concise Korean explanation grounded ONLY in the sources above
