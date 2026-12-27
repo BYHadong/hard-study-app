@@ -1,6 +1,8 @@
+import 'dart:convert';
 import 'dart:io' show Platform;
 import 'dart:math';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import '../models/api_models.dart';
 import 'android_gate_bridge.dart';
 import 'api_client.dart';
@@ -121,6 +123,7 @@ class AppController extends ChangeNotifier {
       api.baseUrl = savedUrl;
     }
     _silentUntil = store.getSilentUntil();
+    await _ensureBundledSeedPackLoaded();
     _refreshLocalPackMeta();
 
     _gateStatus = await gateBridge.getStatus();
@@ -149,6 +152,23 @@ class AppController extends ChangeNotifier {
 
     _initializing = false;
     notifyListeners();
+  }
+
+  Future<void> _ensureBundledSeedPackLoaded() async {
+    if (store.loadQuizPack().isNotEmpty) return;
+    try {
+      final raw = await rootBundle.loadString('assets/seed_pack.json');
+      final decoded = jsonDecode(raw) as Map<String, dynamic>;
+      final list = decoded['questions'] as List? ?? const [];
+      final questions = list
+          .map((e) => QuizQuestion.fromJson(e as Map<String, dynamic>))
+          .toList();
+      if (questions.isNotEmpty) {
+        await store.saveQuizPack(questions);
+      }
+    } catch (_) {
+      // Gracefully ignore when asset bundle is unavailable in minimal test harnesses.
+    }
   }
 
   void _refreshLocalPackMeta() {

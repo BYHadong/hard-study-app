@@ -553,4 +553,23 @@ void main() {
     final field = tester.widget<TextField>(find.byType(TextField));
     expect(field.controller?.text, 'Let us ship it');
   });
+
+  test('fresh install with offline backend automatically loads bundled 46-question seed pack', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    SharedPreferences.setMockInitialValues({});
+    final store = await OfflineStore.create();
+    final controller = AppController(
+      store: store,
+      api: ApiClient(baseUrl: 'http://127.0.0.1:9'),
+      tts: NoopTtsService(),
+      stt: NoopSttService(),
+      gateBridge: AndroidGateBridge(),
+    );
+
+    await controller.init();
+
+    expect(controller.packCount, greaterThanOrEqualTo(46));
+    expect(controller.currentQuestion, isNotNull);
+    expect(controller.sessionError, isNull);
+  });
 }

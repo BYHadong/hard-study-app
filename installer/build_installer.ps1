@@ -9,12 +9,16 @@ $ErrorActionPreference = "Stop"
 
 $CscPath = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 $SetupCs = "d:\project\hard_study_working\installer\SetupProgram.cs"
+$AppManifest = "d:\project\hard_study_working\installer\app.manifest"
 
 if (-not (Test-Path $CscPath)) {
     throw "csc.exe not found at $CscPath"
 }
 if (-not (Test-Path $ReleaseDir)) {
     throw "Windows Release directory not found: $ReleaseDir"
+}
+if (-not (Test-Path $AppManifest)) {
+    throw "app.manifest not found at $AppManifest"
 }
 
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
@@ -40,6 +44,7 @@ if (Test-Path $SetupExe) { Remove-Item $SetupExe -Force }
     /target:winexe `
     /optimize+ `
     /platform:anycpu `
+    /win32manifest:"$AppManifest" `
     /out:"$SetupExe" `
     /resource:"$PayloadZip,HardStudyApp.payload.zip" `
     /r:System.dll `
