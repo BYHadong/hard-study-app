@@ -1,0 +1,90 @@
+# Hard Study App v1.0.0
+
+> 딴짓하기 전에 **독립 출처 3곳 이상 교차 검증된 문제**를 풀어야 잠금이 풀리는 로컬 AI 기반 자기계발 게이트키퍼  
+> *Local-first study gatekeeper for Chrome, Windows, and Android — powered by Ollama (`gemma4:e4b`, `keep_alive=0`) and strict 3+ independent source verification.*
+
+- **공식 소개 & 다운로드 페이지 (GitHub Pages):** https://byhadong.github.io/hard-study-app/
+- **v1.0.0 릴리스 (설치 파일 모음):** https://github.com/BYHadong/hard-study-app/releases/tag/v1.0.0
+
+---
+
+## 직접 다운로드 (v1.0.0)
+
+| 플랫폼 | 파일 | 링크 |
+| :--- | :--- | :--- |
+| **Windows 설치 마법사** | `HardStudyApp-Setup-1.0.0-windows-x64.exe` | [다운로드](https://github.com/BYHadong/hard-study-app/releases/download/v1.0.0/HardStudyApp-Setup-1.0.0-windows-x64.exe) |
+| **Windows 포터블 번들** | `HardStudyApp-Portable-1.0.0-windows-x64.zip` | [다운로드](https://github.com/BYHadong/hard-study-app/releases/download/v1.0.0/HardStudyApp-Portable-1.0.0-windows-x64.zip) |
+| **Android APK** | `HardStudyApp-v1.0.0-android.apk` | [다운로드](https://github.com/BYHadong/hard-study-app/releases/download/v1.0.0/HardStudyApp-v1.0.0-android.apk) |
+| **Chrome 확장 프로그램** | `HardStudyGatekeeper-ChromeExt-1.0.0.zip` | [다운로드](https://github.com/BYHadong/hard-study-app/releases/download/v1.0.0/HardStudyGatekeeper-ChromeExt-1.0.0.zip) |
+
+---
+
+## 핵심 기능
+
+1. **독립 출처 3곳 이상 교차 검증 (할루시네이션 차단)**
+   - 모든 `*.wikipedia.org` 언어판(`en`, `ko`, `ja` 등)은 통합 **1개 출처 패밀리**로만 취급합니다.
+   - `IETF RFC`, `MDN Web Docs`, `Wikidata`, `OpenAlex`, `OpenStax`, `arXiv`, `CrossRef`, `NIST`, `Qiskit`, `Jisho`, `Tatoeba`, `Wiktionary`, `Datamuse`, `Free Dictionary` 등 **서로 다른 3개 이상 독립 출처**가 확보되지 않으면 출제 및 생성에서 자동 차단됩니다.
+2. **비용 0원 로컬 Ollama (`keep_alive=0`)**
+   - 외부 유료 API 없이 로컬 Ollama(`gemma4:e4b`)로 문제를 생성하며, 모든 요청에 `keep_alive=0`을 적용해 생성 직후 VRAM을 즉시 반환합니다.
+3. **4대 과목 특화 UI (Campus Physics Lab 테마)**
+   - **컴퓨터공학(CS)**: 구문 강조 코드 블록 + 아키텍처 SVG 다이어그램
+   - **물리학·양자컴퓨팅**: 양자 회로 SVG + Dirac 수식 + 블로흐 구면 미니 다이어그램 + 자기 채점 유도 과정
+   - **영어(English)**: 4스킬 듣기·스피킹·문맥 대화 + 파형 플레이어 + 단어별 IPA 발음 비교 + 1시간 무음 모드
+   - **일본어(Japanese)**: 한자 위 후리가나(`<ruby>`) 문장 조립 + 한자 해부 인스펙터
+4. **에스컬레이션 & 팩폭 통계**
+   - 연속 연장 시 요구 문제 수가 `1 → 2 → 3`으로 증가(2시간 이상 미사용 시 초기화)하며, 스킵 사유와 게임 실행 확인 로그를 주간 스택 바·시간대별 히트맵으로 집계합니다.
+5. **집 Wi-Fi 모바일 게이트**
+   - Android 앱은 집 Wi-Fi SSID 연결 시 PC 로컬 백엔드와 `< 1 MB` 초경량 텍스트 퀴즈 팩을 동기화합니다.
+
+---
+
+## 저장소 구조
+
+```text
+hard-study-app/
+├── backend/              # FastAPI + SQLite(study.db) + Ollama + 3중 출처 검증기
+├── app/                  # Flutter 멀티플랫폼 앱 (Windows Desktop & Android)
+├── chrome-extension/     # Manifest V3 도메인 게이트키퍼 & 오버레이 퀴즈
+├── windows-watcher/      # Windows 게임 실행 감지 & 확인 알림 워처
+├── installer/            # Windows Forms 설치 마법사 (SetupProgram.cs + build_installer.ps1)
+├── site/                 # GitHub Pages 정적 랜딩 웹사이트 (Campus Physics Lab 테마)
+├── docs/                 # 기획서(PLAN.md) 및 UI 테마 샘플
+└── .github/workflows/    # GitHub Pages 자동 배포 워크플로우
+```
+
+---
+
+## 빠른 시작
+
+### 1. 백엔드 실행 (PC)
+```powershell
+# Ollama 모델 준비
+ollama pull gemma4:e4b
+
+# FastAPI 서버 실행 (http://0.0.0.0:8765)
+.\backend\run_server.ps1
+```
+
+### 2. 테스트 실행
+```powershell
+.\backend\.venv\Scripts\pytest.exe backend\tests
+```
+
+### 3. Windows 설치 프로그램 빌드
+```powershell
+.\installer\build_installer.ps1
+```
+
+---
+
+## 스크린샷 미리보기
+
+| 컴퓨터공학 (CS) | 물리학·양자컴퓨팅 |
+| :---: | :---: |
+| ![CS](./site/assets/screenshots/sample_1_cs.png) | ![Physics Quantum](./site/assets/screenshots/sample_2_physics_quantum.png) |
+
+| 영어 (English) | 일본어 (Japanese) |
+| :---: | :---: |
+| ![English](./site/assets/screenshots/sample_3_english.png) | ![Japanese](./site/assets/screenshots/sample_4_japanese.png) |
+
+전체 8종 스크린샷과 인터랙티브 갤러리는 [GitHub Pages](https://byhadong.github.io/hard-study-app/)에서 확인할 수 있습니다.

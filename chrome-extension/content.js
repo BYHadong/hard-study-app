@@ -1,0 +1,1167 @@
+(() => {
+  if (window.self !== window.top) return;
+  if (window.__studyGatekeeperInjected) return;
+  window.__studyGatekeeperInjected = true;
+
+  const RECHECK_INTERVAL_MS = 15000;
+  const MEDIA_PAUSE_INTERVAL_MS = 1000;
+
+  const QUESTION_TYPE_LABELS = {
+    mcq: "객관식",
+    word_blocks: "단어 블록 조립",
+    short_answer: "단답형",
+    listening: "듣기 (Listening)",
+    speaking: "말하기 (Speaking)",
+    self_grade: "자가 채점"
+  };
+
+  const state = {
+    domain: normalizeHost(window.location.hostname),
+    gate: null,
+    silentMode: false,
+    showFurigana: true,
+    showHint: false,
+    overlayHost: null,
+    shadow: null,
+    cssText: null,
+    prevOverflow: null,
+    mediaPauseTimer: null,
+    recheckTimer: null,
+    isModalOpen: false,
+    isLoading: false,
+    questions: [],
+    currentIndex: 0,
+    solvedIds: [],
+    phase: "solving", // solving | result | roast | loading
+    submitResult: null,
+    roastInfo: null,
+    questionStartedAt: 0,
+    // Interactive question states
+    selectedWordIndices: [],
+    wordBankOrder: [],
+    textDraft: "",
+    recognizedText: "",
+    isRecording: false,
+    recognition: null,
+    audioEl: null,
+    audioStatus: "",
+    solutionRevealed: false,
+    errorMsg: "",
+    lastUrl: window.location.href
+  };
+
+  function normalizeHost(hostname) {
+    return String(hostname || "").toLowerCase().replace(/^www\./, "").replace(/\.$/, "");
+  }
+
+  function sendMessage(msg) {
+    return new Promise((resolve) => {
+      try {
+        chrome.runtime.sendMessage(msg, (resp) => {
+          if (chrome.runtime.lastError) {
+            resolve({ ok: false, error: chrome.runtime.lastError.message });
+          } else {
+            resolve(resp);
+          }
+        });
+      } catch (err) {
+        resolve({ ok: false, error: String(err?.message || err) });
+      }
+    });
+  }
+
+  function escapeHtml(str) {
+    return String(str ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function renderPromptWithCode(promptText) {
+    const raw = String(promptText ?? "");
+    const fenceRe = /```[a-zA-Z0-9_+-]*\n?([\s\S]*?)```/g;
+    let out = "";
+    let lastIndex = 0;
+    let m;
+    while ((m = fenceRe.exec(raw)) !== null) {
+      const before = raw.slice(lastIndex, m.index);
+      if (before) {
+        out += escapeHtml(before).replace(/\n/g, "<br/>");
+      }
+      out += `<pre class="sg-code-block"><code>${escapeHtml(m[1].replace(/\n$/, ""))}</code></pre>`;
+      lastIndex = fenceRe.lastIndex;
+    }
+    const tail = raw.slice(lastIndex);
+    if (tail) {
+      out += escapeHtml(tail).replace(/\n/g, "<br/>");
+    }
+    return out;
+  }
+
+  function safeHttpUrl(raw) {
+    try {
+      const u = new URL(String(raw || ""));
+      if (u.protocol === "https:" || u.protocol === "http:") {
+        return u.href;
+      }
+      return "";
+    } catch {
+      return "";
+    }
+  }
+
+  function escalationLabel(level, required) {
+    if (level >= 3) return `${level}단계 집중 단속: ${required}문제`;
+    if (level === 2) return `2단계 연속 연장: ${required}문제`;
+    return `1단계 통행세: ${required}문제`;
+  }
+
+  function pauseAllMedia() {
+    const mediaNodes = document.querySelectorAll("video, audio");
+    mediaNodes.forEach((el) => {
+      try {
+        if (!el.paused && !el.ended) {
+          el.pause();
+        }
+      } catch {
+        // Ignore cross-origin or detached media errors
+      }
+    });
+  }
+
+  function stopPlaybackAndMic() {
+    if (state.audioEl) {
+      try {
+        state.audioEl.pause();
+        state.audioEl.src = "";
+      } catch {
+        // Ignore
+      }
+      state.audioEl = null;
+    }
+    try {
+      if (window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+      }
+    } catch {
+      // Ignore
+    }
+    if (state.recognition) {
+      try {
+        state.recognition.stop();
+      } catch {
+        // Ignore
+      }
+      state.recognition = null;
+    }
+    state.isRecording = false;
+  }
+
+  async function ensureShadowRoot() {
+    if (state.overlayHost && document.documentElement.contains(state.overlayHost)) {
+      return state.shadow;
+    }
+
+    if (state.cssText === null) {
+      try {
+        const res = await fetch(chrome.runtime.getURL("overlay.css"));
+        state.cssText = await res.text();
+      } catch {
+        state.cssText = ":host{position:fixed;inset:0;z-index:2147483647;background:#0f172a;color:#fff;}";
+      }
+    }
+
+    const host = document.createElement("div");
+    host.id = "study-gatekeeper-root";
+    const shadow = host.attachShadow({ mode: "open" });
+    const styleEl = document.createElement("style");
+    styleEl.textContent = state.cssText;
+    const mountEl = document.createElement("div");
+    mountEl.id = "sg-mount";
+    shadow.appendChild(styleEl);
+    shadow.appendChild(mountEl);
+
+    (document.documentElement || document.body).appendChild(host);
+    state.overlayHost = host;
+    state.shadow = shadow;
+    return shadow;
+  }
+
+  function openModalShell() {
+    if (!state.isModalOpen) {
+      state.prevOverflow = document.documentElement.style.overflow;
+      document.documentElement.style.overflow = "hidden";
+      state.isModalOpen = true;
+    }
+    pauseAllMedia();
+    if (state.mediaPauseTimer) clearInterval(state.mediaPauseTimer);
+    state.mediaPauseTimer = setInterval(pauseAllMedia, MEDIA_PAUSE_INTERVAL_MS);
+  }
+
+  function closeModalShell() {
+    stopPlaybackAndMic();
+    if (state.mediaPauseTimer) {
+      clearInterval(state.mediaPauseTimer);
+      state.mediaPauseTimer = null;
+    }
+    if (state.overlayHost && state.overlayHost.parentNode) {
+      state.overlayHost.parentNode.removeChild(state.overlayHost);
+    }
+    state.overlayHost = null;
+    state.shadow = null;
+    if (state.isModalOpen) {
+      document.documentElement.style.overflow = state.prevOverflow ?? "";
+      state.prevOverflow = null;
+      state.isModalOpen = false;
+    }
+  }
+
+  function currentQuestion() {
+    return state.questions[state.currentIndex] || null;
+  }
+
+  function resetQuestionInputs(q) {
+    stopPlaybackAndMic();
+    state.selectedWordIndices = [];
+    state.textDraft = "";
+    state.recognizedText = "";
+    state.audioStatus = "";
+    state.solutionRevealed = false;
+    state.showHint = false;
+    state.errorMsg = "";
+    state.questionStartedAt = Date.now();
+    if (q && Array.isArray(q.word_blocks) && q.word_blocks.length > 0) {
+      state.wordBankOrder = q.word_blocks.map((_, i) => i).sort(() => Math.random() - 0.5);
+    } else {
+      state.wordBankOrder = [];
+    }
+  }
+
+  function joinWordBlocks(tokens) {
+    const joined = tokens.join(" ");
+    const hasJapaneseOrCjk = /[\u3040-\u30ff\u3400-\u9faf]/.test(joined);
+    return hasJapaneseOrCjk ? tokens.join("") : tokens.join(" ").replace(/\s+/g, " ").trim();
+  }
+
+  async function playQuestionTts(q, rate = 1.0) {
+    if (!q) return;
+    const text = q.tts_text || q.prompt;
+    const lang = q.tts_lang || "ja-JP";
+    if (!text) return;
+
+    stopPlaybackAndMic();
+    state.audioStatus = "음성 불러오는 중...";
+    updateAudioStatusEl();
+
+    const ttsResp = await sendMessage({ type: "FETCH_TTS", text, lang });
+    if (ttsResp && ttsResp.ok && ttsResp.dataUrl) {
+      try {
+        const audio = new Audio(ttsResp.dataUrl);
+        audio.playbackRate = rate;
+        state.audioEl = audio;
+        audio.onplay = () => {
+          state.audioStatus = `재생 중 (${rate}x)`;
+          updateAudioStatusEl();
+        };
+        audio.onended = () => {
+          state.audioStatus = "재생 완료 · 다시 듣기 가능";
+          updateAudioStatusEl();
+        };
+        audio.onerror = () => {
+          speakWithBrowserTts(text, lang, rate);
+        };
+        await audio.play();
+        return;
+      } catch {
+        // Fall back to Web Speech API
+      }
+    }
+    speakWithBrowserTts(text, lang, rate);
+  }
+
+  function speakWithBrowserTts(text, lang, rate = 1.0) {
+    if (!("speechSynthesis" in window)) {
+      state.audioStatus = "이 브라우저는 음성 합성을 지원하지 않습니다.";
+      updateAudioStatusEl();
+      return;
+    }
+    try {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = lang || "ja-JP";
+      utter.rate = rate;
+      utter.onstart = () => {
+        state.audioStatus = `브라우저 TTS 재생 중 (${rate}x)`;
+        updateAudioStatusEl();
+      };
+      utter.onend = () => {
+        state.audioStatus = "재생 완료 · 다시 듣기 가능";
+        updateAudioStatusEl();
+      };
+      utter.onerror = () => {
+        state.audioStatus = "음성 재생 실패 (다시 시도해 주세요)";
+        updateAudioStatusEl();
+      };
+      window.speechSynthesis.speak(utter);
+    } catch {
+      state.audioStatus = "음성 재생 실패";
+      updateAudioStatusEl();
+    }
+  }
+
+  function updateAudioStatusEl() {
+    const el = state.shadow?.querySelector("#sg-audio-status");
+    if (el) el.textContent = state.audioStatus;
+  }
+
+  function toggleSpeechRecognition(q) {
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRec) {
+      state.errorMsg = "이 브라우저는 음성 인식을 지원하지 않습니다. 아래 직접 입력칸을 이용해 주세요.";
+      render();
+      return;
+    }
+    if (state.isRecording && state.recognition) {
+      try {
+        state.recognition.stop();
+      } catch {
+        // Ignore
+      }
+      state.isRecording = false;
+      render();
+      return;
+    }
+
+    stopPlaybackAndMic();
+    state.errorMsg = "";
+    const rec = new SpeechRec();
+    rec.lang = q.tts_lang || "ja-JP";
+    rec.interimResults = true;
+    rec.continuous = false;
+    rec.maxAlternatives = 1;
+
+    rec.onstart = () => {
+      state.isRecording = true;
+      render();
+    };
+    rec.onresult = (event) => {
+      let transcript = "";
+      for (let i = 0; i < event.results.length; i++) {
+        transcript += event.results[i][0].transcript;
+      }
+      state.recognizedText = transcript.trim();
+      state.textDraft = state.recognizedText;
+      const tEl = state.shadow?.querySelector("#sg-transcript");
+      if (tEl) tEl.textContent = state.recognizedText || "음성을 듣고 있습니다...";
+      const inputEl = state.shadow?.querySelector("#sg-text-input");
+      if (inputEl) inputEl.value = state.textDraft;
+      const submitBtn = state.shadow?.querySelector("#sg-submit-btn");
+      if (submitBtn) submitBtn.disabled = !state.textDraft.trim();
+    };
+    rec.onerror = (event) => {
+      state.isRecording = false;
+      const reason = event?.error || "unknown";
+      state.errorMsg = reason === "not-allowed"
+        ? "마이크 권한이 차단되었습니다. 아래 직접 입력칸을 사용하거나 무음 모드를 켜세요."
+        : `음성 인식 오류 (${reason}). 아래 직접 입력칸을 사용할 수 있습니다.`;
+      render();
+    };
+    rec.onend = () => {
+      state.isRecording = false;
+      render();
+    };
+
+    state.recognition = rec;
+    try {
+      rec.start();
+    } catch {
+      state.isRecording = false;
+      state.errorMsg = "마이크를 시작할 수 없습니다. 아래 직접 입력칸을 이용해 주세요.";
+      render();
+    }
+  }
+
+  async function submitAnswer({ user_answer = null, self_grade = null, spoken_transcript = null }) {
+    const q = currentQuestion();
+    if (!q || state.isLoading) return;
+    stopPlaybackAndMic();
+    state.isLoading = true;
+    state.errorMsg = "";
+    render();
+
+    const elapsed_ms = Math.max(0, Date.now() - (state.questionStartedAt || Date.now()));
+    const res = await sendMessage({
+      type: "SUBMIT_QUIZ",
+      payload: {
+        question_id: q.id,
+        user_answer,
+        self_grade,
+        spoken_transcript,
+        elapsed_ms
+      }
+    });
+
+    state.isLoading = false;
+    if (!res || res.ok === false) {
+      state.errorMsg = "채점 요청 중 오류가 발생했습니다. 다시 시도해 주세요.";
+      render();
+      return;
+    }
+
+    state.solvedIds.push(q.id);
+    state.submitResult = res;
+    state.phase = "result";
+    render();
+  }
+
+  async function handleNextOrUnlock() {
+    const required = state.gate?.required_questions || 1;
+    if (state.currentIndex + 1 < required && state.currentIndex + 1 < state.questions.length) {
+      state.currentIndex += 1;
+      state.phase = "solving";
+      state.submitResult = null;
+      resetQuestionInputs(currentQuestion());
+      render();
+      return;
+    }
+
+    // Completed all required questions -> unlock!
+    state.isLoading = true;
+    render();
+    const duration = state.gate?.unlock_duration_minutes || 15;
+    const unlocked = await sendMessage({
+      type: "UNLOCK_GATE",
+      domain: state.gate?.target || state.domain,
+      solved_question_ids: state.solvedIds,
+      duration_minutes: duration
+    });
+    state.isLoading = false;
+    state.gate = { ...(state.gate || {}), ...(unlocked || {}), unlocked: true };
+    closeModalShell();
+  }
+
+  async function handleSkip() {
+    if (state.isLoading) return;
+    stopPlaybackAndMic();
+    state.isLoading = true;
+    render();
+    const res = await sendMessage({
+      type: "SKIP_GATE",
+      domain: state.gate?.target || state.domain,
+      reason: "user_skip"
+    });
+    state.isLoading = false;
+    state.roastInfo = res || {
+      roast_message: "건너뛰기 기록 완료! 15분 뒤에 더 매운 문제로 돌아옵니다.",
+      today_skip_count: 1
+    };
+    state.phase = "roast";
+    render();
+
+    setTimeout(() => {
+      state.gate = { ...(state.gate || {}), ...(res || {}), unlocked: true };
+      closeModalShell();
+    }, 2500);
+  }
+
+  async function swapAudioQuestionIfNeeded() {
+    const q = currentQuestion();
+    if (
+      state.silentMode &&
+      state.phase === "solving" &&
+      q &&
+      (q.question_type === "listening" || q.question_type === "speaking")
+    ) {
+      stopPlaybackAndMic();
+      state.isLoading = true;
+      render();
+      const quizRes = await sendMessage({
+        type: "GET_QUIZ",
+        count: 1,
+        silent_mode: true
+      });
+      state.isLoading = false;
+      if (quizRes?.questions?.length > 0) {
+        state.questions[state.currentIndex] = quizRes.questions[0];
+        resetQuestionInputs(currentQuestion());
+      }
+    }
+  }
+
+  async function handleToggleSilentMode() {
+    const nextEnabled = !state.silentMode;
+    const silentRes = await sendMessage({
+      type: "SET_SILENT_MODE",
+      enabled: nextEnabled,
+      duration_minutes: 60
+    });
+    state.silentMode = Boolean(silentRes?.active);
+    await swapAudioQuestionIfNeeded();
+    render();
+  }
+
+  function buildHeaderHtml() {
+    const level = state.gate?.escalation_level || 1;
+    const required = state.gate?.required_questions || state.questions.length || 1;
+    const currentDisplay = Math.min(state.currentIndex + 1, required);
+    const pct = state.phase === "result"
+      ? Math.round((currentDisplay / required) * 100)
+      : Math.round(((currentDisplay - 1) / required) * 100);
+    const levelCls = level >= 3 ? "level-3" : level === 2 ? "level-2" : "level-1";
+
+    return `
+      <div class="sg-header">
+        <div class="sg-title-group">
+          <div class="sg-badges">
+            <span class="sg-badge sg-badge-escalation ${levelCls}">
+              ${escapeHtml(escalationLabel(level, required))}
+            </span>
+            <span class="sg-badge sg-badge-domain">${escapeHtml(state.gate?.target || state.domain)}</span>
+            ${state.gate?.online === false ? `<span class="sg-badge sg-badge-offline">오프라인 캐시</span>` : ""}
+          </div>
+        </div>
+        <div class="sg-progress-wrap">
+          <span class="sg-progress-text">${currentDisplay} / ${required}</span>
+          <div class="sg-progress-bar">
+            <div class="sg-progress-fill" style="width:${pct}%"></div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function hasWordBlockReadings(q) {
+    return Boolean(
+      q &&
+      q.word_block_readings &&
+      typeof q.word_block_readings === "object" &&
+      Object.keys(q.word_block_readings).length > 0
+    );
+  }
+
+  function renderWordBlockLabel(token, q) {
+    const reading = q?.word_block_readings?.[token];
+    if (state.showFurigana && reading && reading !== token) {
+      return `<ruby>${escapeHtml(token)}<rt>${escapeHtml(reading)}</rt></ruby>`;
+    }
+    return escapeHtml(token);
+  }
+
+  function buildToolbarHtml(q) {
+    const typeLabel = QUESTION_TYPE_LABELS[q.question_type] || q.question_type;
+    const hasBlockRuby = hasWordBlockReadings(q);
+    const hasReadingFurigana =
+      Boolean(q.furigana_prompt) &&
+      q.question_type !== "listening" &&
+      q.question_type !== "word_blocks";
+    const showFuriganaToggle = hasBlockRuby || hasReadingFurigana;
+    const hasHint = Boolean(q.hint && String(q.hint).trim());
+    const sourceCount = Number(q.independent_source_count || q.source_count || 0);
+    const providers = Array.isArray(q.source_providers) ? q.source_providers.filter(Boolean) : [];
+    const verifiedBadge = sourceCount >= 2 && providers.length > 0
+      ? `<span class="sg-pill sg-pill-verified">✓ 교차 검증 · 독립 출처 ${sourceCount}곳 (${escapeHtml(providers.join(" · "))})</span>`
+      : "";
+
+    return `
+      <div class="sg-toolbar">
+        <div class="sg-meta-pills">
+          <span class="sg-pill">${escapeHtml(q.subject_name || q.subject_code)}</span>
+          <span class="sg-pill sg-pill-type">${escapeHtml(typeLabel)}</span>
+          ${verifiedBadge}
+        </div>
+        <div class="sg-tool-actions">
+          ${hasHint ? `
+            <button type="button" id="sg-hint-btn" class="sg-chip-btn ${state.showHint ? "active" : ""}">
+              ${state.showHint ? "힌트 숨기기" : "힌트 보기"}
+            </button>
+          ` : ""}
+          ${showFuriganaToggle ? `
+            <button type="button" id="sg-furigana-btn" class="sg-chip-btn ${state.showFurigana ? "active" : ""}">
+              한자 후리가나 ${state.showFurigana ? "ON" : "OFF"}
+            </button>
+          ` : ""}
+          <button type="button" id="sg-silent-btn" class="sg-chip-btn ${state.silentMode ? "active" : ""}">
+            ${state.silentMode ? "🔇 무음 모드 켜짐 (1h)" : "지금은 말 못 해 (1시간 무음 모드)"}
+          </button>
+        </div>
+      </div>
+    `;
+  }
+
+  function buildInteractionHtml(q) {
+    const type = q.question_type;
+
+    if (type === "mcq") {
+      const choices = Array.isArray(q.choices) ? q.choices : [];
+      return `
+        <div class="sg-choices">
+          ${choices.map((c, idx) => `
+            <button type="button" class="sg-choice-btn" data-choice-idx="${idx}">
+              <span class="sg-choice-key">${idx + 1}</span>
+              <span>${escapeHtml(c)}</span>
+            </button>
+          `).join("")}
+        </div>
+      `;
+    }
+
+    if (type === "word_blocks") {
+      const blocks = Array.isArray(q.word_blocks) ? q.word_blocks : [];
+      const selectedTokens = state.selectedWordIndices.map((i) => blocks[i]);
+      const availableIndices = state.wordBankOrder.filter((i) => !state.selectedWordIndices.includes(i));
+      return `
+        <div class="sg-wb-section">
+          <div>
+            <div class="sg-wb-label">조립한 문장 (탭해서 빼기)</div>
+            <div class="sg-wb-answer" id="sg-wb-answer">
+              ${selectedTokens.length === 0
+                ? `<span class="sg-wb-placeholder">아래 단어 블록을 순서대로 눌러 문장을 완성하세요</span>`
+                : state.selectedWordIndices.map((bankIdx) => `
+                    <button type="button" class="sg-wb-chip in-answer" data-remove-idx="${bankIdx}">
+                      ${renderWordBlockLabel(blocks[bankIdx], q)}
+                    </button>
+                  `).join("")}
+            </div>
+          </div>
+          <div>
+            <div class="sg-wb-label">단어 블록</div>
+            <div class="sg-wb-bank">
+              ${availableIndices.map((bankIdx) => `
+                <button type="button" class="sg-wb-chip" data-add-idx="${bankIdx}">
+                  ${renderWordBlockLabel(blocks[bankIdx], q)}
+                </button>
+              `).join("")}
+            </div>
+          </div>
+          <div class="sg-footer-right">
+            <button type="button" id="sg-wb-clear" class="sg-btn-secondary">초기화</button>
+            <button type="button" id="sg-submit-btn" class="sg-btn-primary" ${selectedTokens.length === 0 ? "disabled" : ""}>
+              정답 제출
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    if (type === "listening") {
+      const hasChoices = Array.isArray(q.choices) && q.choices.length > 0;
+      const hasBlocks = Array.isArray(q.word_blocks) && q.word_blocks.length > 0;
+      let answerUi = "";
+      if (hasChoices) {
+        answerUi = `
+          <div class="sg-choices">
+            ${q.choices.map((c, idx) => `
+              <button type="button" class="sg-choice-btn" data-choice-idx="${idx}">
+                <span class="sg-choice-key">${idx + 1}</span>
+                <span>${escapeHtml(c)}</span>
+              </button>
+            `).join("")}
+          </div>
+        `;
+      } else if (hasBlocks) {
+        const blocks = q.word_blocks;
+        const selectedTokens = state.selectedWordIndices.map((i) => blocks[i]);
+        const availableIndices = state.wordBankOrder.filter((i) => !state.selectedWordIndices.includes(i));
+        answerUi = `
+          <div class="sg-wb-section">
+            <div class="sg-wb-answer">
+              ${selectedTokens.length === 0
+                ? `<span class="sg-wb-placeholder">들린 내용에 맞는 블록을 선택하세요</span>`
+                : state.selectedWordIndices.map((bankIdx) => `
+                    <button type="button" class="sg-wb-chip in-answer" data-remove-idx="${bankIdx}">
+                      ${renderWordBlockLabel(blocks[bankIdx], q)}
+                    </button>
+                  `).join("")}
+            </div>
+            <div class="sg-wb-bank">
+              ${availableIndices.map((bankIdx) => `
+                <button type="button" class="sg-wb-chip" data-add-idx="${bankIdx}">
+                  ${renderWordBlockLabel(blocks[bankIdx], q)}
+                </button>
+              `).join("")}
+            </div>
+            <div class="sg-footer-right">
+              <button type="button" id="sg-wb-clear" class="sg-btn-secondary">초기화</button>
+              <button type="button" id="sg-submit-btn" class="sg-btn-primary" ${selectedTokens.length === 0 ? "disabled" : ""}>
+                정답 제출
+              </button>
+            </div>
+          </div>
+        `;
+      } else {
+        answerUi = `
+          <div class="sg-input-row">
+            <input type="text" id="sg-text-input" class="sg-text-input" placeholder="들린 문장이나 뜻을 입력하세요 (Enter 제출)" value="${escapeHtml(state.textDraft)}" autocomplete="off" />
+            <div class="sg-footer-right">
+              <button type="button" id="sg-submit-btn" class="sg-btn-primary" ${state.textDraft.trim() ? "" : "disabled"}>정답 제출</button>
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="sg-audio-panel">
+          <button type="button" id="sg-play-btn" class="sg-btn-primary">🔊 듣기 / 다시 듣기</button>
+          <button type="button" id="sg-slow-btn" class="sg-btn-secondary">🐢 0.8x 느리게</button>
+          <span class="sg-audio-status" id="sg-audio-status">${escapeHtml(state.audioStatus || "버튼을 눌러 음성을 재생하세요")}</span>
+        </div>
+        ${answerUi}
+      `;
+    }
+
+    if (type === "speaking") {
+      const hasStt = Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
+      return `
+        <div class="sg-speaking-panel">
+          <div class="sg-mic-row">
+            <button type="button" id="sg-mic-btn" class="sg-mic-btn ${state.isRecording ? "recording" : ""}">
+              ${state.isRecording ? "⏹ 듣는 중... (누르면 중지)" : "🎤 마이크로 말하기"}
+            </button>
+            <button type="button" id="sg-play-btn" class="sg-btn-secondary">🔊 발음 듣기</button>
+          </div>
+          <div class="sg-transcript" id="sg-transcript">
+            ${state.recognizedText
+              ? escapeHtml(state.recognizedText)
+              : hasStt
+                ? "인식된 음성이 여기에 표시됩니다."
+                : "현재 브라우저는 음성 인식을 지원하지 않습니다. 아래 직접 입력칸을 사용하세요."}
+          </div>
+          <div class="sg-input-row">
+            <input type="text" id="sg-text-input" class="sg-text-input" placeholder="마이크 사용이 어려우면 직접 입력하세요 (Enter 제출)" value="${escapeHtml(state.textDraft)}" autocomplete="off" />
+            <div class="sg-footer-right">
+              <button type="button" id="sg-submit-btn" class="sg-btn-primary" ${state.textDraft.trim() ? "" : "disabled"}>
+                제출하기
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    if (type === "self_grade") {
+      if (!state.solutionRevealed) {
+        return `
+          <div class="sg-input-row">
+            <button type="button" id="sg-reveal-btn" class="sg-btn-primary">풀이 / 정답 확인</button>
+          </div>
+        `;
+      }
+      return `
+        <div class="sg-solution-box">${escapeHtml(q.self_grade_solution || "해설이 없습니다.")}</div>
+        <div class="sg-grade-row">
+          <button type="button" class="sg-grade-btn sg-grade-good" data-self-grade="good">맞음 (good)</button>
+          <button type="button" class="sg-grade-btn sg-grade-hard" data-self-grade="hard">애매함 (hard)</button>
+          <button type="button" class="sg-grade-btn sg-grade-again" data-self-grade="again">틀림 (again)</button>
+        </div>
+      `;
+    }
+
+    // Default: short_answer
+    return `
+      <div class="sg-input-row">
+        <input type="text" id="sg-text-input" class="sg-text-input" placeholder="정답을 입력하세요 (Enter 제출)" value="${escapeHtml(state.textDraft)}" autocomplete="off" />
+        <div class="sg-footer-right">
+          <button type="button" id="sg-submit-btn" class="sg-btn-primary" ${state.textDraft.trim() ? "" : "disabled"}>정답 제출</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function buildResultHtml() {
+    const r = state.submitResult || {};
+    const q = currentQuestion() || {};
+    const isCorrect = Boolean(r.is_correct);
+    const required = state.gate?.required_questions || state.questions.length || 1;
+    const isLast = state.currentIndex + 1 >= required || state.currentIndex + 1 >= state.questions.length;
+    const duration = state.gate?.unlock_duration_minutes || 15;
+    const simPct = typeof r.similarity_score === "number"
+      ? `${Math.round(r.similarity_score * 100)}%`
+      : null;
+    const reminderMsg = r.history_reminder?.message || "기록이 저장되었습니다.";
+    const refs = Array.isArray(r.references) ? r.references : [];
+    const consensusNote = typeof r.consensus_note === "string" ? r.consensus_note.trim() : "";
+    const sourcesHtml = (refs.length > 0 || consensusNote) ? `
+      <div class="sg-sources-card">
+        <div class="sg-sources-title">🔎 검증된 복수 출처 & 일치 근거${refs.length > 0 ? ` (${refs.length}곳)` : ""}</div>
+        ${consensusNote ? `<div class="sg-consensus-note">${escapeHtml(consensusNote)}</div>` : ""}
+        ${refs.length > 0 ? `
+          <div class="sg-source-list">
+            ${refs.map((ref) => {
+              const safeUrl = safeHttpUrl(ref?.url);
+              const titleHtml = safeUrl
+                ? `<a class="sg-source-link" href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(ref?.title || safeUrl)}</a>`
+                : `<span>${escapeHtml(ref?.title || "")}</span>`;
+              return `
+                <div class="sg-source-item">
+                  <div class="sg-source-head">
+                    <span class="sg-source-provider">${escapeHtml(ref?.provider || "출처")}</span>
+                    ${titleHtml}
+                  </div>
+                  ${ref?.snippet ? `<div class="sg-source-snippet">${escapeHtml(ref.snippet)}</div>` : ""}
+                </div>
+              `;
+            }).join("")}
+          </div>
+        ` : ""}
+      </div>
+    ` : "";
+
+    return `
+      <div class="sg-result-box">
+        <div class="sg-result-banner ${isCorrect ? "correct" : "wrong"}">
+          <span>${isCorrect ? "✅ 정답입니다!" : "❌ 아쉽습니다!"}</span>
+          ${simPct && (q.question_type === "speaking" || q.question_type === "short_answer")
+            ? `<span style="font-size:13px;opacity:0.9;">유사도 ${simPct}</span>`
+            : ""}
+        </div>
+
+        <div class="sg-history-banner">
+          <span>📌</span>
+          <span>${escapeHtml(reminderMsg)}</span>
+        </div>
+
+        <div class="sg-answer-detail">
+          ${q.question_type === "listening" && q.tts_text ? `
+            <div>
+              <div class="sg-detail-label">원문 (제출 후 공개)</div>
+              <div class="sg-detail-value">${escapeHtml(q.tts_text)}</div>
+            </div>
+          ` : ""}
+          <div>
+            <div class="sg-detail-label">정답</div>
+            <div class="sg-detail-value">${escapeHtml(r.correct_answer || "")}</div>
+          </div>
+          ${r.explanation ? `
+            <div>
+              <div class="sg-detail-label">해설</div>
+              <div class="sg-detail-exp">${escapeHtml(r.explanation)}</div>
+            </div>
+          ` : ""}
+        </div>
+
+        ${sourcesHtml}
+
+        <div class="sg-footer">
+          <button type="button" id="sg-skip-btn" class="sg-btn-skip">오늘은 무시하기 (건너뛰기)</button>
+          <button type="button" id="sg-next-btn" class="sg-btn-primary">
+            ${isLast ? `사이트 열기 (${duration}분)` : "다음 문제 →"}
+          </button>
+        </div>
+      </div>
+    `;
+  }
+
+  function render() {
+    if (!state.shadow) return;
+    const mount = state.shadow.querySelector("#sg-mount");
+    if (!mount) return;
+
+    if (state.phase === "roast") {
+      const roastMsg = state.roastInfo?.roast_message || "건너뛰기가 기록되었습니다.";
+      const skipCount = state.roastInfo?.today_skip_count;
+      mount.innerHTML = `
+        <div class="sg-backdrop">
+          <div class="sg-card">
+            <div class="sg-roast-view">
+              <div class="sg-roast-emoji">😤</div>
+              <h2 class="sg-roast-title">건너뛰기 기록됨${skipCount ? ` (오늘 ${skipCount}회째)` : ""}</h2>
+              <p class="sg-roast-msg">${escapeHtml(roastMsg)}</p>
+              <div class="sg-roast-sub">잠시 후 15분 동안 사이트가 열립니다...</div>
+            </div>
+          </div>
+        </div>
+      `;
+      return;
+    }
+
+    if (state.isLoading || state.phase === "loading") {
+      mount.innerHTML = `
+        <div class="sg-backdrop">
+          <div class="sg-card">
+            <div class="sg-loading">문제를 준비하고 있습니다...</div>
+          </div>
+        </div>
+      `;
+      return;
+    }
+
+    const q = currentQuestion();
+    if (!q) {
+      mount.innerHTML = `
+        <div class="sg-backdrop">
+          <div class="sg-card">
+            <div class="sg-loading">불러올 문제가 없습니다.</div>
+            <div class="sg-footer">
+              <button type="button" id="sg-skip-btn" class="sg-btn-skip">임시로 열기</button>
+            </div>
+          </div>
+        </div>
+      `;
+      mount.querySelector("#sg-skip-btn")?.addEventListener("click", handleSkip);
+      return;
+    }
+
+    if (state.phase === "result") {
+      mount.innerHTML = `
+        <div class="sg-backdrop">
+          <div class="sg-card">
+            ${buildHeaderHtml()}
+            ${buildResultHtml()}
+          </div>
+        </div>
+      `;
+      mount.querySelector("#sg-next-btn")?.addEventListener("click", handleNextOrUnlock);
+      mount.querySelector("#sg-skip-btn")?.addEventListener("click", handleSkip);
+      return;
+    }
+
+    const showListeningHiddenNotice = q.question_type === "listening";
+    mount.innerHTML = `
+      <div class="sg-backdrop">
+        <div class="sg-card">
+          ${buildHeaderHtml()}
+          ${buildToolbarHtml(q)}
+          <div class="sg-question-box">
+            <div class="sg-prompt">${renderPromptWithCode(q.prompt)}</div>
+            ${showListeningHiddenNotice
+              ? `<div class="sg-hidden-notice">원문 텍스트는 정답 제출 후 공개됩니다.</div>`
+              : state.showFurigana && q.furigana_prompt && q.question_type !== "word_blocks"
+                ? `<div class="sg-furigana">${escapeHtml(q.furigana_prompt)}</div>`
+                : ""}
+            ${state.showHint && q.hint
+              ? `<div class="sg-hint-box"><span class="sg-hint-label">💡 힌트</span><span>${escapeHtml(q.hint)}</span></div>`
+              : ""}
+          </div>
+          ${state.errorMsg ? `<div class="sg-error">${escapeHtml(state.errorMsg)}</div>` : ""}
+          ${buildInteractionHtml(q)}
+          <div class="sg-footer">
+            <button type="button" id="sg-skip-btn" class="sg-btn-skip">오늘은 무시하기 (건너뛰기)</button>
+            <div class="sg-footer-right">
+              <span style="font-size:12px;color:#64748b;">정답 제출 후 해설 & 과거 이력 확인</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    bindSolvingEvents(mount, q);
+  }
+
+  function bindSolvingEvents(mount, q) {
+    mount.querySelector("#sg-hint-btn")?.addEventListener("click", () => {
+      state.showHint = !state.showHint;
+      render();
+    });
+    mount.querySelector("#sg-furigana-btn")?.addEventListener("click", () => {
+      state.showFurigana = !state.showFurigana;
+      render();
+    });
+    mount.querySelector("#sg-silent-btn")?.addEventListener("click", handleToggleSilentMode);
+    mount.querySelector("#sg-skip-btn")?.addEventListener("click", handleSkip);
+
+    mount.querySelectorAll(".sg-choice-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const idx = Number(btn.getAttribute("data-choice-idx"));
+        const choice = (q.choices || [])[idx];
+        if (choice !== undefined) {
+          submitAnswer({ user_answer: choice });
+        }
+      });
+    });
+
+    mount.querySelectorAll("[data-add-idx]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const idx = Number(btn.getAttribute("data-add-idx"));
+        if (!state.selectedWordIndices.includes(idx)) {
+          state.selectedWordIndices.push(idx);
+          render();
+        }
+      });
+    });
+
+    mount.querySelectorAll("[data-remove-idx]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const idx = Number(btn.getAttribute("data-remove-idx"));
+        state.selectedWordIndices = state.selectedWordIndices.filter((i) => i !== idx);
+        render();
+      });
+    });
+
+    mount.querySelector("#sg-wb-clear")?.addEventListener("click", () => {
+      state.selectedWordIndices = [];
+      render();
+    });
+
+    const inputEl = mount.querySelector("#sg-text-input");
+    const submitBtn = mount.querySelector("#sg-submit-btn");
+    if (inputEl) {
+      inputEl.addEventListener("input", () => {
+        state.textDraft = inputEl.value;
+        if (submitBtn) submitBtn.disabled = !state.textDraft.trim();
+      });
+      inputEl.addEventListener("keydown", (e) => {
+        e.stopPropagation();
+        if (e.key === "Enter" && state.textDraft.trim()) {
+          e.preventDefault();
+          if (q.question_type === "speaking") {
+            submitAnswer({
+              spoken_transcript: state.recognizedText || state.textDraft.trim(),
+              user_answer: state.textDraft.trim()
+            });
+          } else {
+            submitAnswer({ user_answer: state.textDraft.trim() });
+          }
+        }
+      });
+      if (q.question_type === "short_answer") {
+        setTimeout(() => inputEl.focus(), 30);
+      }
+    }
+
+    submitBtn?.addEventListener("click", () => {
+      if (q.question_type === "word_blocks" || (q.question_type === "listening" && Array.isArray(q.word_blocks) && q.word_blocks.length > 0)) {
+        const tokens = state.selectedWordIndices.map((i) => q.word_blocks[i]);
+        submitAnswer({ user_answer: joinWordBlocks(tokens) });
+      } else if (q.question_type === "speaking") {
+        submitAnswer({
+          spoken_transcript: state.recognizedText || state.textDraft.trim(),
+          user_answer: state.textDraft.trim()
+        });
+      } else {
+        submitAnswer({ user_answer: state.textDraft.trim() });
+      }
+    });
+
+    mount.querySelector("#sg-play-btn")?.addEventListener("click", () => playQuestionTts(q, 1.0));
+    mount.querySelector("#sg-slow-btn")?.addEventListener("click", () => playQuestionTts(q, 0.8));
+    mount.querySelector("#sg-mic-btn")?.addEventListener("click", () => toggleSpeechRecognition(q));
+
+    mount.querySelector("#sg-reveal-btn")?.addEventListener("click", () => {
+      state.solutionRevealed = true;
+      render();
+    });
+
+    mount.querySelectorAll("[data-self-grade]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const grade = btn.getAttribute("data-self-grade");
+        submitAnswer({ self_grade: grade });
+      });
+    });
+  }
+
+  async function startGateFlow(gate) {
+    state.gate = gate;
+    state.solvedIds = [];
+    state.currentIndex = 0;
+    state.submitResult = null;
+    state.roastInfo = null;
+    state.phase = "loading";
+    state.isLoading = true;
+
+    await ensureShadowRoot();
+    openModalShell();
+    render();
+
+    const settings = await sendMessage({ type: "GET_SETTINGS" });
+    state.silentMode = Boolean(settings?.silent_mode?.active);
+
+    const required = Math.max(1, Number(gate.required_questions || 1));
+    const quizRes = await sendMessage({
+      type: "GET_QUIZ",
+      count: required,
+      silent_mode: state.silentMode
+    });
+
+    state.questions = Array.isArray(quizRes?.questions) ? quizRes.questions : [];
+    state.isLoading = false;
+    state.phase = "solving";
+    resetQuestionInputs(currentQuestion());
+    render();
+  }
+
+  async function checkAndEnforce() {
+    const currentDomain = normalizeHost(window.location.hostname);
+    if (!currentDomain) return;
+    state.domain = currentDomain;
+
+    const gate = await sendMessage({ type: "CHECK_GATE", domain: currentDomain });
+    if (!gate || !gate.is_blocked_target) {
+      if (state.isModalOpen) closeModalShell();
+      return;
+    }
+
+    if (gate.unlocked) {
+      state.gate = gate;
+      if (state.isModalOpen && state.phase !== "roast") {
+        closeModalShell();
+      }
+      return;
+    }
+
+    // Locked!
+    if (!state.isModalOpen) {
+      await startGateFlow(gate);
+    } else {
+      pauseAllMedia();
+    }
+  }
+
+  function startPeriodicRecheck() {
+    if (state.recheckTimer) clearInterval(state.recheckTimer);
+    state.recheckTimer = setInterval(() => {
+      if (!state.isModalOpen) {
+        checkAndEnforce();
+      }
+    }, RECHECK_INTERVAL_MS);
+  }
+
+  // Handle silent mode updates broadcast from popup
+  chrome.runtime.onMessage.addListener((msg) => {
+    if (msg?.type === "SILENT_MODE_UPDATED") {
+      state.silentMode = Boolean(msg.silent_mode?.active);
+      if (state.isModalOpen && state.phase === "solving") {
+        swapAudioQuestionIfNeeded().then(() => render());
+      }
+    }
+  });
+
+  // Keyboard shortcuts for MCQ (1-4) and isolating site shortcuts while modal open
+  window.addEventListener(
+    "keydown",
+    (e) => {
+      if (!state.isModalOpen) return;
+      const target = e.target;
+      const isTextInput = target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA");
+      const q = currentQuestion();
+      if (state.phase === "solving" && q?.question_type === "mcq" && !isTextInput) {
+        if (["1", "2", "3", "4"].includes(e.key)) {
+          const idx = Number(e.key) - 1;
+          const choice = (q.choices || [])[idx];
+          if (choice !== undefined) {
+            e.preventDefault();
+            e.stopPropagation();
+            submitAnswer({ user_answer: choice });
+          }
+        }
+      }
+      if (!isTextInput && e.key === " ") {
+        // Prevent YouTube spacebar play/pause leak
+        e.stopPropagation();
+      }
+    },
+    true
+  );
+
+  // SPA navigation detection (YouTube, Laftel, Netflix, etc.)
+  window.addEventListener("popstate", () => {
+    if (!state.isModalOpen) checkAndEnforce();
+  });
+  window.addEventListener("yt-navigate-finish", () => {
+    if (!state.isModalOpen) checkAndEnforce();
+  });
+
+  checkAndEnforce();
+  startPeriodicRecheck();
+})();

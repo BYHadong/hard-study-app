@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Study Gatekeeper</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div class="brand">
+        <span class="logo">🛡️</span>
+        <div>
+          <h1>Study Gatekeeper</h1>
+          <p class="subtitle">학습 통행세 게이트</p>
+        </div>
+      </div>
+      <span id="conn-badge" class="conn-badge offline">확인 중...</span>
+    </header>
+
+    <section class="card" id="tab-card">
+      <div class="row-between">
+        <span class="label">현재 탭</span>
+        <span id="tab-status-pill" class="pill neutral">-</span>
+      </div>
+      <div id="tab-domain" class="domain-name">-</div>
+      <div id="tab-timer" class="timer-text">잠금 상태를 확인하는 중...</div>
+    </section>
+
+    <section class="card">
+      <div class="row-between">
+        <span class="label">오늘의 기록</span>
+        <span id="accuracy-pill" class="pill accent">정답 -</span>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-item">
+          <div id="stat-solved" class="stat-value">0</div>
+          <div class="stat-label">풀이</div>
+        </div>
+        <div class="stat-item">
+          <div id="stat-correct" class="stat-value">0</div>
+          <div class="stat-label">정답</div>
+        </div>
+        <div class="stat-item">
+          <div id="stat-skip" class="stat-value warn">0</div>
+          <div class="stat-label">건너뛰기</div>
+        </div>
+      </div>
+      <div id="roast-box" class="roast-box">통계를 불러오는 중...</div>
+    </section>
+
+    <section class="card">
+      <div class="row-between">
+        <div>
+          <div class="toggle-title">지금은 말 못 해</div>
+          <div id="silent-sub" class="toggle-sub">1시간 무음 모드 (듣기/말하기 제외)</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="silent-toggle" />
+          <span class="slider"></span>
+        </label>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="row-between">
+        <span class="label">차단 도메인 관리</span>
+        <button type="button" id="sync-btn" class="text-btn">동기화</button>
+      </div>
+      <form id="add-domain-form" class="add-row">
+        <input type="text" id="domain-input" placeholder="예: instagram.com" autocomplete="off" />
+        <button type="submit" class="add-btn">추가</button>
+      </form>
+      <div id="domain-error" class="error-text hidden"></div>
+      <div id="custom-domains" class="chips-wrap"></div>
+      <div class="sub-label">동기화된 기본 차단 사이트</div>
+      <div id="server-domains" class="chips-wrap muted"></div>
+    </section>
+
+    <footer class="footer">
+      <span id="pack-info">로컬 백엔드: 127.0.0.1:8765</span>
+    </footer>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>

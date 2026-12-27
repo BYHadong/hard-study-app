@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hard Study App v1.0.0 — 3중 출처 검증 자기계발 게이트키퍼</title>
+  <meta name="description" content="유튜브·SNS·게임을 열기 전, 독립 출처 3곳 이상 교차 검증된 컴퓨터공학·물리/양자컴퓨팅·영어·일본어 문제를 풀어야 잠금이 풀리는 로컬 AI 학습 게이트키퍼." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="#top" aria-label="Hard Study App 홈">
+        <span class="brand-mark" aria-hidden="true">HS</span>
+        <span class="brand-text">Hard Study App</span>
+        <span class="brand-ver">v1.0.0</span>
+      </a>
+      <nav class="nav-links" aria-label="주요 메뉴">
+        <a href="#downloads">다운로드</a>
+        <a href="#showcase">스크린샷</a>
+        <a href="#features">핵심 기능</a>
+        <a href="#quickstart">빠른 시작</a>
+        <a class="nav-gh" href="https://github.com/BYHadong/hard-study-app" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container">
+        <div class="hero-badges">
+          <span class="badge badge-primary">Hard Study App v1.0.0</span>
+          <span class="badge badge-verified">✓ 독립 출처 3곳+ 교차 검증</span>
+          <span class="badge badge-neutral">로컬 Ollama · 비용 0원</span>
+        </div>
+
+        <h1 class="hero-title">
+          딴짓하기 전에 <span class="accent">진짜 검증된 문제</span> 한 장.<br />
+          끝까지 몰입하는 학습 게이트키퍼
+        </h1>
+
+        <p class="hero-subtitle">
+          컴퓨터공학 · 물리학/양자컴퓨팅 · 영어 · 일본어 4대 과목 특화 UI와
+          로컬 LLM(<code>gemma4:e4b</code>, <code>keep_alive=0</code>) 문제 생성,
+          <strong>위키피디아 언어판 통합 1곳 취급</strong>을 포함한 3중 출처 검증 게이트,
+          Chrome · Windows · Android 집 Wi-Fi 연동을 한 번에 제공합니다.
+        </p>
+
+        <div id="downloads" class="download-grid" aria-label="v1.0.0 직접 다운로드">
+          <a class="dl-card dl-card-primary" href="https://github.com/BYHadong/hard-study-app/releases/download/v1.0.0/HardStudyApp-Setup-1.0.0-windows-x64.exe">
+            <div class="dl-icon" aria-hidden="true">WIN</div>
+            <div class="dl-body">
+              <div class="dl-title">Windows 설치 프로그램</div>
+              <div class="dl-meta"><code>.exe</code> · x64 설치 마법사 &amp; 바로가기</div>
+            </div>
+            <span class="dl-arrow" aria-hidden="true">↓</span>
+          </a>
+
+          <a class="dl-card" href="https://github.com/BYHadong/hard-study-app/releases/download/v1.0.0/HardStudyApp-v1.0.0-android.apk">
+            <div class="dl-icon dl-icon-emerald" aria-hidden="true">APK</div>
+            <div class="dl-body">
+              <div class="dl-title">Android 설치 파일</div>
+              <div class="dl-meta"><code>.apk</code> · 집 Wi-Fi 게이트 &amp; 오프라인 팩</div>
+            </div>
+            <span class="dl-arrow" aria-hidden="true">↓</span>
+          </a>
+
+          <a class="dl-card" href="https://github.com/BYHadong/hard-study-app/releases/download/v1.0.0/HardStudyGatekeeper-ChromeExt-1.0.0.zip">
+            <div class="dl-icon dl-icon-amber" aria-hidden="true">EXT</div>
+            <div class="dl-body">
+              <div class="dl-title">Chrome 확장 프로그램</div>
+              <div class="dl-meta"><code>.zip</code> · 도메인 차단 &amp; 오버레이 퀴즈</div>
+            </div>
+            <span class="dl-arrow" aria-hidden="true">↓</span>
+          </a>
+
+          <a class="dl-card" href="https://github.com/BYHadong/hard-study-app/releases/download/v1.0.0/HardStudyApp-Portable-1.0.0-windows-x64.zip">
+            <div class="dl-icon dl-icon-slate" aria-hidden="true">ZIP</div>
+            <div class="dl-body">
+              <div class="dl-title">Windows 포터블 번들</div>
+              <div class="dl-meta"><code>.zip</code> · 무설치 즉시 실행 x64</div>
+            </div>
+            <span class="dl-arrow" aria-hidden="true">↓</span>
+          </a>
+        </div>
+
+        <div class="hero-links">
+          <a href="https://github.com/BYHadong/hard-study-app/releases/tag/v1.0.0" target="_blank" rel="noopener noreferrer">GitHub Release v1.0.0 릴리스 노트 보기 →</a>
+          <span class="dot-sep" aria-hidden="true">•</span>
+          <span>Campus Physics Lab UI 테마 적용</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Screenshot Gallery -->
+    <section id="showcase" class="section">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow">INTERFACE SHOWCASE</div>
+            <h2 class="section-title">과목별 특화 UI &amp; 핵심 화면 8종</h2>
+            <p class="section-desc">
+              단순 텍스트 퀴즈 카드가 아닌, 코드·양자 회로·오디오 파형·한자 해부까지 과목에 최적화된 학습 워크벤치입니다.
+              이미지를 클릭하면 원본 고해상도로 확대해 볼 수 있습니다.
+            </p>
+          </div>
+          <div class="group-switch" role="tablist" aria-label="화면 분류">
+            <button type="button" class="group-btn is-active" data-group="all" role="tab" aria-selected="true">전체 (8)</button>
+            <button type="button" class="group-btn" data-group="subjects" role="tab" aria-selected="false">과목별 특화 UI (4)</button>
+            <button type="button" class="group-btn" data-group="screens" role="tab" aria-selected="false">핵심 기능 화면 (4)</button>
+          </div>
+        </div>
+
+        <div class="gallery-tabs" id="galleryTabs" role="tablist" aria-label="스크린샷 선택">
+          <!-- Populated dynamically by app.js -->
+        </div>
+
+        <article class="viewer-card" aria-live="polite">
+          <div class="viewer-meta">
+            <div class="viewer-meta-left">
+              <span class="viewer-tag" id="viewerTag">과목별 특화 UI</span>
+              <h3 class="viewer-title" id="viewerTitle">컴퓨터공학 (CS)</h3>
+              <p class="viewer-caption" id="viewerCaption">
+                구문 강조 코드 블록, TLB/페이지 테이블 SVG 아키텍처 다이어그램, 복잡도 표기 4지선다와 스포일러 방지 힌트.
+              </p>
+            </div>
+            <div class="viewer-meta-right">
+              <span class="verified-chip" id="viewerBadge">✓ 교차 검증 · 독립 출처 3곳+</span>
+              <button type="button" class="zoom-btn" id="openLightboxBtn">크게 보기 ↗</button>
+            </div>
+          </div>
+
+          <div class="viewer-frame">
+            <button type="button" class="viewer-img-btn" id="viewerImgBtn" aria-label="현재 스크린샷 크게 보기">
+              <img id="viewerImg" src="./assets/screenshots/sample_1_cs.png" alt="컴퓨터공학 특화 문제 UI 스크린샷" />
+            </button>
+          </div>
+
+          <div class="viewer-foot">
+            <button type="button" class="step-btn" id="prevSlideBtn" aria-label="이전 스크린샷">← 이전</button>
+            <span class="slide-counter" id="slideCounter">1 / 8</span>
+            <button type="button" class="step-btn" id="nextSlideBtn" aria-label="다음 스크린샷">다음 →</button>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Key Features -->
+    <section id="features" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow">CORE ARCHITECTURE</div>
+            <h2 class="section-title">왜 Hard Study App인가?</h2>
+            <p class="section-desc">
+              할루시네이션 없는 문제 품질, 추가 과금 없는 로컬 실행, 습관을 바로잡는 확실한 게이트 구조를 설계했습니다.
+            </p>
+          </div>
+        </div>
+
+        <div class="feature-grid">
+          <article class="feature-card">
+            <div class="feature-top">
+              <span class="feature-num">01</span>
+              <span class="feature-pill pill-emerald">할루시네이션 차단</span>
+            </div>
+            <h3>3곳 이상 독립 출처 교차 검증</h3>
+            <p>
+              AI가 생성한 문제와 시드 데이터 모두 <strong>독립된 3개 이상의 출처 패밀리</strong> 검증을 통과해야 출제됩니다.
+              <code>en.wikipedia.org</code>, <code>ko.wikipedia.org</code>, <code>ja.wikipedia.org</code> 등
+              <strong>위키피디아 모든 언어판은 통합 1곳으로만 취급</strong>하며, IETF RFC · MDN · OpenStax · arXiv · NIST · Qiskit · Jisho · Tatoeba 등을 교차 확인합니다.
+            </p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-top">
+              <span class="feature-num">02</span>
+              <span class="feature-pill pill-blue">비용 0원</span>
+            </div>
+            <h3>로컬 Ollama (<code>keep_alive=0</code>)</h3>
+            <p>
+              유료 API 키 없이 PC 로컬의 Ollama(<code>gemma4:e4b</code>)로 문제를 생성합니다.
+              모든 요청에 <code>"keep_alive": 0</code>을 강제해 생성 직후 GPU VRAM을 즉시 반환하므로,
+              평소 작업이나 게임 성능에 영향을 주지 않습니다.
+            </p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-top">
+              <span class="feature-num">03</span>
+              <span class="feature-pill pill-amber">습관 교정</span>
+            </div>
+            <h3>에스컬레이션 &amp; 팩폭 통계</h3>
+            <p>
+              같은 사이트·앱을 연속으로 연장할수록 요구 문제 수가 <strong>1 → 2 → 3문제</strong>로 단계별 증가합니다(2시간 이상 미사용 시 초기화).
+              "귀찮아서 넘기기" 스킵 사유와 게임 실행 확인 결과는 모두 기록되어 주간 그래프·시간대별 히트맵·직설적인 팩폭 메시지로 피드백됩니다.
+            </p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-top">
+              <span class="feature-num">04</span>
+              <span class="feature-pill pill-slate">멀티 디바이스</span>
+            </div>
+            <h3>집 Wi-Fi 모바일 게이트</h3>
+            <p>
+              Android 앱은 지정된 집 Wi-Fi SSID(예: <code>Home_5G</code>)에 연결됐을 때만 로컬 PC 백엔드와 통신해
+              <strong>1MB 미만 초경량 오프라인 퀴즈 팩</strong>을 동기화합니다.
+              폰에 무거운 LLM을 올리지 않으면서도 출퇴근길과 침대 위 SNS 차단·오답 복습을 매끄럽게 이어갑니다.
+            </p>
+          </article>
+        </div>
+
+        <div class="source-strip">
+          <div class="source-strip-label">연동 검증 출처 패밀리</div>
+          <div class="source-chips">
+            <span>Wikipedia (통합 1곳)</span>
+            <span>Wikidata</span>
+            <span>Wiktionary</span>
+            <span>arXiv</span>
+            <span>CrossRef</span>
+            <span>OpenAlex</span>
+            <span>OpenStax</span>
+            <span>Qiskit</span>
+            <span>NIST</span>
+            <span>IETF RFC</span>
+            <span>MDN Web Docs</span>
+            <span>cppreference</span>
+            <span>Python Docs</span>
+            <span>GitHub Docs</span>
+            <span>Jisho (JMdict)</span>
+            <span>Tatoeba</span>
+            <span>Datamuse</span>
+            <span>Free Dictionary</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick Start -->
+    <section id="quickstart" class="section">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow">QUICK START</div>
+            <h2 class="section-title">5분 빠른 설치 가이드</h2>
+            <p class="section-desc">
+              아래 순서대로 실행하면 로컬 학습 백엔드부터 Windows · Android · Chrome 확장 프로그램까지 바로 사용할 수 있습니다.
+            </p>
+          </div>
+        </div>
+
+        <div class="steps-grid">
+          <article class="step-card">
+            <div class="step-badge">Step 1</div>
+            <h3>로컬 백엔드 &amp; Ollama 실행</h3>
+            <p>PC에서 FastAPI 서버(<code>:8765</code>)를 띄웁니다. 최초 실행 시 46개의 3중 검증 시드 문제가 SQLite에 자동 적재됩니다.</p>
+            <pre><code>ollama pull gemma4:e4b
+.\backend\run_server.ps1</code></pre>
+          </article>
+
+          <article class="step-card">
+            <div class="step-badge">Step 2</div>
+            <h3>Windows 데스크톱 설치</h3>
+            <p><code>HardStudyApp-Setup-1.0.0-windows-x64.exe</code>를 실행해 설치 마법사 안내를 따르거나, 포터블 ZIP을 압축 해제해 실행합니다.</p>
+            <pre><code># 무인 설치 옵션 (고급)
+HardStudyApp-Setup-1.0.0-windows-x64.exe --silent --dir="C:\Apps\HardStudyApp"</code></pre>
+          </article>
+
+          <article class="step-card">
+            <div class="step-badge">Step 3</div>
+            <h3>Chrome 확장 프로그램 로드</h3>
+            <p><code>HardStudyGatekeeper-ChromeExt-1.0.0.zip</code> 압축 해제 후 <code>chrome://extensions</code>에서 <strong>개발자 모드 → 압축해제된 확장 프로그램을 로드</strong>하세요.</p>
+            <pre><code># 확장 프로그램 팝업에서
+# 백엔드 주소: http://127.0.0.1:8765</code></pre>
+          </article>
+
+          <article class="step-card">
+            <div class="step-badge">Step 4</div>
+            <h3>Android APK &amp; 집 Wi-Fi 설정</h3>
+            <p><code>HardStudyApp-v1.0.0-android.apk</code> 설치 후 앱의 <strong>설정</strong> 화면에서 집 Wi-Fi SSID와 PC 로컬 IP(<code>http://&lt;PC-IP&gt;:8765</code>)를 저장해 팩을 동기화합니다.</p>
+            <pre><code># 동일 Wi-Fi 환경에서 확인
+GET http://&lt;PC-IP&gt;:8765/api/health</code></pre>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>Hard Study App v1.0.0</strong>
+        <p class="footer-sub">Campus Physics Lab Design System · MIT / Open Source Portfolio Release</p>
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/BYHadong/hard-study-app" target="_blank" rel="noopener noreferrer">GitHub 저장소</a>
+        <a href="https://github.com/BYHadong/hard-study-app/releases/tag/v1.0.0" target="_blank" rel="noopener noreferrer">Release v1.0.0</a>
+        <a href="#top">맨 위로 ↑</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Lightbox Modal -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightboxTitle" hidden>
+    <div class="lightbox-backdrop" id="lightboxBackdrop"></div>
+    <div class="lightbox-panel">
+      <div class="lightbox-head">
+        <div>
+          <span class="viewer-tag" id="lightboxTag"></span>
+          <h3 id="lightboxTitle"></h3>
+        </div>
+        <button type="button" class="lightbox-close" id="closeLightboxBtn" aria-label="확대 창 닫기">닫기 ✕</button>
+      </div>
+      <div class="lightbox-body">
+        <img id="lightboxImg" src="" alt="" />
+      </div>
+    </div>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>

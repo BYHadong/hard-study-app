@@ -1,0 +1,32 @@
+# Python virtual environments & caches
+backend/.venv/
+windows-watcher/.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+*.pyo
+*.pyd
+
+# Local SQLite databases
+backend/data/*.db*
+
+# Chrome live profile & E2E artifacts
+chrome-extension/.live-profile/
+
+# Flutter / Dart build artifacts
+app/build/
+app/.dart_tool/
+app/.flutter-plugins*
+app/windows/.tools/
+
+# Installer build & distribution binaries
+installer/dist/
+installer/build/
+
+# Secrets & environment files
+.env*
+
+# OS / Editor noise
+.DS_Store
+Thumbs.db
+*.log

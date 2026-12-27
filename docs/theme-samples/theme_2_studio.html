@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<title>02 · Shibuya Broadcast Studio (카본 방송 콘솔 다크)</title>
+<style>
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  width: 1520px;
+  height: 920px;
+  overflow: hidden;
+  font-family: 'Malgun Gothic', 'Yu Gothic UI', 'Meiryo', 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
+}
+[lang="ja"] {
+  font-family: 'Yu Gothic UI', 'Meiryo', 'Malgun Gothic', sans-serif;
+}
+ruby {
+  ruby-position: over;
+  ruby-align: center;
+}
+rt {
+  font-size: 0.56em;
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: 0.01em;
+}
+button { font-family: inherit; cursor: pointer; background: none; border: none; color: inherit; }
+a { text-decoration: none; color: inherit; }
+
+.app-shell {
+  width: 1520px;
+  height: 920px;
+  display: grid;
+  grid-template-columns: 236px 1fr 344px;
+}
+
+.nav-rail {
+  display: flex;
+  flex-direction: column;
+  padding: 26px 20px 22px;
+}
+.brand-wrap { margin-bottom: 30px; }
+.nav-list { display: flex; flex-direction: column; gap: 6px; }
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 11px 13px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.rail-footer {
+  margin-top: auto;
+  padding-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.device-sync {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.sync-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+.rail-note { font-size: 12px; }
+
+.workbench {
+  padding: 28px 40px 24px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  position: relative;
+}
+.wb-header { margin-bottom: 24px; }
+.wb-title-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.wb-title-row h1 {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.wb-progress-text { font-size: 13.5px; font-weight: 600; }
+.wb-progress-track { width: 100%; height: 5px; overflow: hidden; }
+.wb-progress-fill { height: 100%; }
+
+.prompt-zone { margin-bottom: 24px; }
+.prompt-label { font-size: 13.5px; margin-bottom: 10px; font-weight: 500; }
+.prompt-ko {
+  font-size: 33px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.25;
+}
+
+.assembly-zone { margin-bottom: 22px; }
+.bank-zone { margin-bottom: 20px; }
+.zone-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.zone-title { font-size: 13.5px; font-weight: 700; }
+.zone-hint-count { font-size: 12.5px; }
+
+.answer-tray {
+  min-height: 82px;
+  padding: 14px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.slot-empty {
+  width: 98px;
+  height: 52px;
+}
+
+.word-bank {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.word-block {
+  font-size: 20px;
+  font-weight: 700;
+  padding: 14px 20px 10px;
+  line-height: 1.45;
+  display: inline-flex;
+  align-items: flex-end;
+  justify-content: center;
+  min-height: 58px;
+}
+
+.hint-box {
+  padding: 16px 20px;
+  margin-bottom: 22px;
+}
+.hint-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 6px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.hint-body {
+  font-size: 14.5px;
+  line-height: 1.55;
+  font-weight: 500;
+}
+
+.action-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 22px;
+}
+.action-left { display: flex; gap: 10px; }
+.btn-secondary {
+  padding: 11px 18px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.btn-primary {
+  padding: 12px 30px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.wb-bottom-strip {
+  margin-top: auto;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  padding-top: 14px;
+}
+.theme-caption {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-bottom: 6px;
+}
+.theme-code { font-size: 15px; font-weight: 800; letter-spacing: -0.01em; }
+.theme-sub { font-size: 12.5px; }
+
+/* MOBILE INSET PREVIEW */
+.mobile-inset {
+  width: 392px;
+  padding: 12px 14px 13px;
+  flex-shrink: 0;
+}
+.mobile-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.mobile-prompt {
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 9px;
+}
+.mobile-blocks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 9px;
+}
+.m-blk {
+  font-size: 13px;
+  font-weight: 700;
+  padding: 7px 9px 4px;
+  line-height: 1.35;
+}
+.mobile-cta {
+  width: 100%;
+  text-align: center;
+  padding: 8px 0;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* RIGHT CONTEXT PANEL */
+.context-panel {
+  padding: 26px 24px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+.ctx-heading {
+  font-size: 14px;
+  font-weight: 700;
+  margin-bottom: 12px;
+  letter-spacing: -0.01em;
+}
+.stats-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.stat-cell {
+  padding: 12px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.stat-num { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
+.stat-lbl { font-size: 12px; font-weight: 500; }
+
+.mastery-list { display: flex; flex-direction: column; gap: 12px; }
+.m-row { display: flex; justify-content: space-between; font-size: 13.5px; font-weight: 600; margin-bottom: 5px; }
+.m-bar { width: 100%; height: 6px; overflow: hidden; }
+.m-fill { height: 100%; }
+
+.queue-list { display: flex; flex-direction: column; gap: 10px; }
+.queue-item { padding: 11px 13px; }
+.q-title { font-size: 13.5px; font-weight: 700; margin-bottom: 3px; line-height: 1.4; }
+.q-meta { font-size: 12px; }
+
+.mute-section { margin-top: auto; padding-top: 16px; }
+.mute-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.mute-title { font-size: 14px; font-weight: 700; margin-bottom: 2px; }
+.mute-desc { font-size: 12px; }
+.toggle-switch {
+  width: 46px;
+  height: 26px;
+  border-radius: 13px;
+  padding: 3px;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+.toggle-knob {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: block;
+}
+
+
+          body { background: #111315; color: #F3F5F7; }
+          .nav-rail { background: #14171A; border-right: 1px solid #262A30; }
+          .studio-brand { display: flex; align-items: center; gap: 11px; }
+          .rec-bar { width: 6px; height: 32px; background: #00B8F0; border-radius: 2px; }
+          .brand-name { font-size: 17px; font-weight: 800; letter-spacing: -0.02em; color: #F3F5F7; line-height: 1.1; }
+          .brand-sub { font-size: 12px; color: #8B95A1; font-weight: 600; }
+          .nav-item { color: #9BA3AE; border-radius: 6px; border-left: 3px solid transparent; }
+          .nav-item.active { color: #FFFFFF; background: #1D2228; border-left-color: #00B8F0; }
+          .rail-footer { border-top: 1px solid #262A30; }
+          .sync-dot { background: #00B8F0; }
+          .device-sync { color: #CBD2D9; }
+          .rail-note { color: #7B8490; }
+
+          .workbench { background: #111315; }
+          .wb-title-row h1 { color: #F3F5F7; }
+          .wb-progress-text { color: #00B8F0; }
+          .wb-progress-track { background: #20242A; border-radius: 3px; }
+          .wb-progress-fill { background: #00B8F0; border-radius: 3px; }
+          .prompt-label { color: #9BA3AE; }
+          .prompt-ko { color: #FFFFFF; }
+          .zone-title { color: #E4E8EC; }
+          .zone-hint-count { color: #7B8490; }
+
+          .answer-tray {
+            background: #181B1F;
+            border: 1px solid #262A30;
+            border-radius: 8px;
+          }
+          .slot-empty {
+            background: #131619;
+            border: 1px dashed #343A42;
+            border-radius: 6px;
+          }
+          .word-block {
+            background: #20242A;
+            border: 1px solid #323842;
+            border-bottom: 4px solid #0B0D0F;
+            border-radius: 7px;
+            color: #F3F5F7;
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.08);
+          }
+          .word-block.placed {
+            background: #162B34;
+            border-color: #00B8F0;
+            border-bottom-color: #00779C;
+            color: #FFFFFF;
+          }
+          .word-block rt { color: #00B8F0; }
+          .word-block.distractor { color: #CBD2D9; }
+
+          .hint-box {
+            background: #1B1914;
+            border: 1px solid #4A3918;
+            border-left: 3px solid #F59E0B;
+            border-radius: 7px;
+          }
+          .hint-head { color: #F59E0B; }
+          .hint-body { color: #E6E2D8; }
+
+          .btn-secondary {
+            background: #181B1F;
+            border: 1px solid #2F353D;
+            border-bottom: 3px solid #0B0D0F;
+            border-radius: 7px;
+            color: #D7DCE2;
+          }
+          .btn-primary {
+            background: #00B8F0;
+            border: 1px solid #33CCFA;
+            border-bottom: 3px solid #007AA3;
+            border-radius: 7px;
+            color: #0A0D10;
+          }
+          .wb-bottom-strip { border-top: 1px solid #262A30; }
+          .theme-code { color: #F3F5F7; }
+          .theme-sub { color: #7B8490; }
+
+          .mobile-inset {
+            background: #181B1F;
+            border: 1px solid #2E343D;
+            border-radius: 9px;
+          }
+          .mobile-head { color: #00B8F0; }
+          .mobile-prompt { color: #F3F5F7; }
+          .m-blk {
+            background: #22272E;
+            border: 1px solid #343A42;
+            border-bottom: 3px solid #0B0D0F;
+            border-radius: 5px;
+            color: #F3F5F7;
+          }
+          .m-blk rt { color: #00B8F0; }
+          .m-blk.m-active { border-color: #00B8F0; background: #162B34; }
+          .mobile-cta {
+            background: #00B8F0;
+            color: #0A0D10;
+            border-radius: 5px;
+          }
+
+          .context-panel { background: #181B1F; border-left: 1px solid #262A30; }
+          .ctx-heading { color: #F3F5F7; }
+          .stat-cell { background: #111315; border: 1px solid #262A30; border-radius: 7px; }
+          .stat-num { color: #FFFFFF; }
+          .stat-lbl { color: #8B95A1; }
+          .m-row { color: #E4E8EC; }
+          .m-pct { color: #9BA3AE; }
+          .m-bar { background: #262A30; border-radius: 3px; }
+          .m-fill { background: #4E5866; border-radius: 3px; }
+          .m-fill.accent-fill { background: #00B8F0; }
+          .queue-item { background: #111315; border: 1px solid #262A30; border-radius: 7px; }
+          .q-title { color: #F3F5F7; }
+          .q-meta { color: #8B95A1; }
+          .mute-section { border-top: 1px solid #262A30; }
+          .mute-title { color: #F3F5F7; }
+          .mute-desc { color: #8B95A1; }
+          .toggle-switch { background: #262A30; border: 1px solid #3A414B; }
+          .toggle-knob { background: #F3F5F7; }
+        
+</style>
+</head>
+<body>
+
+<div class="app-shell theme-studio">
+  <!-- LEFT NAVIGATION RAIL -->
+  <aside class="nav-rail">
+    <div class="brand-wrap">
+      
+          <div class="studio-brand">
+            <span class="rec-bar"></span>
+            <div>
+              <div class="brand-name">Hard Study</div>
+              <div class="brand-sub">Broadcast Desk</div>
+            </div>
+          </div>
+        
+    </div>
+    <nav class="nav-list" aria-label="주 메뉴">
+      <a class="nav-item active" href="#"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 10v10h14V10"/></svg><span>홈 · 미션</span></a>
+<a class="nav-item" href="#"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><span>교재 · AI</span></a>
+<a class="nav-item" href="#"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg><span>오답 복습장</span></a>
+<a class="nav-item" href="#"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="20" x2="6" y2="14"/><line x1="12" y1="20" x2="12" y2="6"/><line x1="18" y1="20" x2="18" y2="10"/></svg><span>팩폭 통계</span></a>
+<a class="nav-item" href="#"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>설정 · Wi-Fi</span></a>
+    </nav>
+    <div class="rail-footer">
+      <div class="device-sync">
+        <span class="sync-dot"></span>
+        <span>PC · 모바일 로컬 동기화됨</span>
+      </div>
+      <div class="rail-note">CH-01 · 방송 콘솔 무드</div>
+    </div>
+  </aside>
+
+  <!-- MAIN WIDE QUIZ WORKBENCH -->
+  <main class="workbench">
+    <header class="wb-header">
+      <div class="wb-title-row">
+        <h1>일본어 문장 조립</h1>
+        <span class="wb-progress-text">오늘 미션 4 / 12</span>
+      </div>
+      <div class="wb-progress-track">
+        <div class="wb-progress-fill" style="width: 34%;"></div>
+      </div>
+    </header>
+
+    <section class="prompt-zone">
+      <div class="prompt-label">다음 한국어 문장을 자연스러운 일본어 구어체로 조립하세요</div>
+      <h2 class="prompt-ko">“방금 올라온 키리누키 정말 웃겼어”</h2>
+    </section>
+
+    <!-- ANSWER ASSEMBLY TRAY -->
+    <section class="assembly-zone">
+      <div class="zone-header">
+        <span class="zone-title">조립 영역</span>
+        <span class="zone-hint-count">2 / 5 블록 배치됨</span>
+      </div>
+      <div class="answer-tray">
+        <button class="word-block placed" lang="ja">さっき</button>
+        <button class="word-block placed" lang="ja"><ruby>上<rt>あ</rt></ruby>がった</button>
+        <div class="slot-empty"></div>
+        <div class="slot-empty"></div>
+        <div class="slot-empty"></div>
+      </div>
+    </section>
+
+    <!-- WORD BANK -->
+    <section class="bank-zone">
+      <div class="zone-header">
+        <span class="zone-title">단어 블록</span>
+        <span class="zone-hint-count">클릭하거나 숫자키 1–5로 배치</span>
+      </div>
+      <div class="word-bank">
+        <button class="word-block" lang="ja"><ruby>切<rt>き</rt></ruby>り<ruby>抜<rt>ぬ</rt></ruby>き</button>
+        <button class="word-block" lang="ja">めっちゃ</button>
+        <button class="word-block" lang="ja"><ruby>笑<rt>わら</rt></ruby>った</button>
+        <button class="word-block distractor" lang="ja"><ruby>静<rt>しず</rt></ruby>かな</button>
+        <button class="word-block" lang="ja"><ruby>配信<rt>はいしん</rt></ruby></button>
+      </div>
+    </section>
+
+    <!-- EXPANDED NON-SPOILER HINT BOX -->
+    <section class="hint-box" aria-label="힌트">
+      <div class="hint-head">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>
+        <span class="hint-title">힌트</span>
+      </div>
+      <p class="hint-body">첫 블록은 ‘방금’을 뜻하는 부사 「さっき」로 시작하고, 뒤에는 구어체 강조 「めっちゃ」+ 과거형 동사를 배치해 보세요.</p>
+    </section>
+
+    <!-- ACTION BAR -->
+    <div class="action-row">
+      <div class="action-left">
+        <button class="btn-secondary">블록 초기화</button>
+        <button class="btn-secondary">건너뛰기</button>
+      </div>
+      <button class="btn-primary">정답 확인하기</button>
+    </div>
+
+    <!-- BOTTOM ROW: THEME LABEL + NEAT MOBILE INSET PREVIEW -->
+    <div class="wb-bottom-strip">
+      <div class="theme-caption">
+        <span class="theme-code">02 · Shibuya Broadcast Studio (카본 방송 콘솔 다크)</span>
+        <span class="theme-sub">1520×920 PC 워크스페이스 · 우측은 모바일 축소 레이아웃 미리보기</span>
+      </div>
+      <div class="mobile-inset">
+        <div class="mobile-head">
+          <span class="mobile-label">모바일 키캡 뷰</span>
+          <span class="mobile-step">4/12</span>
+        </div>
+        <div class="mobile-prompt">방금 올라온 키리누키 정말 웃겼어</div>
+        <div class="mobile-blocks">
+          <span class="m-blk m-active" lang="ja">さっき</span>
+          <span class="m-blk" lang="ja"><ruby>上<rt>あ</rt></ruby>がった</span>
+          <span class="m-blk" lang="ja"><ruby>切<rt>き</rt></ruby>り<ruby>抜<rt>ぬ</rt></ruby>き</span>
+          <span class="m-blk" lang="ja">めっちゃ</span>
+          <span class="m-blk" lang="ja"><ruby>笑<rt>わら</rt></ruby>った</span>
+        </div>
+        <div class="mobile-cta">정답 확인</div>
+      </div>
+    </div>
+  </main>
+
+  <!-- RIGHT FULL-HEIGHT DESKTOP CONTEXT PANEL -->
+  <aside class="context-panel">
+    <section class="ctx-section">
+      <h3 class="ctx-heading">오늘 학습 현황</h3>
+      <div class="stats-grid">
+        <div class="stat-cell">
+          <span class="stat-num">14일</span>
+          <span class="stat-lbl">연속 학습</span>
+        </div>
+        <div class="stat-cell">
+          <span class="stat-num">28문제</span>
+          <span class="stat-lbl">오늘 완료</span>
+        </div>
+        <div class="stat-cell">
+          <span class="stat-num">86%</span>
+          <span class="stat-lbl">정답률</span>
+        </div>
+        <div class="stat-cell">
+          <span class="stat-num">42분</span>
+          <span class="stat-lbl">집중 시간</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="ctx-section">
+      <h3 class="ctx-heading">전공 · 외국어 마스터리</h3>
+      <div class="mastery-list">
+        <div class="mastery-item">
+          <div class="m-row"><span>컴퓨터공학</span><span class="m-pct">78%</span></div>
+          <div class="m-bar"><div class="m-fill" style="width:78%;"></div></div>
+        </div>
+        <div class="mastery-item">
+          <div class="m-row"><span>물리학</span><span class="m-pct">64%</span></div>
+          <div class="m-bar"><div class="m-fill" style="width:64%;"></div></div>
+        </div>
+        <div class="mastery-item">
+          <div class="m-row"><span>일본어</span><span class="m-pct">82%</span></div>
+          <div class="m-bar"><div class="m-fill accent-fill" style="width:82%;"></div></div>
+        </div>
+        <div class="mastery-item">
+          <div class="m-row"><span>영어</span><span class="m-pct">71%</span></div>
+          <div class="m-bar"><div class="m-fill" style="width:71%;"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="ctx-section">
+      <h3 class="ctx-heading">다음 오답 복습 대기열</h3>
+      <div class="queue-list">
+        <div class="queue-item">
+          <div class="q-title">운영체제 데드락 4조건</div>
+          <div class="q-meta">컴퓨터공학 · 12분 전 오답</div>
+        </div>
+        <div class="queue-item">
+          <div class="q-title">맥스웰 패러데이 법칙 부호</div>
+          <div class="q-meta">물리학 · 어제 복습 지연</div>
+        </div>
+        <div class="queue-item">
+          <div class="q-title" lang="ja"><ruby>配信<rt>はいしん</rt></ruby>の<ruby>切<rt>き</rt></ruby>り<ruby>抜<rt>ぬ</rt></ruby>き 구어 표현</div>
+          <div class="q-meta">일본어 · 오늘 재도전 예정</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="ctx-section mute-section">
+      <div class="mute-row">
+        <div>
+          <div class="mute-title">1시간 무음 모드</div>
+          <div class="mute-desc">PC 알림 · 퀴즈 잠금 일시 정지</div>
+        </div>
+        <div class="toggle-switch" role="switch" aria-checked="false">
+          <span class="toggle-knob"></span>
+        </div>
+      </div>
+    </section>
+  </aside>
+</div>
+
+</body>
+</html>

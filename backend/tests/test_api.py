@@ -1,0 +1,496 @@
+from __future__ import annotations
+
+import json
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from unittest.mock import AsyncMock, patch
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app import config, database, main
+from app.grading import compute_similarity, grade_answer, katakana_to_hiragana, normalize_text
+from app.llm import OllamaProvider
+
+
+@pytest.fixture()
+def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    test_db = tmp_path / "test_study.db"
+    monkeypatch.setattr(config, "DB_PATH", test_db)
+    monkeypatch.setattr(database, "DB_PATH", test_db)
+    database.init_db(test_db)
+    with TestClient(main.app) as c:
+        yield c
+
+
+def test_health_and_seed_counts(client: TestClient):
+    with patch.object(OllamaProvider, "is_available", new=AsyncMock(return_value=True)):
+        resp = client.get("/api/health")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["status"] == "ok"
+    assert data["ollama_available"] is True
+    assert data["ollama_model"] == "gemma4:e4b"
+    assert data["question_count"] >= 40
+
+    subj_resp = client.get("/api/subjects")
+    assert subj_resp.status_code == 200
+    counts = {s["code"]: s["question_count"] for s in subj_resp.json()["subjects"]}
+    assert counts["Japanese"] >= 12
+    assert counts["English"] >= 10
+    assert counts["CS"] >= 10
+    assert counts["Physics"] >= 8
+
+
+def test_quiz_next_hides_answer_and_history_and_respects_silent_mode(client: TestClient):
+    resp = client.get("/api/quiz/next?count=20&subject=Japanese&silent_mode=true")
+    assert resp.status_code == 200
+    questions = resp.json()["questions"]
+    assert len(questions) > 0
+    for q in questions:
+        assert q["question_type"] not in ("speaking", "listening")
+        assert "answer" not in q
+        assert "wrong_count" not in q
+        assert "previous_attempts" not in q
+        assert "history_reminder" not in q
+
+    # Check speaking and listening exist when silent_mode=false
+    resp_all = client.get("/api/quiz/next?count=20&subject=Japanese&silent_mode=false")
+    types = {q["question_type"] for q in resp_all.json()["questions"]}
+    assert "speaking" in types
+    assert "listening" in types
+    assert "word_blocks" in types
+    assert "mcq" in types
+
+
+def test_katakana_hiragana_and_speaking_similarity():
+    assert katakana_to_hiragana("アーカイブ") == "あーかいぶ"
+    assert normalize_text("今夜の配信、楽しみです！") == "今夜の配信楽しみです"
+    # Kana vs Katakana exact normalized match
+    assert compute_similarity("グッツ", "ぐっつ") == 1.0
+    # Speaking pass against furigana_prompt even when STT outputs hiragana instead of kanji
+    is_ok, score = grade_answer(
+        question_type="speaking",
+        answer="今夜の配信、楽しみです！",
+        furigana_prompt="こんやのはいしんたのしみです",
+        user_answer=None,
+        self_grade=None,
+        spoken_transcript="こんやのはいしんたのしみです",
+    )
+    assert is_ok is True
+    assert score == 1.0
+
+
+def test_submit_history_reminder_and_wrong_notes_and_sm2_priority(client: TestClient):
+    # Pick a Japanese MCQ question
+    pack = client.get("/api/sync/pack?limit=150").json()["questions"]
+    jp_mcq = next(q for q in pack if q["subject_code"] == "Japanese" and q["question_type"] == "mcq")
+    qid = jp_mcq["id"]
+
+    # First attempt: wrong
+    r1 = client.post(
+        "/api/quiz/submit",
+        json={"question_id": qid, "user_answer": "완전히 틀린 답", "elapsed_ms": 1200},
+    )
+    assert r1.status_code == 200
+    d1 = r1.json()
+    assert d1["is_correct"] is False
+    assert d1["history_reminder"]["previous_attempts"] == 0
+    assert d1["history_reminder"]["previous_wrong_count"] == 0
+    assert "처음 풀어본 문제" in d1["history_reminder"]["message"]
+
+    # Second attempt: correct -> history reminder must reflect PRIOR 1 attempt / 1 wrong!
+    r2 = client.post(
+        "/api/quiz/submit",
+        json={"question_id": qid, "user_answer": jp_mcq["answer"], "elapsed_ms": 900},
+    )
+    assert r2.status_code == 200
+    d2 = r2.json()
+    assert d2["is_correct"] is True
+    assert d2["history_reminder"]["previous_attempts"] == 1
+    assert d2["history_reminder"]["previous_wrong_count"] == 1
+    assert "1번 틀렸던 문제" in d2["history_reminder"]["message"]
+
+    # Verify wrong-notes contains it
+    wn = client.get("/api/wrong-notes?subject=Japanese").json()["items"]
+    assert any(item["question_id"] == qid and item["wrong_count"] == 1 for item in wn)
+
+    # Backdate next_review_at to verify due SM-2 review gets prioritized first
+    conn = database.get_connection()
+    past = (datetime.now(timezone.utc) - timedelta(hours=2)).isoformat()
+    conn.execute("UPDATE review_schedule SET next_review_at = ? WHERE question_id = ?", (past, qid))
+    conn.commit()
+    conn.close()
+
+    next_q = client.get("/api/quiz/next?count=1&subject=Japanese").json()["questions"][0]
+    assert next_q["id"] == qid
+
+
+def test_speaking_submit_via_api_and_self_grade(client: TestClient):
+    pack = client.get("/api/sync/pack?limit=150").json()["questions"]
+    sp_q = next(q for q in pack if q["subject_code"] == "Japanese" and q["question_type"] == "speaking")
+
+    # Submit spoken transcript in hiragana (matching furigana_prompt)
+    resp = client.post(
+        "/api/quiz/submit",
+        json={
+            "question_id": sp_q["id"],
+            "spoken_transcript": sp_q["furigana_prompt"],
+            "elapsed_ms": 2300,
+        },
+    )
+    assert resp.status_code == 200
+    assert resp.json()["is_correct"] is True
+    assert resp.json()["similarity_score"] >= 0.82
+
+    # Self-grade Physics card
+    phys_sg = next(q for q in pack if q["subject_code"] == "Physics" and q["question_type"] == "self_grade")
+    r_hard = client.post(
+        "/api/quiz/submit",
+        json={"question_id": phys_sg["id"], "self_grade": "hard", "elapsed_ms": 4000},
+    )
+    assert r_hard.status_code == 200
+    assert r_hard.json()["is_correct"] is True
+
+    r_again = client.post(
+        "/api/quiz/submit",
+        json={"question_id": phys_sg["id"], "self_grade": "again", "elapsed_ms": 3000},
+    )
+    assert r_again.status_code == 200
+    assert r_again.json()["is_correct"] is False
+
+
+def test_gate_escalation_reset_and_skip(client: TestClient):
+    c0 = client.get("/api/gate/check?target=youtube.com&target_type=web").json()
+    assert c0["is_blocked_target"] is True
+    assert c0["unlocked"] is False
+    assert c0["escalation_level"] == 1
+    assert c0["required_questions"] == 1
+
+    # Level 1 -> unlock -> becomes level 2 (2 questions)
+    u1 = client.post(
+        "/api/gate/unlock",
+        json={"target": "youtube.com", "target_type": "web", "solved_question_ids": [1], "duration_minutes": 15},
+    ).json()
+    assert u1["unlocked"] is True
+    assert u1["escalation_level"] == 2
+    assert u1["required_questions"] == 2
+
+    # Level 2 -> unlock -> becomes level 3 (3 questions)
+    u2 = client.post(
+        "/api/gate/unlock",
+        json={"target": "youtube.com", "target_type": "web", "solved_question_ids": [1, 2], "duration_minutes": 15},
+    ).json()
+    assert u2["escalation_level"] == 3
+    assert u2["required_questions"] == 3
+
+    # Simulate > 2h after unlock expiry -> resets to level 1
+    conn = database.get_connection()
+    expired = (datetime.now(timezone.utc) - timedelta(hours=3)).isoformat()
+    conn.execute(
+        "UPDATE gate_sessions SET unlocked_until = ? WHERE target_key = 'youtube.com' AND target_type = 'web'",
+        (expired,),
+    )
+    conn.commit()
+    conn.close()
+
+    c_reset = client.get("/api/gate/check?target=youtube.com&target_type=web").json()
+    assert c_reset["unlocked"] is False
+    assert c_reset["escalation_level"] == 1
+    assert c_reset["required_questions"] == 1
+
+    # Skip logs and returns Korean roast message
+    sk = client.post(
+        "/api/gate/skip",
+        json={"target": "laftel.net", "target_type": "web", "reason": "잠깐 쉬기"},
+    ).json()
+    assert sk["unlocked"] is True
+    assert sk["remaining_seconds"] == 900
+    assert sk["today_skip_count"] == 1
+    assert sk["week_skip_count"] == 1
+    assert len(sk["roast_message"]) > 5
+
+
+def test_game_event_and_stats_summary(client: TestClient):
+    g1 = client.post("/api/game/event", json={"exe_name": "VALORANT-Win64-Shipping.exe", "action": "cancelled"}).json()
+    assert g1["ok"] is True
+    assert g1["today_game_cancelled"] == 1
+    assert g1["today_game_proceeded"] == 0
+
+    g2 = client.post("/api/game/event", json={"exe_name": "LeagueClient.exe", "action": "proceeded"}).json()
+    assert g2["today_game_proceeded"] == 1
+
+    client.post("/api/gate/skip", json={"target": "youtube.com", "target_type": "web", "reason": ""})
+
+    st = client.get("/api/stats/summary").json()
+    assert st["today_game_cancelled"] == 1
+    assert st["today_game_proceeded"] == 1
+    assert st["today_skip_count"] == 1
+    assert st["week_skip_count"] == 1
+    assert "by_subject" in st
+    assert "roast_message" in st
+    assert isinstance(st["roast_level"], int)
+
+
+def test_materials_settings_sync_and_ollama_keep_alive_zero(client: TestClient):
+    # Materials CRUD
+    mat = client.post(
+        "/api/materials",
+        json={
+            "subject_code": "CS",
+            "title": "운영체제 노트",
+            "source_type": "markdown",
+            "content": "뮤텍스와 세마포어의 차이 정리",
+        },
+    ).json()
+    assert mat["id"] > 0
+    mats = client.get("/api/materials?subject=CS").json()["materials"]
+    assert any(m["title"] == "운영체제 노트" for m in mats)
+
+    # Settings GET/PUT
+    s_put = client.put(
+        "/api/settings",
+        json={"home_wifi_ssid": "MyHome5G", "unlock_minutes": 20},
+    ).json()
+    assert s_put["home_wifi_ssid"] == "MyHome5G"
+    assert s_put["unlock_minutes"] == 20
+    s_get = client.get("/api/settings").json()
+    assert s_get["home_wifi_ssid"] == "MyHome5G"
+
+    # Sync pack size < 200 KB
+    pack_resp = client.get("/api/sync/pack?limit=150")
+    assert pack_resp.status_code == 200
+    assert len(pack_resp.content) < 200 * 1024
+    pack_data = pack_resp.json()
+    assert pack_data["count"] >= 40
+    first_q = pack_data["questions"][0]
+    assert "answer" in first_q
+    assert "explanation" in first_q
+
+    # Sync upload
+    up = client.post(
+        "/api/sync/upload",
+        json={
+            "attempts": [{"question_id": first_q["id"], "is_correct": True, "elapsed_ms": 1500}],
+            "skips": [{"target": "net.laftel.app", "target_type": "app", "reason": "offline"}],
+        },
+    ).json()
+    assert up["ok"] is True
+    assert up["synced_attempts"] == 1
+    assert up["synced_skips"] == 1
+
+    # Mock two-stage Ollama generation + programmatic multi-source retrieval
+    captured_payloads = []
+
+    async def fake_post(self, url, json=None, **kwargs):
+        captured_payloads.append(json)
+        is_stage_a = len(captured_payloads) == 1
+
+        class FakeResp:
+            status_code = 200
+
+            def raise_for_status(self):
+                pass
+
+            def json(self):
+                if is_stage_a:
+                    return {
+                        "message": {
+                            "content": '[{"query_en":"Deadlock computer science","query_local":"교착 상태","concept_focus":"데드락 조건"}]'
+                        }
+                    }
+                return {
+                    "message": {
+                        "content": '{"question_type":"mcq","prompt":"테스트 문제","furigana_prompt":null,"hint":"힌트입니다","tts_text":null,"tts_lang":null,"choices":["A","B","C","D"],"word_blocks":null,"answer":"A","explanation":"설명","consensus_note":"세 출처 모두 일치합니다.","agreed_source_indices":[0,1,2],"difficulty":1,"tags":["test"],"is_self_graded":false,"self_grade_solution":null}'
+                    }
+                }
+
+        return FakeResp()
+
+    fake_sources = [
+        {"provider": "Wikipedia (EN)", "title": "Deadlock", "url": "https://en.wikipedia.org/wiki/Deadlock_(computer_science)", "snippet": "Coffman conditions"},
+        {"provider": "Wikidata", "title": "Deadlock (Q171048)", "url": "https://www.wikidata.org/wiki/Q171048", "snippet": "Computing state"},
+        {"provider": "OpenAlex", "title": "System Deadlocks", "url": "https://openalex.org/W2146241712", "snippet": "4 conditions"},
+    ]
+
+    with (
+        patch.object(OllamaProvider, "is_available", new=AsyncMock(return_value=True)),
+        patch("app.main.retrieve_multi_sources", new=AsyncMock(return_value=fake_sources)),
+        patch("httpx.AsyncClient.post", new=fake_post),
+    ):
+        gen = client.post(
+            "/api/generate/batch",
+            json={"subject_code": "CS", "material_id": mat["id"], "count": 1, "theme": "major_core"},
+        )
+    assert gen.status_code == 200
+    assert gen.json()["inserted"] == 1
+    assert gen.json()["rejected_count"] == 0
+    assert gen.json()["keep_alive"] == 0
+    assert len(captured_payloads) == 2
+    assert all(p["keep_alive"] == 0 for p in captured_payloads)
+
+
+def test_tts_returns_503_gracefully_on_failure(client: TestClient):
+    with patch("edge_tts.Communicate", side_effect=RuntimeError("offline")):
+        resp = client.get("/api/tts?text=hello&lang=en-US")
+    assert resp.status_code == 503
+    assert resp.json()["fallback"] == "client_native_tts"
+
+
+def test_hints_and_non_spoiler_furigana(client: TestClient):
+    pack = client.get("/api/sync/pack?limit=150").json()["questions"]
+    assert len(pack) >= 44
+    for q in pack:
+        # (a) Every seeded question must have a non-empty hint that does NOT equal answer
+        hint = q.get("hint")
+        assert isinstance(hint, str) and len(hint.strip()) >= 8, f"Missing hint on Q{q['id']}"
+        assert normalize_text(hint) != normalize_text(q["answer"]), f"Hint equals answer on Q{q['id']}"
+
+        # (b) Japanese word_blocks must NOT spoil full sentence via furigana_prompt, and must have word_block_readings
+        if q["subject_code"] == "Japanese" and q["question_type"] == "word_blocks":
+            assert q["furigana_prompt"] is None, f"Spoiler furigana_prompt on word_blocks Q{q['id']}"
+            readings = q.get("word_block_readings")
+            assert isinstance(readings, dict) and len(readings) > 0, f"Missing word_block_readings on Q{q['id']}"
+
+        # Reading-MCQ must not expose furigana_prompt
+        if q["subject_code"] == "Japanese" and q["question_type"] == "mcq" and "읽기" in q["prompt"]:
+            assert q["furigana_prompt"] is None, f"Spoiler furigana_prompt on reading MCQ Q{q['id']}"
+
+    # Verify /api/quiz/next exposes hint and word_block_readings too
+    next_jp = client.get("/api/quiz/next?count=20&subject=Japanese&silent_mode=true").json()["questions"]
+    wb_items = [q for q in next_jp if q["question_type"] == "word_blocks"]
+    assert len(wb_items) > 0
+    for item in wb_items:
+        assert "hint" in item and item["hint"]
+        assert item["furigana_prompt"] is None
+        assert isinstance(item["word_block_readings"], dict) and len(item["word_block_readings"]) > 0
+
+
+def test_seed_references_spoiler_safe_next_and_full_submit_citations(client: TestClient):
+    from app.source_verifier import canonical_source_family, dedupe_and_count_families
+
+    # (a) Multi-language Wikipedia URLs must collapse to ONE single family ("wikipedia")
+    wiki_only = [
+        {"provider": "Wikipedia (EN)", "title": "A", "url": "https://en.wikipedia.org/wiki/Deadlock", "snippet": "a"},
+        {"provider": "Wikipedia (KO)", "title": "B", "url": "https://ko.wikipedia.org/wiki/교착_상태", "snippet": "b"},
+        {"provider": "Wikipedia (JA)", "title": "C", "url": "https://ja.wikipedia.org/wiki/デッドロック", "snippet": "c"},
+    ]
+    deduped, families = dedupe_and_count_families(wiki_only)
+    assert families == ["wikipedia"]
+    assert len(deduped) == 1
+    assert canonical_source_family("https://en.wikipedia.org/wiki/Foo") == "wikipedia"
+    assert canonical_source_family("https://ko.wikipedia.org/wiki/Foo") == "wikipedia"
+    assert canonical_source_family("https://ja.wikipedia.org/wiki/Foo") == "wikipedia"
+
+    # (b) ALL 46 seeded questions must have >= 3 distinct canonical_source_family origins
+    pack = client.get("/api/sync/pack?limit=150").json()["questions"]
+    assert len(pack) == 46
+    for q in pack:
+        refs = q.get("references")
+        assert isinstance(refs, list) and len(refs) >= 3, f"Missing >=3 refs on Q{q['id']}"
+        _, q_families = dedupe_and_count_families(refs)
+        assert len(q_families) >= 3, f"Expected >=3 independent families on Q{q['id']}, got {q_families}"
+        for r in refs:
+            assert str(r.get("url", "")).startswith("https://"), f"Non-https URL on Q{q['id']}: {r}"
+            assert r.get("provider") and r.get("title") and r.get("snippet")
+        assert q.get("consensus_note"), f"Missing consensus_note on Q{q['id']}"
+        assert q.get("verification_status") == "verified"
+
+    # Insert an unverified question with 3 Wikipedia mirrors (counts as ONLY 1 family!) and confirm /api/quiz/next excludes it!
+    conn = database.get_connection()
+    sid = conn.execute("SELECT id FROM subjects WHERE code = 'CS'").fetchone()[0]
+    cur = conn.execute(
+        """
+        INSERT INTO questions (
+            subject_id, question_type, prompt, answer, explanation,
+            references_json, consensus_note, verification_status, created_at
+        ) VALUES (?, 'mcq', 'UNVERIFIED_WIKI_ONLY', 'X', '', ?, '', 'verified', '2026-01-01T00:00:00+00:00')
+        """,
+        (sid, json.dumps(wiki_only, ensure_ascii=False)),
+    )
+    unverified_id = cur.lastrowid
+    conn.commit()
+    conn.close()
+
+    next_resp = client.get("/api/quiz/next?count=20&subject=CS").json()["questions"]
+    assert all(q["id"] != unverified_id for q in next_resp)
+    for q in next_resp:
+        assert q["verification_status"] == "verified"
+        assert q["source_count"] >= 3
+        assert q["independent_source_count"] >= 3
+        assert isinstance(q["source_providers"], list) and len(q["source_providers"]) >= 3
+        # Spoiler safety: full references/titles/snippets must NOT appear while solving
+        assert "references" not in q
+        assert "consensus_note" not in q
+
+    # Submit wrong answer -> full references & consensus_note returned on submit and wrong-notes
+    target_q = next(q for q in pack if q["subject_code"] == "CS")
+    sub = client.post(
+        "/api/quiz/submit",
+        json={"question_id": target_q["id"], "user_answer": "WRONG", "elapsed_ms": 500},
+    ).json()
+    assert len(sub["references"]) >= 3
+    assert sub["consensus_note"]
+
+    wn = client.get("/api/wrong-notes?subject=CS").json()["items"]
+    matched = next(i for i in wn if i["question_id"] == target_q["id"])
+    assert len(matched["references"]) >= 3
+    assert matched["consensus_note"]
+
+
+def test_generate_batch_hard_drops_unsourced_topics(client: TestClient):
+    wiki_mirrors = [
+        {"provider": "Wikipedia (EN)", "title": "A", "url": "https://en.wikipedia.org/wiki/Test", "snippet": "S1"},
+        {"provider": "Wikipedia (KO)", "title": "B", "url": "https://ko.wikipedia.org/wiki/Test", "snippet": "S2"},
+        {"provider": "Wikipedia (JA)", "title": "C", "url": "https://ja.wikipedia.org/wiki/Test", "snippet": "S3"},
+    ]
+    with (
+        patch.object(OllamaProvider, "is_available", new=AsyncMock(return_value=True)),
+        patch.object(
+            OllamaProvider,
+            "extract_candidate_concepts",
+            new=AsyncMock(
+                return_value=[
+                    {"query_en": "xyznonexistentterm999", "query_local": "xyznonexistentterm999", "concept_focus": "위키피디아만 3개"}
+                ]
+            ),
+        ),
+        patch("app.main.retrieve_multi_sources", new=AsyncMock(return_value=wiki_mirrors)),
+    ):
+        resp = client.post(
+            "/api/generate/batch",
+            json={"subject_code": "CS", "count": 1, "theme": "major_core"},
+        )
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["inserted"] == 0
+    assert data["rejected_count"] == 1
+    assert data["candidates_checked"] == 1
+    assert "독립 출처 3곳" in data["rejected_items"][0]["reason"]
+
+
+def test_stats_summary_enriched_fields(client: TestClient):
+    client.post("/api/gate/skip", json={"target": "youtube.com", "target_type": "web", "reason": "test"})
+    client.post("/api/game/event", json={"exe_name": "LeagueClient.exe", "action": "cancelled"})
+    st = client.get("/api/stats/summary").json()
+    assert "weekly_daily" in st and len(st["weekly_daily"]) == 7
+    assert "hourly_activity" in st and len(st["hourly_activity"]) == 24
+    assert "recent_logs" in st and len(st["recent_logs"]) >= 2
+
+
+def test_live_source_verifier_smoke():
+    import asyncio
+    from app.source_verifier import retrieve_multi_sources
+
+    async def _run():
+        cs_refs = await retrieve_multi_sources("CS", "Deadlock computer science", "교착 상태")
+        jp_refs = await retrieve_multi_sources("Japanese", "配信", "配信")
+        return cs_refs, jp_refs
+
+    cs_refs, jp_refs = asyncio.run(_run())
+    if len(cs_refs) == 0 and len(jp_refs) == 0:
+        pytest.skip("Public reference APIs unreachable in current network")
+    assert len(cs_refs) >= 2, f"Expected >=2 CS refs, got {cs_refs}"
+    assert len(jp_refs) >= 2, f"Expected >=2 JP refs, got {jp_refs}"
+
+

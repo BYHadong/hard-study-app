@@ -1,0 +1,256 @@
+from __future__ import annotations
+
+import json
+import re
+from abc import ABC, abstractmethod
+from typing import Any, Optional
+
+import httpx
+
+from .config import DEFAULT_OLLAMA_MODEL, OLLAMA_BASE_URL
+
+
+class LLMProvider(ABC):
+    """Abstract interface for pluggable LLM question generators."""
+
+    @abstractmethod
+    async def is_available(self) -> bool:
+        raise NotImplementedError
+
+    @abstractmethod
+    async def generate_questions(
+        self,
+        subject_code: str,
+        count: int,
+        theme: str,
+        material_text: Optional[str] = None,
+    ) -> list[dict[str, Any]]:
+        raise NotImplementedError
+
+
+def _extract_json_array(raw_text: str) -> list[dict[str, Any]]:
+    text = raw_text.strip()
+    # Strip markdown code fences if present
+    fence_match = re.search(r"```(?:json)?\s*(.*?)\s*```", text, re.DOTALL)
+    if fence_match:
+        text = fence_match.group(1).strip()
+
+    try:
+        parsed = json.loads(text)
+    except json.JSONDecodeError:
+        start = text.find("[")
+        end = text.rfind("]")
+        if start == -1 or end == -1 or end <= start:
+            return []
+        try:
+            parsed = json.loads(text[start : end + 1])
+        except json.JSONDecodeError:
+            return []
+
+    if isinstance(parsed, list):
+        return [item for item in parsed if isinstance(item, dict)]
+    if isinstance(parsed, dict) and isinstance(parsed.get("questions"), list):
+        return [item for item in parsed["questions"] if isinstance(item, dict)]
+    return []
+
+
+class OllamaProvider(LLMProvider):
+    """Local PC-only Ollama provider. Always sets keep_alive=0 to free GPU VRAM immediately."""
+
+    def __init__(self, base_url: str = OLLAMA_BASE_URL, model: str = DEFAULT_OLLAMA_MODEL) -> None:
+        self.base_url = base_url.rstrip("/")
+        self.model = model
+
+    async def is_available(self) -> bool:
+        try:
+            async with httpx.AsyncClient(timeout=2.0) as client:
+                resp = await client.get(f"{self.base_url}/api/tags")
+                return resp.status_code == 200
+        except Exception:
+            return False
+
+    async def generate_questions(
+        self,
+        subject_code: str,
+        count: int,
+        theme: str,
+        material_text: Optional[str] = None,
+    ) -> list[dict[str, Any]]:
+        theme_desc = {
+            "vtuber_daily": "Hololive/VTuber livestream, kirinuki clips, fan chat, and natural daily conversation",
+            "subculture_goods": "merchandise, mail-order (通販), made-to-order (受注生産), shipping, and subculture events",
+            "major_core": "core undergraduate concepts in Computer Science or Physics",
+            "self_grade": "conceptual or derivation flashcards for self-grading (include self_grade_solution)",
+        }.get(theme, theme)
+
+        material_block = f"\nReference study material:\n{material_text[:3000]}\n" if material_text else ""
+
+        system_prompt = (
+            "You are a quiz generator for a Korean learner studying Japanese, English, CS, and Physics. "
+            "Respond ONLY with a valid JSON array of question objects. No markdown prose outside JSON."
+        )
+        user_prompt = f"""Generate {count} high-quality quiz questions.
+Subject: {subject_code}
+Theme: {theme_desc}
+{material_block}
+Each JSON object must have:
+- question_type: one of "mcq", "word_blocks", "short_answer", "listening", "speaking", "self_grade"
+- prompt: Korean question instruction
+- furigana_prompt: hiragana reading string ONLY for Japanese speaking/listening grading (NEVER set it on word_blocks or reading-MCQ questions to avoid spoiling the answer), else null
+- hint: concise, helpful NON-SPOILER Korean hint clue (never reveal the exact answer)
+- tts_text: clean Japanese or English sentence for TTS if language item, else null
+- tts_lang: "ja-JP" or "en-US" or null
+- choices: list of 4 strings for "mcq", else null
+- word_blocks: list of 5-7 string tokens for "word_blocks", else null
+- word_block_readings: object mapping kanji word_blocks tokens to hiragana readings for Japanese word_blocks (e.g. {{"切り抜き、": "きりぬき、"}}), else null
+- answer: exact correct answer string
+- explanation: concise Korean explanation
+- difficulty: integer 1..3
+- tags: list of short strings
+- is_self_graded: boolean (true only for "self_grade")
+- self_grade_solution: derivation/solution string if self_grade else null
+"""
+        payload = {
+            "model": self.model,
+            "stream": False,
+            "keep_alive": 0,  # CRITICAL: immediately release GPU VRAM after batch generation
+            "messages": [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt},
+            ],
+            "options": {"temperature": 0.4},
+        }
+        async with httpx.AsyncClient(timeout=120.0) as client:
+            resp = await client.post(f"{self.base_url}/api/chat", json=payload)
+            resp.raise_for_status()
+            data = resp.json()
+
+        content = data.get("message", {}).get("content", "")
+        return _extract_json_array(content)
+
+    async def extract_candidate_concepts(
+        self,
+        subject_code: str,
+        count: int,
+        theme: str,
+        material_text: Optional[str] = None,
+    ) -> list[dict[str, str]]:
+        """Stage A: Propose concrete target concepts/terms for programmatic multi-source lookup."""
+        target = count + 2
+        material_block = f"\nReference study material:\n{material_text[:3000]}\n" if material_text else ""
+        system_prompt = (
+            "You extract concrete, verifiable textbook or dictionary concepts for quiz generation. "
+            "Respond ONLY with a valid JSON array."
+        )
+        user_prompt = f"""Propose {target} concrete, well-established concepts/terms to verify against public reference APIs.
+Subject: {subject_code}
+Theme: {theme}
+{material_block}
+Each JSON object must have:
+- query_en: concise English search term (e.g. "Deadlock computer science", "Faraday's law", "pre-order")
+- query_local: concise Japanese/Korean search term if applicable, else same as query_en
+- concept_focus: short Korean label describing what the quiz should test
+"""
+        payload = {
+            "model": self.model,
+            "stream": False,
+            "keep_alive": 0,
+            "messages": [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt},
+            ],
+            "options": {"temperature": 0.2},
+        }
+        async with httpx.AsyncClient(timeout=90.0) as client:
+            resp = await client.post(f"{self.base_url}/api/chat", json=payload)
+            resp.raise_for_status()
+            data = resp.json()
+
+        items = _extract_json_array(data.get("message", {}).get("content", ""))
+        result: list[dict[str, str]] = []
+        for item in items:
+            q_en = str(item.get("query_en") or "").strip()
+            if not q_en:
+                continue
+            result.append(
+                {
+                    "query_en": q_en,
+                    "query_local": str(item.get("query_local") or q_en).strip(),
+                    "concept_focus": str(item.get("concept_focus") or q_en).strip(),
+                }
+            )
+        return result
+
+    async def generate_grounded_question(
+        self,
+        subject_code: str,
+        theme: str,
+        concept_focus: str,
+        sources: list[dict[str, str]],
+    ) -> Optional[dict[str, Any]]:
+        """Stage B: Generate ONE strictly grounded question citing >= 2 provided source indices."""
+        source_lines = []
+        for idx, src in enumerate(sources):
+            source_lines.append(
+                f"[{idx}] provider={src['provider']} | title={src['title']} | snippet={src['snippet']}"
+            )
+        sources_block = "\n".join(source_lines)
+
+        system_prompt = (
+            "You are a strict fact-grounded quiz author. You MUST ONLY use facts where at least 2 of the "
+            "provided sources agree. NEVER invent URLs or outside facts. Respond ONLY with a single JSON object."
+        )
+        user_prompt = f"""Create 1 verified quiz question for:
+Subject: {subject_code}
+Theme: {theme}
+Concept: {concept_focus}
+
+Retrieved Authoritative Sources:
+{sources_block}
+
+Return a JSON object with:
+- question_type: "mcq" | "word_blocks" | "short_answer" | "listening" | "speaking" | "self_grade"
+- prompt: Korean question instruction
+- furigana_prompt: hiragana reading ONLY for Japanese listening/speaking, else null
+- hint: concise NON-SPOILER Korean hint
+- tts_text: sentence for TTS if language item, else null
+- tts_lang: "ja-JP" or "en-US" or null
+- choices: list of 4 strings for "mcq" (must contain exact answer), else null
+- word_blocks: list of 5-7 string tokens for "word_blocks", else null
+- word_block_readings: object mapping kanji blocks to hiragana if Japanese word_blocks, else null
+- answer: exact correct answer string
+- explanation: concise Korean explanation grounded ONLY in the sources above
+- consensus_note: 1-2 Korean sentences summarizing how the cited sources agree
+- agreed_source_indices: array of at least 2 distinct integer indices from the sources above that support the answer
+- difficulty: integer 1..3
+- tags: list of short strings
+- is_self_graded: boolean
+- self_grade_solution: derivation/solution if self_grade else null
+"""
+        payload = {
+            "model": self.model,
+            "stream": False,
+            "keep_alive": 0,
+            "messages": [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt},
+            ],
+            "options": {"temperature": 0.2},
+        }
+        async with httpx.AsyncClient(timeout=90.0) as client:
+            resp = await client.post(f"{self.base_url}/api/chat", json=payload)
+            resp.raise_for_status()
+            data = resp.json()
+
+        raw = data.get("message", {}).get("content", "").strip()
+        fence_match = re.search(r"```(?:json)?\s*(.*?)\s*```", raw, re.DOTALL)
+        if fence_match:
+            raw = fence_match.group(1).strip()
+        try:
+            parsed = json.loads(raw)
+        except json.JSONDecodeError:
+            arr = _extract_json_array(raw)
+            parsed = arr[0] if arr else None
+        if isinstance(parsed, dict):
+            return parsed
+        return None

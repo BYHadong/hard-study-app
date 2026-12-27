@@ -1,0 +1,35 @@
+{
+  "manifest_version": 3,
+  "name": "Hard Study Working - Study Gatekeeper",
+  "version": "1.0.0",
+  "description": "유튜브/라프텔/넷플릭스/치지직 등 엔터테인먼트 사이트 접속 시 4스킬 퀴즈 통행세를 통과해야 열어주는 로컬 학습 게이트키퍼",
+  "permissions": [
+    "storage",
+    "alarms",
+    "tabs"
+  ],
+  "host_permissions": [
+    "<all_urls>",
+    "http://127.0.0.1:8765/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Study Gatekeeper"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["overlay.css"],
+      "matches": ["<all_urls>"]
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "api_base_url": "http://127.0.0.1:8765",
+  "poll_interval_seconds": 3.0,
+  "settings_refresh_seconds": 30.0,
+  "snooze_cooldown_seconds": 300.0,
+  "study_url": "http://127.0.0.1:8765/docs",
+  "watched_game_exes": [
+    "VALORANT-Win64-Shipping.exe",
+    "LeagueClient.exe",
+    "Overwatch.exe",
+    "GenshinImpact.exe",
+    "StarRail.exe",
+    "maple.exe",
+    "MapleStory.exe"
+  ]
+}

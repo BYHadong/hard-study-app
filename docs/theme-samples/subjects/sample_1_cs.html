@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<title>01 · 컴퓨터공학 (CS) 특화 문제 UI</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  width: 1520px;
+  height: 920px;
+  overflow: hidden;
+  background: #EEF2F6;
+  color: #0F172A;
+  font-family: 'Malgun Gothic', 'Yu Gothic UI', 'Meiryo', 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
+}
+[lang="ja"] { font-family: 'Yu Gothic UI', 'Meiryo', 'Malgun Gothic', sans-serif; }
+code, pre, .mono { font-family: 'Consolas', 'Courier New', monospace; }
+ruby { ruby-position: over; ruby-align: center; }
+rt { font-size: 0.56em; font-weight: 700; line-height: 1.05; color: #1D4ED8; }
+button { font-family: inherit; cursor: pointer; background: none; border: none; color: inherit; }
+a { text-decoration: none; color: inherit; }
+
+.app-shell {
+  width: 1520px;
+  height: 920px;
+  display: grid;
+  grid-template-columns: 222px 1fr 358px;
+}
+
+/* LEFT NAV RAIL */
+.nav-rail {
+  padding: 24px 14px 20px 18px;
+  display: flex;
+  flex-direction: column;
+}
+.nordic-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 26px;
+}
+.lab-mark {
+  width: 34px; height: 34px; border-radius: 9px;
+  background: #1D4ED8; color: #FFFFFF;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 18px; font-weight: 800;
+}
+.brand-name { font-size: 16.5px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
+.brand-sub { font-size: 12px; color: #475569; font-weight: 600; }
+.nav-list { display: flex; flex-direction: column; gap: 5px; }
+.nav-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px; border-radius: 10px;
+  font-size: 14px; font-weight: 600; color: #475569;
+}
+.nav-item.active {
+  background: #FFFFFF; color: #1D4ED8;
+  box-shadow: 0 1px 2px rgba(15,23,42,0.06);
+  border: 1px solid #DCE3EC;
+}
+.rail-footer {
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid #D5DEE8;
+  display: flex; flex-direction: column; gap: 5px;
+}
+.device-sync { display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 700; color: #334155; }
+.sync-dot { width: 7px; height: 7px; border-radius: 50%; background: #059669; }
+.rail-note { font-size: 11.5px; color: #64748B; }
+
+/* MAIN WORKBENCH */
+.workbench {
+  background: #FFFFFF;
+  margin: 14px 10px;
+  border-radius: 14px;
+  border: 1px solid #DCE3EC;
+  padding: 20px 26px 18px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background-image: radial-gradient(#E2E8F0 0.9px, transparent 0.9px);
+  background-size: 24px 24px;
+}
+.wb-surface { background: rgba(255,255,255,0.96); border-radius: 8px; }
+.wb-header {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; margin-bottom: 10px;
+  background: rgba(255,255,255,0.96); padding-bottom: 6px;
+}
+.wb-h-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.wb-h-left h1 { font-size: 17px; font-weight: 800; letter-spacing: -0.02em; color: #0F172A; white-space: nowrap; }
+.verify-chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 4px 9px; border-radius: 7px;
+  background: #ECFDF5; border: 1px solid #A7F3D0;
+  color: #047857; font-size: 11.5px; font-weight: 700; white-space: nowrap;
+}
+.wb-progress-text { font-size: 13px; font-weight: 700; color: #1D4ED8; white-space: nowrap; }
+.wb-progress-track { width: 100%; height: 5px; background: #E2E8F0; border-radius: 4px; overflow: hidden; margin-bottom: 14px; }
+.wb-progress-fill { height: 100%; background: #1D4ED8; border-radius: 4px; }
+
+.prompt-ko {
+  font-size: 19px; font-weight: 800; line-height: 1.4;
+  letter-spacing: -0.02em; color: #0F172A;
+  margin-bottom: 12px;
+  background: rgba(255,255,255,0.96);
+}
+
+.hint-box {
+  background: #FFFBEB;
+  border: 1px solid #FDE68A;
+  border-left: 4px solid #D97706;
+  border-radius: 10px;
+  padding: 11px 15px;
+}
+.hint-head { display: flex; align-items: center; gap: 6px; color: #B45309; font-size: 13px; font-weight: 800; margin-bottom: 3px; }
+.hint-body { font-size: 13px; line-height: 1.5; color: #1E293B; font-weight: 500; }
+
+.action-row {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-top: auto; padding-top: 12px;
+  border-top: 1px solid #E2E8F0;
+  background: rgba(255,255,255,0.96);
+}
+.action-left { display: flex; gap: 8px; }
+.btn-secondary {
+  padding: 9px 15px; border-radius: 9px;
+  background: #F8FAFC; border: 1px solid #CBD5E1;
+  color: #334155; font-size: 13px; font-weight: 700;
+}
+.btn-primary {
+  padding: 10px 22px; border-radius: 9px;
+  background: #1D4ED8; border: 1px solid #1D4ED8;
+  color: #FFFFFF; font-size: 13.5px; font-weight: 800;
+  box-shadow: 0 2px 0 #1E40AF;
+}
+.btn-emerald {
+  padding: 9px 15px; border-radius: 9px;
+  background: #ECFDF5; border: 1px solid #A7F3D0;
+  color: #047857; font-size: 13px; font-weight: 700;
+}
+.btn-amber {
+  padding: 9px 15px; border-radius: 9px;
+  background: #FFFBEB; border: 1px solid #FDE68A;
+  color: #B45309; font-size: 13px; font-weight: 700;
+}
+.btn-danger {
+  padding: 9px 15px; border-radius: 9px;
+  background: #FEF2F2; border: 1px solid #FECACA;
+  color: #B91C1C; font-size: 13px; font-weight: 700;
+}
+
+/* RIGHT CONTEXT PANEL */
+.context-panel {
+  background: #FFFFFF;
+  margin: 14px 14px 14px 4px;
+  border-radius: 14px;
+  border: 1px solid #DCE3EC;
+  padding: 20px 20px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.ctx-heading {
+  font-size: 13.5px; font-weight: 800; color: #0F172A;
+  margin-bottom: 9px; letter-spacing: -0.01em;
+  display: flex; justify-content: space-between; align-items: center;
+}
+.stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.stat-cell {
+  background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 9px;
+  padding: 10px 11px; display: flex; flex-direction: column; gap: 2px;
+}
+.stat-num { font-size: 18px; font-weight: 800; color: #0F172A; }
+.stat-lbl { font-size: 11.5px; font-weight: 600; color: #475569; }
+
+.mastery-list { display: flex; flex-direction: column; gap: 9px; }
+.m-row { display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 700; margin-bottom: 4px; color: #0F172A; }
+.m-pct { color: #1D4ED8; }
+.m-bar { width: 100%; height: 6px; background: #E2E8F0; border-radius: 4px; overflow: hidden; }
+.m-fill { height: 100%; background: #059669; border-radius: 4px; }
+.m-fill.cobalt { background: #1D4ED8; }
+.m-fill.amber { background: #D97706; }
+
+.queue-list { display: flex; flex-direction: column; gap: 8px; }
+.queue-item { background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 9px; padding: 9px 11px; }
+.q-title { font-size: 12.5px; font-weight: 700; color: #0F172A; margin-bottom: 2px; }
+.q-meta { font-size: 11.5px; color: #64748B; }
+
+.mute-section { margin-top: auto; padding-top: 12px; border-top: 1px solid #E2E8F0; }
+.mute-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.mute-title { font-size: 13px; font-weight: 800; color: #0F172A; }
+.mute-desc { font-size: 11.5px; color: #64748B; }
+.toggle-switch {
+  width: 44px; height: 24px; border-radius: 12px; padding: 3px;
+  background: #CBD5E1; display: flex; align-items: center; flex-shrink: 0;
+}
+.toggle-switch.on { background: #1D4ED8; justify-content: flex-end; }
+.toggle-knob { width: 18px; height: 18px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 2px rgba(15,23,42,0.2); }
+
+/* SUBJECT 1: CS */
+.cs-stage-grid { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 12px; margin-bottom: 12px; }
+.code-card {
+  background: #0F172A; border: 1px solid #1E293B; border-radius: 11px; overflow: hidden;
+}
+.code-top {
+  background: #1E293B; padding: 7px 12px;
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 11.5px; color: #CBD5E1; font-weight: 600;
+}
+.code-body {
+  padding: 11px 12px; font-family: 'Consolas', 'Courier New', monospace;
+  font-size: 12px; line-height: 1.58; color: #E2E8F0;
+}
+.code-line { display: flex; gap: 10px; }
+.ln { color: #64748B; width: 18px; text-align: right; user-select: none; flex-shrink: 0; }
+.kw { color: #60A5FA; font-weight: 700; }
+.fn { color: #34D399; }
+.cm { color: #94A3B8; font-style: italic; }
+.num { color: #FBBF24; }
+.ty { color: #7DD3FC; }
+
+.diagram-card {
+  background: #F8FAFC; border: 1px solid #CBD5E1; border-radius: 11px;
+  padding: 10px 12px; display: flex; flex-direction: column; justify-content: space-between;
+}
+.diag-title { font-size: 12px; font-weight: 800; color: #334155; margin-bottom: 4px; }
+
+.mcq-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.mcq-card {
+  display: flex; align-items: center; gap: 11px;
+  padding: 12px 14px; border-radius: 11px;
+  background: #FFFFFF; border: 1.5px solid #CBD5E1;
+  text-align: left;
+}
+.mcq-card.selected {
+  background: #EFF6FF; border-color: #1D4ED8;
+  box-shadow: 0 2px 0 #1D4ED8;
+}
+.mcq-key {
+  width: 28px; height: 28px; border-radius: 7px;
+  background: #F1F5F9; border: 1px solid #CBD5E1;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 800; color: #334155; flex-shrink: 0;
+}
+.mcq-card.selected .mcq-key { background: #1D4ED8; border-color: #1D4ED8; color: #FFFFFF; }
+.mcq-main { font-size: 14px; font-weight: 800; color: #0F172A; line-height: 1.25; }
+.mcq-sub { font-size: 11.5px; color: #475569; margin-top: 2px; }
+
+/* SUBJECT 2: PHYSICS & QUANTUM */
+.q-stage-grid { display: grid; grid-template-columns: 1.06fr 0.94fr; gap: 12px; margin-bottom: 11px; }
+.q-panel {
+  background: #F8FAFC; border: 1px solid #CBD5E1; border-radius: 11px;
+  padding: 11px 13px;
+}
+.q-panel-title { font-size: 12px; font-weight: 800; color: #334155; margin-bottom: 7px; display: flex; justify-content: space-between; }
+.math-card {
+  background: #FFFFFF; border: 1px solid #DCE3EC; border-radius: 9px;
+  padding: 10px 12px; margin-bottom: 8px;
+}
+.math-eq {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  font-size: 17px; font-weight: 700; color: #0F172A;
+  font-family: 'Cambria Math', 'Georgia', 'Malgun Gothic', serif;
+}
+.frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; font-size: 0.85em; line-height: 1.08; }
+.frac .num-p { border-bottom: 1.5px solid #0F172A; padding: 0 3px; }
+.frac .den-p { padding: 0 3px; }
+.mat {
+  display: inline-grid; grid-template-columns: auto auto; column-gap: 9px; row-gap: 2px;
+  border-left: 2px solid #0F172A; border-right: 2px solid #0F172A;
+  border-radius: 4px; padding: 2px 7px; font-size: 13.5px; font-weight: 700;
+}
+.palette-row {
+  display: flex; align-items: center; gap: 7px; margin-bottom: 11px; flex-wrap: nowrap;
+  background: rgba(255,255,255,0.96);
+}
+.sym-btn {
+  padding: 6px 11px; border-radius: 7px;
+  background: #F8FAFC; border: 1px solid #CBD5E1;
+  font-size: 13.5px; font-weight: 700; color: #0F172A;
+  font-family: 'Cambria Math', 'Georgia', 'Malgun Gothic', serif;
+  box-shadow: 0 1px 0 #CBD5E1;
+}
+.ans-input-box {
+  flex: 1; padding: 8px 13px; border-radius: 8px;
+  background: #EFF6FF; border: 1.5px solid #1D4ED8;
+  font-size: 14px; font-weight: 700; color: #1E3A8A;
+}
+.ref-formula {
+  background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 9px;
+  padding: 9px 11px; margin-bottom: 8px;
+}
+.ref-label { font-size: 11.5px; font-weight: 800; color: #475569; margin-bottom: 5px; }
+
+/* SUBJECT 3: ENGLISH */
+.dialogue-card {
+  background: #F8FAFC; border: 1px solid #CBD5E1; border-radius: 11px;
+  padding: 13px 15px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 9px;
+}
+.dlg-row { display: flex; gap: 10px; align-items: flex-start; }
+.dlg-avatar {
+  width: 32px; height: 32px; border-radius: 8px;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 800; flex-shrink: 0;
+}
+.dlg-avatar.a { background: #E2E8F0; color: #1E293B; }
+.dlg-avatar.b { background: #1D4ED8; color: #FFFFFF; }
+.dlg-bubble {
+  flex: 1; background: #FFFFFF; border: 1px solid #DCE3EC; border-radius: 9px;
+  padding: 8px 12px;
+}
+.dlg-bubble.target { background: #EFF6FF; border-color: #BFDBFE; }
+.dlg-speaker { font-size: 11.5px; font-weight: 800; color: #475569; margin-bottom: 2px; }
+.dlg-text { font-size: 14px; font-weight: 600; color: #0F172A; line-height: 1.4; }
+
+.wave-card {
+  background: #FFFFFF; border: 1.5px solid #CBD5E1; border-radius: 11px;
+  padding: 12px 15px; margin-bottom: 12px;
+}
+.wave-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.wave-controls { display: flex; align-items: center; gap: 9px; }
+.play-btn {
+  width: 34px; height: 34px; border-radius: 50%;
+  background: #1D4ED8; color: #FFFFFF;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.speed-group { display: flex; gap: 4px; }
+.spd {
+  padding: 4px 8px; border-radius: 6px; font-size: 11.5px; font-weight: 700;
+  border: 1px solid #CBD5E1; color: #475569; background: #F8FAFC;
+}
+.spd.active { background: #1D4ED8; border-color: #1D4ED8; color: #FFFFFF; }
+
+.diff-card {
+  background: #F8FAFC; border: 1px solid #CBD5E1; border-radius: 11px;
+  padding: 12px 15px; margin-bottom: 12px;
+}
+.diff-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.diff-score { font-size: 13px; font-weight: 800; color: #047857; }
+.diff-words { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 9px; }
+.w-ok {
+  padding: 4px 8px; border-radius: 6px;
+  background: #ECFDF5; border: 1px solid #A7F3D0;
+  color: #065F46; font-size: 13px; font-weight: 700;
+}
+.w-fix {
+  padding: 4px 9px; border-radius: 6px;
+  background: #FFFBEB; border: 1.5px solid #D97706;
+  color: #92400E; font-size: 13px; font-weight: 800;
+}
+.ipa-bar {
+  display: flex; align-items: center; justify-content: space-between;
+  background: #FFFFFF; border: 1px solid #FDE68A; border-radius: 8px;
+  padding: 7px 11px; font-size: 12.5px;
+}
+.silent-pill {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 7px 12px; border-radius: 9px;
+  background: #F1F5F9; border: 1px solid #CBD5E1;
+  font-size: 12px; font-weight: 700; color: #334155;
+}
+.mobile-mini-card {
+  background: #EEF2F6; border: 1px solid #CBD5E1; border-radius: 11px;
+  padding: 10px 12px;
+}
+.mini-btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 7px; }
+.mini-btn {
+  text-align: center; padding: 9px 6px; border-radius: 8px;
+  font-size: 12px; font-weight: 800;
+}
+
+/* SUBJECT 4: JAPANESE */
+.jp-controls-row {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 10px; background: rgba(255,255,255,0.96);
+}
+.jp-toggle-grp { display: flex; align-items: center; gap: 8px; }
+.jp-chip-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 12px; border-radius: 8px;
+  background: #EFF6FF; border: 1px solid #BFDBFE;
+  color: #1D4ED8; font-size: 12.5px; font-weight: 800;
+}
+.jp-chip-btn.neutral { background: #F8FAFC; border-color: #CBD5E1; color: #334155; }
+.answer-tray {
+  min-height: 86px; padding: 13px 15px;
+  background: #F8FAFC; border: 1.5px solid #CBD5E1; border-radius: 12px;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+  margin-bottom: 14px;
+}
+.slot-empty {
+  width: 96px; height: 54px; border-radius: 9px;
+  background: #FFFFFF; border: 1.5px dashed #CBD5E1;
+}
+.word-bank {
+  display: flex; flex-wrap: wrap; gap: 11px; margin-bottom: 16px;
+}
+.word-block {
+  font-size: 19px; font-weight: 700;
+  padding: 15px 18px 10px; line-height: 1.45;
+  display: inline-flex; align-items: flex-end; justify-content: center;
+  min-height: 58px;
+  background: #FFFFFF; border: 1.5px solid #CBD5E1;
+  border-radius: 10px; color: #0F172A;
+  box-shadow: 0 2px 0 #CBD5E1;
+}
+.word-block.placed {
+  background: #EFF6FF; border-color: #1D4ED8;
+  color: #1E3A8A; box-shadow: 0 2px 0 #1D4ED8;
+}
+.word-block.distractor { background: #F8FAFC; color: #334155; }
+.zone-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 7px; }
+.zone-title { font-size: 13px; font-weight: 800; color: #0F172A; }
+.zone-sub { font-size: 12px; color: #64748B; }
+
+.kanji-card {
+  background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px;
+  padding: 10px 12px; display: flex; gap: 12px; align-items: center;
+}
+.kanji-glyph {
+  width: 48px; height: 48px; border-radius: 9px;
+  background: #FFFFFF; border: 1.5px solid #1D4ED8;
+  color: #0F172A; font-size: 26px; font-weight: 800;
+  display: inline-flex; align-items: center; justify-content: center;
+  flex-shrink: 0; font-family: 'Yu Gothic UI', 'Meiryo', sans-serif;
+}
+.kanji-meta { min-width: 0; }
+.kanji-top { display: flex; align-items: center; gap: 6px; margin-bottom: 2px; }
+.kanji-meaning { font-size: 13px; font-weight: 800; color: #0F172A; }
+.jlpt-tag {
+  font-size: 11px; font-weight: 800; padding: 1px 6px; border-radius: 4px;
+  background: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE;
+}
+.kanji-read { font-size: 11.5px; color: #475569; line-height: 1.35; }
+.ex-card {
+  background: #FFFFFF; border: 1px solid #DCE3EC; border-radius: 9px;
+  padding: 9px 11px;
+}
+.ex-jp { font-size: 15px; font-weight: 700; color: #0F172A; margin-bottom: 2px; }
+.ex-ko { font-size: 12px; color: #475569; }
+</style>
+</head>
+<body>
+
+    <div class="app-shell">
+      
+    <aside class="nav-rail">
+      <div class="nordic-brand">
+        <span class="lab-mark">H</span>
+        <div>
+          <div class="brand-name">Hard Study</div>
+          <div class="brand-sub">Physics Lab UI</div>
+        </div>
+      </div>
+      <nav class="nav-list"><a class="nav-item active" href="#"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 10v10h14V10"/></svg><span>홈 · 미션</span></a>
+<a class="nav-item" href="#"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><span>교재 · AI</span></a>
+<a class="nav-item" href="#"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg><span>오답 복습장</span></a>
+<a class="nav-item" href="#"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="20" x2="6" y2="14"/><line x1="12" y1="20" x2="12" y2="6"/><line x1="18" y1="20" x2="18" y2="10"/></svg><span>팩폭 통계</span></a>
+<a class="nav-item" href="#"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>설정 · Wi-Fi</span></a></nav>
+      <div class="rail-footer">
+        <div class="device-sync"><span class="sync-dot"></span><span>PC · 모바일 로컬 동기화됨</span></div>
+        <div class="rail-note">CS 특화 · 코드 & 아키텍처</div>
+      </div>
+    </aside>
+    
+      <main class="workbench">
+        <header class="wb-header">
+          <div class="wb-h-left">
+            <h1>컴퓨터공학 · 운영체제 메모리</h1>
+            <span class="verify-chip"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> 교차 검증 · 출처 3곳 (Wikipedia EN · KO · Wikidata)</span>
+          </div>
+          <span class="wb-progress-text">오늘 미션 3 / 10</span>
+        </header>
+        <div class="wb-progress-track"><div class="wb-progress-fill" style="width:30%;"></div></div>
+
+        <h2 class="prompt-ko">아래 TLB 조회 코드에서 TLB 히트율 α = 90%, TLB 접근 10 ns, 메인 메모리 접근 100 ns일 때 유효 접근 시간(EAT)과 미스 시 메모리 접근 횟수는?</h2>
+
+        <div class="cs-stage-grid">
+          <div class="code-card">
+            <div class="code-top">
+              <span>mmu_translate.c — Virtual Address Lookup</span>
+              <span style="color:#60A5FA;">C11</span>
+            </div>
+            <div class="code-body">
+              <div class="code-line"><span class="ln">1</span><span><span class="ty">uint32_t</span> <span class="fn">translate_addr</span>(<span class="ty">uint32_t</span> vaddr) {</span></div>
+              <div class="code-line"><span class="ln">2</span><span>  <span class="ty">uint32_t</span> vpn = vaddr &gt;&gt; <span class="num">12</span>; <span class="cm">// 4KB page</span></span></div>
+              <div class="code-line"><span class="ln">3</span><span>  <span class="ty">uint32_t</span> off = vaddr &amp; <span class="num">0xFFF</span>;</span></div>
+              <div class="code-line"><span class="ln">4</span><span>  <span class="kw">if</span> (<span class="fn">tlb_lookup</span>(vpn, &amp;pfn)) <span class="cm">// 10 ns</span></span></div>
+              <div class="code-line"><span class="ln">5</span><span>    <span class="kw">return</span> (pfn &lt;&lt; <span class="num">12</span>) | off; <span class="cm">// Hit: 1x mem</span></span></div>
+              <div class="code-line"><span class="ln">6</span><span>  pfn = <span class="fn">page_table_read</span>(vpn); <span class="cm">// +100 ns</span></span></div>
+              <div class="code-line"><span class="ln">7</span><span>  <span class="fn">tlb_insert</span>(vpn, pfn);</span></div>
+              <div class="code-line"><span class="ln">8</span><span>  <span class="kw">return</span> (pfn &lt;&lt; <span class="num">12</span>) | off; <span class="cm">// Miss: 2x mem</span></span></div>
+              <div class="code-line"><span class="ln">9</span><span>}</span></div>
+            </div>
+          </div>
+
+          <div class="diagram-card">
+            <div class="diag-title">주소 변환 경로 &amp; 메모리 접근 다이어그램</div>
+            <svg width="100%" height="188" viewBox="0 0 380 188" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <marker id="arrB" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#1D4ED8"/></marker>
+                <marker id="arrG" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#059669"/></marker>
+                <marker id="arrA" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#D97706"/></marker>
+              </defs>
+              <!-- Virtual Address -->
+              <rect x="8" y="66" width="84" height="44" rx="7" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.5"/>
+              <text x="50" y="84" text-anchor="middle" font-size="11" font-weight="700" fill="#0F172A">가상 주소</text>
+              <text x="50" y="100" text-anchor="middle" font-size="10" fill="#475569">VPN | Offset</text>
+              <!-- TLB -->
+              <rect x="120" y="62" width="76" height="52" rx="7" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.8"/>
+              <text x="158" y="83" text-anchor="middle" font-size="12" font-weight="800" fill="#1D4ED8">TLB</text>
+              <text x="158" y="100" text-anchor="middle" font-size="10" fill="#1E3A8A">조회 10 ns</text>
+              <line x1="92" y1="88" x2="118" y2="88" stroke="#1D4ED8" stroke-width="1.8" marker-end="url(#arrB)"/>
+              <!-- HIT path -->
+              <path d="M196 76 L246 40 L264 40" fill="none" stroke="#059669" stroke-width="1.8" marker-end="url(#arrG)"/>
+              <text x="220" y="42" text-anchor="middle" font-size="10" font-weight="800" fill="#047857">HIT 90%</text>
+              <rect x="266" y="16" width="106" height="48" rx="7" fill="#ECFDF5" stroke="#059669" stroke-width="1.5"/>
+              <text x="319" y="36" text-anchor="middle" font-size="11" font-weight="800" fill="#065F46">물리 프레임</text>
+              <text x="319" y="52" text-anchor="middle" font-size="10" fill="#047857">10 + 100 = 110 ns</text>
+              <!-- MISS path -->
+              <path d="M196 100 L246 136 L264 136" fill="none" stroke="#D97706" stroke-width="1.8" marker-end="url(#arrA)"/>
+              <text x="220" y="139" text-anchor="middle" font-size="10" font-weight="800" fill="#B45309">MISS 10%</text>
+              <rect x="266" y="112" width="106" height="52" rx="7" fill="#FFFBEB" stroke="#D97706" stroke-width="1.5"/>
+              <text x="319" y="132" text-anchor="middle" font-size="11" font-weight="800" fill="#92400E">페이지 테이블</text>
+              <text x="319" y="147" text-anchor="middle" font-size="10" fill="#B45309">+ 실제 메모리</text>
+              <text x="319" y="159" text-anchor="middle" font-size="9.5" fill="#92400E">총 210 ns (2회)</text>
+              <!-- Complexity footer -->
+              <rect x="8" y="154" width="188" height="24" rx="5" fill="#FFFFFF" stroke="#E2E8F0"/>
+              <text x="102" y="170" text-anchor="middle" font-size="10.5" font-weight="700" fill="#334155">평균 조회 시간: O(1) · α=0.90</text>
+            </svg>
+          </div>
+        </div>
+
+        <div class="mcq-grid">
+          <button class="mcq-card">
+            <span class="mcq-key">1</span>
+            <div>
+              <div class="mcq-main">110 ns · 미스 시 1회 접근</div>
+              <div class="mcq-sub">TLB 미스 패널티 미반영 추정</div>
+            </div>
+          </button>
+          <button class="mcq-card selected">
+            <span class="mcq-key">2</span>
+            <div>
+              <div class="mcq-main">120 ns · 미스 시 2회 접근</div>
+              <div class="mcq-sub">0.9×110 + 0.1×210 = 120 ns</div>
+            </div>
+          </button>
+          <button class="mcq-card">
+            <span class="mcq-key">3</span>
+            <div>
+              <div class="mcq-main">130 ns · 미스 시 3회 접근</div>
+              <div class="mcq-sub">2단계 페이지 테이블 가정 시</div>
+            </div>
+          </button>
+          <button class="mcq-card">
+            <span class="mcq-key">4</span>
+            <div>
+              <div class="mcq-main">200 ns · 미스 시 2회 접근</div>
+              <div class="mcq-sub">히트율 α=0% 최악 케이스</div>
+            </div>
+          </button>
+        </div>
+
+        <section class="hint-box">
+          <div class="hint-head"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg> 힌트</div>
+          <p class="hint-body">EAT = α(t_TLB + t_mem) + (1 − α)(t_TLB + 2·t_mem) 공식을 떠올려 보세요. TLB 미스 시 페이지 테이블 조회 후 실제 프레임 접근이 한 번 더 필요합니다.</p>
+        </section>
+
+        <div class="action-row">
+          <div class="action-left">
+            <button class="btn-secondary">힌트 접기</button>
+            <button class="btn-secondary">건너뛰기</button>
+          </div>
+          <button class="btn-primary">정답 확인하기 (Enter)</button>
+        </div>
+      </main>
+
+      <aside class="context-panel">
+        <section>
+          <h3 class="ctx-heading">오늘 학습 현황</h3>
+          <div class="stats-grid">
+            <div class="stat-cell"><span class="stat-num">14일</span><span class="stat-lbl">연속 학습</span></div>
+            <div class="stat-cell"><span class="stat-num">28문제</span><span class="stat-lbl">오늘 완료</span></div>
+            <div class="stat-cell"><span class="stat-num">86%</span><span class="stat-lbl">CS 정답률</span></div>
+            <div class="stat-cell"><span class="stat-num">42분</span><span class="stat-lbl">집중 시간</span></div>
+          </div>
+        </section>
+        <section>
+          <h3 class="ctx-heading">CS 핵심 영역 숙련도</h3>
+          <div class="mastery-list">
+            <div><div class="m-row"><span>운영체제 (OS)</span><span class="m-pct">78%</span></div><div class="m-bar"><div class="m-fill cobalt" style="width:78%;"></div></div></div>
+            <div><div class="m-row"><span>알고리즘 · 복잡도</span><span class="m-pct">84%</span></div><div class="m-bar"><div class="m-fill" style="width:84%;"></div></div></div>
+            <div><div class="m-row"><span>네트워크 (TCP/HTTP)</span><span class="m-pct">71%</span></div><div class="m-bar"><div class="m-fill cobalt" style="width:71%;"></div></div></div>
+            <div><div class="m-row"><span>데이터베이스</span><span class="m-pct">80%</span></div><div class="m-bar"><div class="m-fill" style="width:80%;"></div></div></div>
+          </div>
+        </section>
+        <section>
+          <h3 class="ctx-heading">다음 CS 오답 복습 대기열</h3>
+          <div class="queue-list">
+            <div class="queue-item"><div class="q-title">B+Tree 리프 분할 시간 복잡도</div><div class="q-meta">데이터베이스 · 2회 오답</div></div>
+            <div class="queue-item"><div class="q-title">TCP 3-Way Handshake SYN/ACK</div><div class="q-meta">네트워크 · 오늘 복습 예정</div></div>
+            <div class="queue-item"><div class="q-title">멀티코어 캐시 MESI 상태 전이</div><div class="q-meta">컴퓨터구조 · 12분 전 오답</div></div>
+          </div>
+        </section>
+        
+    <section class="mute-section">
+      <div class="mute-row">
+        <div>
+          <div class="mute-title">1시간 무음 모드</div>
+          <div class="mute-desc">PC 알림 · 퀴즈 잠금 일시 정지</div>
+        </div>
+        <div class="toggle-switch"><span class="toggle-knob"></span></div>
+      </div>
+    </section>
+    
+      </aside>
+    </div>
+    
+</body>
+</html>
