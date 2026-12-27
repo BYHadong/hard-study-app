@@ -3,7 +3,7 @@ import '../models/api_models.dart';
 import '../services/app_controller.dart';
 import '../theme/app_theme.dart';
 import '../widgets/references_card.dart';
-import '../widgets/subject_chips.dart';
+import '../widgets/subject_visuals.dart';
 
 class WrongNotesTab extends StatefulWidget {
   final AppController controller;
@@ -23,13 +23,24 @@ class _WrongNotesTabState extends State<WrongNotesTab> {
   String _filter = '';
   int? _selectedQuestionId;
 
+  static const _filters = [
+    ('', '전체'),
+    ('CS', '컴퓨터공학'),
+    ('Physics', '물리·양자'),
+    ('Japanese', '일본어'),
+    ('English', '영어'),
+  ];
+
   @override
   Widget build(BuildContext context) {
-    final items = widget.controller.wrongNotes.where((item) {
+    final allItems = widget.controller.wrongNotes;
+    final items = allItems.where((item) {
       if (_filter.isEmpty) return true;
       return item.subjectCode == _filter;
     }).toList();
     final criticalCount = items.where((e) => e.wrongCount >= 3).length;
+    final totalSolved = widget.controller.stats?.weekSolved ?? 0;
+
     WrongNoteItem? selectedItem;
     if (items.isNotEmpty) {
       selectedItem = items.firstWhere(
@@ -40,258 +51,682 @@ class _WrongNotesTabState extends State<WrongNotesTab> {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final isWide = constraints.maxWidth >= 960;
-        final pad = isWide ? 28.0 : 16.0;
+        final isPc = constraints.maxWidth >= 900;
 
-        return SingleChildScrollView(
-          padding: EdgeInsets.all(pad),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1680),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text('오답 복습장 (SM-2)', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
-                      IconButton(
-                        onPressed: () => widget.controller.loadWrongNotes(subjectCode: _filter.isEmpty ? null : _filter),
-                        icon: const Icon(Icons.refresh_rounded),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  // SM-2 summary strip
-                  Wrap(
-                    spacing: 12,
-                    runSpacing: 10,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      _SummaryBadge('복습 대기', '${items.length}문항', AppTheme.primary),
-                      _SummaryBadge('집중 관리 (3회+ 오답)', '$criticalCount문항', AppTheme.danger),
-                      if (selectedItem != null)
-                        ElevatedButton.icon(
-                          onPressed: () {
-                            widget.controller.launchReviewFromWrongNote(selectedItem!);
-                            widget.onJumpToCommander();
-                          },
-                          style: ElevatedButton.styleFrom(minimumSize: const Size(180, 48)),
-                          icon: const Icon(Icons.replay_rounded, size: 18),
-                          label: const Text('오답 복수전 바로 시작'),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  SubjectChips(
-                    selectedCode: _filter,
-                    onSelected: (code) {
-                      setState(() {
-                        _filter = code;
-                        _selectedQuestionId = null;
-                      });
-                      widget.controller.loadWrongNotes(subjectCode: code.isEmpty ? null : code);
-                    },
-                  ),
-                  const SizedBox(height: 16),
-                  if (widget.controller.loadingWrongNotes)
-                    const Center(child: Padding(padding: EdgeInsets.all(32), child: CircularProgressIndicator()))
-                  else if (items.isEmpty)
-                    const Card(
-                      child: Padding(
-                        padding: EdgeInsets.all(24),
-                        child: Text(
-                          '오답 노트가 비어 있습니다. 완벽하거나 아직 문제를 안 풀었군요!',
-                          style: TextStyle(color: AppTheme.textSecondary),
-                        ),
-                      ),
-                    )
-                  else if (isWide && selectedItem != null)
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          flex: 5,
-                          child: Column(
-                            children: items.map((item) {
-                              final selected = item.questionId == selectedItem!.questionId;
-                              return Padding(
-                                padding: const EdgeInsets.only(bottom: 10),
-                                child: InkWell(
-                                  borderRadius: BorderRadius.circular(14),
-                                  onTap: () => setState(() => _selectedQuestionId = item.questionId),
-                                  child: Container(
-                                    width: double.infinity,
-                                    padding: const EdgeInsets.all(16),
-                                    decoration: BoxDecoration(
-                                      color: selected ? AppTheme.primary.withValues(alpha: 0.08) : AppTheme.surface,
-                                      borderRadius: BorderRadius.circular(14),
-                                      border: Border.all(
-                                        color: selected ? AppTheme.primary : AppTheme.surfaceBorder,
-                                        width: selected ? 1.6 : 1,
-                                      ),
-                                    ),
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Row(
-                                          children: [
-                                            Text(
-                                              subjectLabel(item.subjectCode),
-                                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.primary),
-                                            ),
-                                            const SizedBox(width: 8),
-                                            Text(
-                                              '오답 ${item.wrongCount}회',
-                                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.danger),
-                                            ),
-                                            const Spacer(),
-                                            if (item.nextReviewAt != null && item.nextReviewAt!.isNotEmpty)
-                                              Text(
-                                                item.nextReviewAt!.split('T').first,
-                                                style: const TextStyle(fontSize: 11.5, color: AppTheme.textSecondary),
-                                              ),
-                                          ],
-                                        ),
-                                        const SizedBox(height: 6),
-                                        Text(
-                                          item.prompt,
-                                          maxLines: 2,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              );
-                            }).toList(),
-                          ),
-                        ),
-                        const SizedBox(width: 24),
-                        Expanded(
-                          flex: 6,
-                          child: _buildDetailInspector(selectedItem),
-                        ),
-                      ],
-                    )
-                  else
-                    ...items.map(
-                      (item) => Padding(
+        if (!isPc) {
+          return SingleChildScrollView(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _buildMobileHeader(selectedItem),
+                const SizedBox(height: 12),
+                _buildSm2SummaryRow(items.length, criticalCount, totalSolved, isPc: false),
+                const SizedBox(height: 12),
+                _buildFilterPills(),
+                const SizedBox(height: 12),
+                if (widget.controller.loadingWrongNotes)
+                  const Center(child: Padding(padding: EdgeInsets.all(28), child: CircularProgressIndicator()))
+                else if (items.isEmpty)
+                  _buildEmptyCard()
+                else
+                  ...items.map((item) => Padding(
                         padding: const EdgeInsets.only(bottom: 12),
                         child: _buildDetailInspector(item),
-                      ),
-                    ),
-                ],
-              ),
+                      )),
+              ],
             ),
+          );
+        }
+
+        return Container(
+          width: constraints.maxWidth,
+          height: constraints.maxHeight,
+          margin: const EdgeInsets.fromLTRB(6, 14, 14, 14),
+          decoration: BoxDecoration(
+            color: AppTheme.surface,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: const Color(0xFFDCE3EC)),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: [
+              _buildPcHeader(selectedItem),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _buildSm2SummaryRow(items.length, criticalCount, totalSolved, isPc: true),
+                      const SizedBox(height: 16),
+                      Expanded(
+                        child: widget.controller.loadingWrongNotes
+                            ? const Center(child: CircularProgressIndicator())
+                            : items.isEmpty
+                                ? _buildEmptyCard()
+                                : Row(
+                                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                                    children: [
+                                      SizedBox(
+                                        width: 340,
+                                        child: Container(
+                                          padding: const EdgeInsets.only(right: 16),
+                                          decoration: const BoxDecoration(
+                                            border: Border(right: BorderSide(color: AppTheme.hairline)),
+                                          ),
+                                          child: ListView.builder(
+                                            itemCount: items.length,
+                                            itemBuilder: (_, i) {
+                                              final item = items[i];
+                                              final isSel = item.questionId == selectedItem?.questionId;
+                                              return _buildMasterCard(item, isSel);
+                                            },
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 20),
+                                      Expanded(
+                                        child: SingleChildScrollView(
+                                          child: _buildDetailInspector(selectedItem!),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ),
         );
       },
     );
   }
 
-  Widget _buildDetailInspector(WrongNoteItem item) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Wrap(
-              spacing: 8,
-              runSpacing: 6,
-              crossAxisAlignment: WrapCrossAlignment.center,
+  Widget _buildPcHeader(WrongNoteItem? selectedItem) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(24, 20, 24, 16),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: AppTheme.hairline)),
+      ),
+      child: Row(
+        children: [
+          const Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Chip(label: Text(subjectLabel(item.subjectCode)), visualDensity: VisualDensity.compact),
-                Chip(
-                  label: Text(
-                    '오답 ${item.wrongCount}회',
-                    style: const TextStyle(color: AppTheme.danger, fontWeight: FontWeight.w700),
-                  ),
-                  visualDensity: VisualDensity.compact,
+                Text(
+                  '오답 복습장',
+                  style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: AppTheme.textPrimary, letterSpacing: -0.4),
                 ),
-                if (item.nextReviewAt != null && item.nextReviewAt!.isNotEmpty)
-                  Text(
-                    '다음 복습: ${item.nextReviewAt!.split('T').first}',
-                    style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary),
-                  ),
+                SizedBox(height: 3),
+                Text(
+                  'SM-2 망각곡선 간격 반복 스케줄러 · 틀린 이유와 검증된 복수 출처를 함께 대조합니다',
+                  style: TextStyle(fontSize: 13, color: AppTheme.textSecondary),
+                ),
               ],
             ),
-            const SizedBox(height: 12),
-            Text(item.prompt, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, height: 1.45)),
-            if (item.correctAnswer.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: AppTheme.success.withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: AppTheme.success.withValues(alpha: 0.4)),
-                ),
-                child: Text(
-                  '정답: ${item.correctAnswer}',
-                  style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: AppTheme.success),
-                ),
+          ),
+          IconButton(
+            onPressed: () => widget.controller.loadWrongNotes(subjectCode: _filter.isEmpty ? null : _filter),
+            tooltip: '새로고침',
+            icon: const Icon(Icons.refresh_rounded, color: AppTheme.textSecondary),
+          ),
+          const SizedBox(width: 8),
+          ElevatedButton.icon(
+            onPressed: selectedItem == null
+                ? null
+                : () {
+                    widget.controller.launchReviewFromWrongNote(selectedItem);
+                    widget.onJumpToCommander();
+                  },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.primary,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            ),
+            icon: const Icon(Icons.replay_rounded, size: 18, color: Colors.white),
+            label: const Text('오답 복수전 바로 시작', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMobileHeader(WrongNoteItem? selectedItem) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppTheme.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFDCE3EC)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Expanded(
+                child: Text('오답 복습장', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+              ),
+              IconButton(
+                onPressed: () => widget.controller.loadWrongNotes(subjectCode: _filter.isEmpty ? null : _filter),
+                icon: const Icon(Icons.refresh_rounded, color: AppTheme.textSecondary),
               ),
             ],
-            if (item.explanation.isNotEmpty) ...[
-              const SizedBox(height: 10),
-              Text(item.explanation, style: const TextStyle(fontSize: 13.5, color: AppTheme.textSecondary, height: 1.5)),
-            ],
-            if (item.references.isNotEmpty || (item.consensusNote?.trim().isNotEmpty ?? false)) ...[
-              const SizedBox(height: 14),
-              ReferencesCard(
-                references: item.references,
-                consensusNote: item.consensusNote,
-                title: '검증된 독립 출처 원문',
-              ),
-            ],
-            const SizedBox(height: 16),
-            Align(
-              alignment: Alignment.centerRight,
+          ),
+          const Text(
+            'SM-2 간격 반복 · 틀린 이유와 검증된 복수 출처 대조',
+            style: TextStyle(fontSize: 12.5, color: AppTheme.textSecondary),
+          ),
+          if (selectedItem != null) ...[
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              height: 52,
               child: ElevatedButton.icon(
                 onPressed: () {
-                  widget.controller.launchReviewFromWrongNote(item);
+                  widget.controller.launchReviewFromWrongNote(selectedItem);
                   widget.onJumpToCommander();
                 },
-                style: ElevatedButton.styleFrom(minimumSize: const Size(160, 48)),
-                icon: const Icon(Icons.replay_rounded, size: 18),
-                label: const Text('지금 바로 재도전'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppTheme.primary,
+                  foregroundColor: Colors.white,
+                ),
+                icon: const Icon(Icons.replay_rounded, color: Colors.white),
+                label: const Text('오답 복수전 바로 시작'),
               ),
             ),
           ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSm2SummaryRow(int dueCount, int criticalCount, int totalSolved, {required bool isPc}) {
+    final tiles = [
+      _Sm2Tile(
+        value: '$dueCount문항',
+        label: '오늘 복습 대기',
+        bg: AppTheme.surfaceElevated,
+        border: AppTheme.hairline,
+        valueColor: AppTheme.textPrimary,
+      ),
+      _Sm2Tile(
+        value: '$criticalCount문항',
+        label: '집중 관리 (3회+ 오답)',
+        bg: const Color(0xFFFEF2F2),
+        border: const Color(0xFFFECACA),
+        valueColor: AppTheme.danger,
+      ),
+      _Sm2Tile(
+        value: '$totalSolved문항',
+        label: '누적 학습 완료',
+        bg: const Color(0xFFECFDF5),
+        border: const Color(0xFFA7F3D0),
+        valueColor: AppTheme.success,
+      ),
+    ];
+
+    if (!isPc) {
+      return Row(
+        children: [
+          for (var i = 0; i < tiles.length; i++) ...[
+            Expanded(child: tiles[i]),
+            if (i < tiles.length - 1) const SizedBox(width: 8),
+          ],
+        ],
+      );
+    }
+
+    return Row(
+      children: [
+        SizedBox(width: 185, child: tiles[0]),
+        const SizedBox(width: 10),
+        SizedBox(width: 185, child: tiles[1]),
+        const SizedBox(width: 10),
+        SizedBox(width: 185, child: tiles[2]),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Align(
+            alignment: Alignment.centerRight,
+            child: _buildFilterPills(),
+          ),
         ),
+      ],
+    );
+  }
+
+  Widget _buildFilterPills() {
+    return Wrap(
+      spacing: 7,
+      runSpacing: 7,
+      children: _filters.map((f) {
+        final active = _filter == f.$1;
+        final label = f.$1.isEmpty ? '전체 (${widget.controller.wrongNotes.length})' : f.$2;
+        return InkWell(
+          borderRadius: BorderRadius.circular(8),
+          onTap: () {
+            setState(() {
+              _filter = f.$1;
+              _selectedQuestionId = null;
+            });
+            widget.controller.loadWrongNotes(subjectCode: f.$1.isEmpty ? null : f.$1);
+          },
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
+            decoration: BoxDecoration(
+              color: active ? const Color(0xFFEFF6FF) : AppTheme.surface,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(
+                color: active ? AppTheme.primary : AppTheme.surfaceBorder,
+                width: active ? 1.5 : 1,
+              ),
+            ),
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+                color: active ? AppTheme.primary : AppTheme.textSecondary,
+              ),
+            ),
+          ),
+        );
+      }).toList(),
+    );
+  }
+
+  Widget _buildEmptyCard() {
+    return Container(
+      padding: const EdgeInsets.all(28),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: AppTheme.surfaceElevated,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppTheme.hairline),
+      ),
+      child: const Text(
+        '오답 노트가 비어 있습니다. 완벽하거나 아직 문제를 안 풀었군요!',
+        style: TextStyle(fontSize: 14, color: AppTheme.textSecondary, fontWeight: FontWeight.w600),
+      ),
+    );
+  }
+
+  Widget _buildMasterCard(WrongNoteItem item, bool isSelected) {
+    final isCritical = item.wrongCount >= 3;
+    final badgeBg = isCritical ? const Color(0xFFFEF2F2) : const Color(0xFFFFFBEB);
+    final badgeBorder = isCritical ? const Color(0xFFFECACA) : const Color(0xFFFDE68A);
+    final badgeFg = isCritical ? AppTheme.danger : const Color(0xFFB45309);
+    final nextStr = (item.nextReviewAt != null && item.nextReviewAt!.isNotEmpty)
+        ? item.nextReviewAt!.split('T').first
+        : '오늘 복습 도래';
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(11),
+        onTap: () => setState(() => _selectedQuestionId = item.questionId),
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: isSelected ? const Color(0xFFEFF6FF) : AppTheme.surfaceElevated,
+            borderRadius: BorderRadius.circular(11),
+            border: Border.all(
+              color: isSelected ? AppTheme.primary : AppTheme.hairline,
+              width: isSelected ? 1.5 : 1,
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: isSelected ? const Color(0xFFDBEAFE) : AppTheme.surface,
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(color: isSelected ? const Color(0xFFBFDBFE) : AppTheme.hairline),
+                    ),
+                    child: Text(
+                      subjectLabel(item.subjectCode),
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        color: isSelected ? AppTheme.primary : AppTheme.textSecondary,
+                      ),
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: badgeBg,
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(color: badgeBorder),
+                    ),
+                    child: Text(
+                      '${item.wrongCount}회 오답',
+                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: badgeFg),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                item.prompt,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppTheme.textPrimary, height: 1.35),
+              ),
+              const SizedBox(height: 5),
+              Text(
+                'SM-2 · 다음 복습 $nextStr',
+                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF64748B)),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDetailInspector(WrongNoteItem item) {
+    final codeParts = extractCodeBlock(item.prompt);
+    final isPhysics = item.subjectCode == 'Physics';
+    final isCsWithCode = item.subjectCode == 'CS' && codeParts.code != null;
+    final lastDate = (item.lastAttemptedAt != null && item.lastAttemptedAt!.isNotEmpty)
+        ? item.lastAttemptedAt!.split('T').first
+        : '최근';
+    final nextDate = (item.nextReviewAt != null && item.nextReviewAt!.isNotEmpty)
+        ? item.nextReviewAt!.split('T').first
+        : '오늘 도래';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    codeParts.before.isNotEmpty ? codeParts.before : item.prompt,
+                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppTheme.textPrimary, height: 1.35),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${subjectLabel(item.subjectCode)} · ${item.wrongCount}회 오답${item.references.isNotEmpty ? ' · 출처 ${item.references.length}곳 교차 검증됨' : ''}',
+                    style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppTheme.textSecondary),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            OutlinedButton(
+              onPressed: () {
+                widget.controller.launchReviewFromWrongNote(item);
+                widget.onJumpToCommander();
+              },
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppTheme.textPrimary,
+                backgroundColor: AppTheme.surfaceElevated,
+                side: const BorderSide(color: AppTheme.surfaceBorder),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
+              ),
+              child: const Text('이 문항만 다시 풀기', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+            ),
+          ],
+        ),
+        if (isPhysics) ...[
+          const SizedBox(height: 14),
+          QuantumCircuitCard(prompt: item.prompt),
+        ] else if (isCsWithCode) ...[
+          const SizedBox(height: 14),
+          CsCodeViewer(code: codeParts.code!),
+        ],
+        const SizedBox(height: 14),
+        // Side-by-side comparison boxes
+        LayoutBuilder(
+          builder: (context, c) {
+            final wrongBox = Container(
+              padding: const EdgeInsets.all(13),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFEF2F2),
+                borderRadius: BorderRadius.circular(10),
+                border: const Border(
+                  left: BorderSide(color: AppTheme.danger, width: 4),
+                  top: BorderSide(color: Color(0xFFFECACA)),
+                  right: BorderSide(color: Color(0xFFFECACA)),
+                  bottom: BorderSide(color: Color(0xFFFECACA)),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '오답 주의 포인트 (${item.wrongCount}회 누적 오답)',
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppTheme.danger),
+                  ),
+                  const SizedBox(height: 5),
+                  Text(
+                    item.wrongCount >= 3
+                        ? '반복 혼동 구간입니다. 아래 핵심 해설과 근거 출처를 확인하고 즉시 재도전하세요.'
+                        : '지난 복습($lastDate)에서 정답과 혼동했습니다. 원리를 한 줄로 떠올려 보세요.',
+                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppTheme.textPrimary, height: 1.4),
+                  ),
+                ],
+              ),
+            );
+            final rightBox = Container(
+              padding: const EdgeInsets.all(13),
+              decoration: BoxDecoration(
+                color: const Color(0xFFECFDF5),
+                borderRadius: BorderRadius.circular(10),
+                border: const Border(
+                  left: BorderSide(color: AppTheme.success, width: 4),
+                  top: BorderSide(color: Color(0xFFA7F3D0)),
+                  right: BorderSide(color: Color(0xFFA7F3D0)),
+                  bottom: BorderSide(color: Color(0xFFA7F3D0)),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    '검증된 정답',
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppTheme.success),
+                  ),
+                  const SizedBox(height: 5),
+                  Text(
+                    item.correctAnswer.isEmpty ? '상세 해설 참고' : item.correctAnswer,
+                    style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: AppTheme.textPrimary, height: 1.4),
+                  ),
+                ],
+              ),
+            );
+
+            if (c.maxWidth < 520) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [wrongBox, const SizedBox(height: 10), rightBox],
+              );
+            }
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: wrongBox),
+                const SizedBox(width: 12),
+                Expanded(child: rightBox),
+              ],
+            );
+          },
+        ),
+        if (item.explanation.trim().isNotEmpty) ...[
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(13),
+            decoration: BoxDecoration(
+              color: const Color(0xFFEFF6FF),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: const Color(0xFFBFDBFE)),
+            ),
+            child: RichText(
+              text: TextSpan(
+                style: const TextStyle(fontSize: 13, height: 1.5, color: Color(0xFF1E293B)),
+                children: [
+                  const TextSpan(
+                    text: '핵심 해설: ',
+                    style: TextStyle(fontWeight: FontWeight.w800, color: AppTheme.primary),
+                  ),
+                  TextSpan(text: item.explanation),
+                ],
+              ),
+            ),
+          ),
+        ],
+        const SizedBox(height: 12),
+        // Horizontal 4-node SM-2 timeline
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+          decoration: BoxDecoration(
+            color: AppTheme.surface,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: AppTheme.hairline),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                '과거 풀이 이력 타임라인 (SM-2)',
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppTheme.textPrimary),
+              ),
+              const SizedBox(height: 12),
+              Stack(
+                children: [
+                  const Positioned(
+                    top: 7,
+                    left: 36,
+                    right: 36,
+                    child: Divider(height: 2, thickness: 2, color: AppTheme.surfaceBorder),
+                  ),
+                  Row(
+                    children: [
+                      const Expanded(child: _TimelineNode(color: AppTheme.danger, date: '최초 오답', desc: '개념 혼동 감지')),
+                      Expanded(child: _TimelineNode(color: AppTheme.danger, date: '${item.wrongCount}회 누적', desc: '복습 우선순위 ↑')),
+                      Expanded(child: _TimelineNode(color: AppTheme.warning, date: lastDate, desc: '최근 시도일')),
+                      Expanded(child: _TimelineNode(color: AppTheme.primary, date: nextDate, desc: '다음 복습 예정')),
+                    ],
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        if (item.references.isNotEmpty || (item.consensusNote?.trim().isNotEmpty ?? false)) ...[
+          const SizedBox(height: 12),
+          ReferencesCard(
+            references: item.references,
+            consensusNote: item.consensusNote,
+            title: '검증된 복수 출처 & 일치 근거',
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _Sm2Tile extends StatelessWidget {
+  final String value;
+  final String label;
+  final Color bg;
+  final Color border;
+  final Color valueColor;
+
+  const _Sm2Tile({
+    required this.value,
+    required this.label,
+    required this.bg,
+    required this.border,
+    required this.valueColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            value,
+            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: valueColor, height: 1.15),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.textSecondary),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
       ),
     );
   }
 }
 
-class _SummaryBadge extends StatelessWidget {
-  final String label;
-  final String value;
+class _TimelineNode extends StatelessWidget {
   final Color color;
+  final String date;
+  final String desc;
 
-  const _SummaryBadge(this.label, this.value, this.color);
+  const _TimelineNode({
+    required this.color,
+    required this.date,
+    required this.desc,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: AppTheme.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppTheme.surfaceBorder),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(label, style: const TextStyle(fontSize: 12.5, color: AppTheme.textSecondary)),
-          const SizedBox(width: 8),
-          Text(value, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: color)),
-        ],
-      ),
+    return Column(
+      children: [
+        Container(
+          width: 16,
+          height: 16,
+          decoration: BoxDecoration(
+            color: color,
+            shape: BoxShape.circle,
+            border: Border.all(color: Colors.white, width: 3),
+            boxShadow: [BoxShadow(color: color, spreadRadius: 1)],
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          date,
+          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppTheme.textPrimary),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        const SizedBox(height: 2),
+        Text(
+          desc,
+          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppTheme.textSecondary),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ],
     );
   }
 }

@@ -22,15 +22,15 @@ class _HomeShellState extends State<HomeShell> {
   static const _destinations = [
     (icon: Icons.bolt_rounded, label: '홈 · 미션'),
     (icon: Icons.menu_book_rounded, label: '교재 · AI'),
-    (icon: Icons.error_outline_rounded, label: '오답 노트'),
+    (icon: Icons.history_edu_rounded, label: '오답 복습장'),
     (icon: Icons.bar_chart_rounded, label: '팩폭 통계'),
-    (icon: Icons.settings_rounded, label: '설정 · 동기화'),
+    (icon: Icons.settings_rounded, label: '설정 · Wi-Fi'),
   ];
 
   @override
   Widget build(BuildContext context) {
     final c = widget.controller;
-    final isWide = MediaQuery.of(context).size.width >= 840;
+    final isWide = MediaQuery.of(context).size.width >= 900;
 
     final body = switch (_selectedIndex) {
       0 => CommanderTab(
@@ -46,13 +46,42 @@ class _HomeShellState extends State<HomeShell> {
       _ => SettingsTab(controller: c),
     };
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Row(
+    if (isWide) {
+      return Scaffold(
+        backgroundColor: AppTheme.bg,
+        body: Row(
           children: [
-            Icon(Icons.shield_moon_rounded, color: AppTheme.primaryBright, size: 22),
-            SizedBox(width: 8),
-            Text('Hard Study Gate', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+            _buildDesktopSidebar(c),
+            Expanded(child: body),
+          ],
+        ),
+      );
+    }
+
+    return Scaffold(
+      backgroundColor: AppTheme.bg,
+      appBar: AppBar(
+        titleSpacing: 14,
+        title: Row(
+          children: [
+            Container(
+              width: 30,
+              height: 30,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: AppTheme.primary,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: const Text(
+                'H',
+                style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16),
+              ),
+            ),
+            const SizedBox(width: 9),
+            const Text(
+              'Hard Study',
+              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16.5, color: AppTheme.textPrimary),
+            ),
           ],
         ),
         actions: [
@@ -61,44 +90,174 @@ class _HomeShellState extends State<HomeShell> {
               margin: const EdgeInsets.only(right: 12),
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
               decoration: BoxDecoration(
-                color: AppTheme.warning.withValues(alpha: 0.2),
+                color: AppTheme.warningSoft,
                 borderRadius: BorderRadius.circular(999),
+                border: Border.all(color: AppTheme.warningBorder),
               ),
               child: const Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.volume_off_rounded, size: 14, color: AppTheme.warning),
+                  Icon(Icons.volume_off_rounded, size: 14, color: AppTheme.warningDark),
                   SizedBox(width: 4),
-                  Text('무음 모드', style: TextStyle(fontSize: 12, color: AppTheme.warning, fontWeight: FontWeight.w700)),
+                  Text('무음', style: TextStyle(fontSize: 12, color: AppTheme.warningDark, fontWeight: FontWeight.w700)),
                 ],
               ),
             ),
         ],
       ),
-      body: isWide
-          ? Row(
-              children: [
-                NavigationRail(
-                  selectedIndex: _selectedIndex,
-                  onDestinationSelected: (i) => setState(() => _selectedIndex = i),
-                  labelType: NavigationRailLabelType.all,
-                  destinations: _destinations
-                      .map((d) => NavigationRailDestination(icon: Icon(d.icon), label: Text(d.label)))
-                      .toList(),
+      body: body,
+      bottomNavigationBar: _buildMobileBottomBar(),
+    );
+  }
+
+  Widget _buildDesktopSidebar(AppController c) {
+    final qCount = c.health?.questionCount ?? c.packCount;
+    final ssid = c.settings.homeWifiSsid.isNotEmpty ? c.settings.homeWifiSsid : '로컬 PC';
+
+    return Container(
+      width: 222,
+      color: AppTheme.bg,
+      padding: const EdgeInsets.fromLTRB(18, 22, 12, 18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Brand Mark matching sample_1..4.png
+          Row(
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: AppTheme.primary,
+                  borderRadius: BorderRadius.circular(9),
                 ),
-                const VerticalDivider(width: 1, color: AppTheme.surfaceBorder),
-                Expanded(child: body),
-              ],
-            )
-          : body,
-      bottomNavigationBar: isWide
-          ? null
-          : NavigationBar(
-              selectedIndex: _selectedIndex,
-              onDestinationSelected: (i) => setState(() => _selectedIndex = i),
-              destinations: _destinations
-                  .map((d) => NavigationDestination(icon: Icon(d.icon), label: d.label))
-                  .toList(),
+                child: const Text(
+                  'H',
+                  style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800),
+                ),
+              ),
+              const SizedBox(width: 10),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Hard Study',
+                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppTheme.textPrimary, height: 1.1),
+                    ),
+                    Text(
+                      'Campus Physics Lab',
+                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppTheme.textSecondary),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 24),
+
+          // Full-width horizontal nav pills
+          ...List.generate(_destinations.length, (i) {
+            final d = _destinations[i];
+            final active = _selectedIndex == i;
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 5),
+              child: Material(
+                color: active ? AppTheme.surface : Colors.transparent,
+                borderRadius: BorderRadius.circular(10),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(10),
+                  onTap: () => setState(() => _selectedIndex = i),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(10),
+                      border: active ? Border.all(color: AppTheme.cardBorder, width: 1) : null,
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          d.icon,
+                          size: 19,
+                          color: active ? AppTheme.primary : AppTheme.textSecondary,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            d.label,
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: active ? FontWeight.w800 : FontWeight.w600,
+                              color: active ? AppTheme.primary : AppTheme.textSecondary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }),
+
+          const Spacer(),
+
+          // Bottom sync footer
+          Container(
+            padding: const EdgeInsets.only(top: 14),
+            decoration: const BoxDecoration(
+              border: Border(top: BorderSide(color: Color(0xFFD5DEE8))),
             ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 7,
+                      height: 7,
+                      decoration: BoxDecoration(
+                        color: c.online ? AppTheme.success : AppTheme.warning,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 7),
+                    Expanded(
+                      child: Text(
+                        c.online ? 'PC · 모바일 로컬 동기화됨' : '오프라인 팩 모드',
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF334155)),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '$ssid · $qCount문항',
+                  style: const TextStyle(fontSize: 11.5, color: AppTheme.textMuted),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMobileBottomBar() {
+    return NavigationBar(
+      key: const Key('mobile_bottom_nav'),
+      selectedIndex: _selectedIndex,
+      onDestinationSelected: (i) => setState(() => _selectedIndex = i),
+      destinations: _destinations
+          .map(
+            (d) => NavigationDestination(
+              icon: Icon(d.icon, color: AppTheme.textMuted),
+              selectedIcon: Icon(d.icon, color: AppTheme.primary),
+              label: d.label,
+            ),
+          )
+          .toList(),
     );
   }
 }

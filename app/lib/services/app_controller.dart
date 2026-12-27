@@ -143,6 +143,8 @@ class AppController extends ChangeNotifier {
 
     if (_activeGatePackage != null) {
       await startQuizSession(count: 1);
+    } else if (_sessionQueue.isEmpty) {
+      await startQuizSession(count: 10);
     }
 
     _initializing = false;
@@ -171,6 +173,12 @@ class AppController extends ChangeNotifier {
     if (_selectedSubject == code) return;
     _selectedSubject = code;
     notifyListeners();
+  }
+
+  Future<void> selectSubjectAndLoad(String code, {int count = 10}) async {
+    _selectedSubject = code;
+    notifyListeners();
+    await startQuizSession(count: count, subjectOverride: code);
   }
 
   Future<void> toggleSilentMode(bool enable) async {

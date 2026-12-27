@@ -26,10 +26,11 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
 
   FlutterWindow window(project);
   Win32Window::Point origin(10, 10);
-  Win32Window::Size size(1280, 720);
-  if (!window.Create(L"hard_study_app", origin, size)) {
+  Win32Window::Size size(1520, 920);
+  if (!window.Create(L"Hard Study — Campus Physics Lab", origin, size)) {
     return EXIT_FAILURE;
   }
+  ::ShowWindow(window.GetHandle(), SW_MAXIMIZE);
   window.SetQuitOnClose(true);
 
   ::MSG msg;

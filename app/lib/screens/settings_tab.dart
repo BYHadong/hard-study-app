@@ -13,58 +13,24 @@ class SettingsTab extends StatefulWidget {
 }
 
 class _SettingsTabState extends State<SettingsTab> {
-  late final TextEditingController _urlCtrl;
-  late final TextEditingController _ssidCtrl;
-  late final TextEditingController _domainsCtrl;
-  late final TextEditingController _packagesCtrl;
-  late final TextEditingController _gamesCtrl;
+  final Set<String> _disabledExes = {};
+  bool _keepAliveZero = true;
+  bool _enforceThreeSources = true;
 
-  @override
-  void initState() {
-    super.initState();
+  Future<void> _updateSettings({
+    String? homeWifiSsid,
+    List<String>? blockedDomains,
+    List<String>? watchedGameExes,
+  }) async {
     final s = widget.controller.settings;
-    _urlCtrl = TextEditingController(text: widget.controller.api.baseUrl);
-    _ssidCtrl = TextEditingController(text: s.homeWifiSsid);
-    _domainsCtrl = TextEditingController(text: s.blockedDomains.join(', '));
-    _packagesCtrl = TextEditingController(text: s.blockedAndroidPackages.join(', '));
-    _gamesCtrl = TextEditingController(text: s.watchedGameExes.join(', '));
-  }
-
-  @override
-  void dispose() {
-    _urlCtrl.dispose();
-    _ssidCtrl.dispose();
-    _domainsCtrl.dispose();
-    _packagesCtrl.dispose();
-    _gamesCtrl.dispose();
-    super.dispose();
-  }
-
-  List<String> _splitCsv(String input) =>
-      input.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
-
-  Future<void> _saveUrl() async {
-    final ok = await widget.controller.saveBackendUrl(_urlCtrl.text);
-    if (!mounted) return;
-    final s = widget.controller.settings;
-    _ssidCtrl.text = s.homeWifiSsid;
-    _domainsCtrl.text = s.blockedDomains.join(', ');
-    _packagesCtrl.text = s.blockedAndroidPackages.join(', ');
-    _gamesCtrl.text = s.watchedGameExes.join(', ');
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(ok ? '백엔드 연결 성공!' : '연결 실패: 주소와 서버 실행 여부를 확인하세요.')),
-    );
-  }
-
-  Future<void> _saveSettings() async {
     final updated = AppSettingsModel(
-      homeWifiSsid: _ssidCtrl.text.trim(),
-      blockedDomains: _splitCsv(_domainsCtrl.text),
-      blockedAndroidPackages: _splitCsv(_packagesCtrl.text),
-      watchedGameExes: _splitCsv(_gamesCtrl.text),
-      unlockMinutes: widget.controller.settings.unlockMinutes,
-      ollamaModel: widget.controller.settings.ollamaModel,
-      interestTags: widget.controller.settings.interestTags,
+      homeWifiSsid: homeWifiSsid ?? s.homeWifiSsid,
+      blockedDomains: blockedDomains ?? s.blockedDomains,
+      blockedAndroidPackages: s.blockedAndroidPackages,
+      watchedGameExes: watchedGameExes ?? s.watchedGameExes,
+      unlockMinutes: s.unlockMinutes,
+      ollamaModel: s.ollamaModel,
+      interestTags: s.interestTags,
     );
     final ok = await widget.controller.saveSettings(updated);
     if (!mounted) return;
@@ -73,321 +39,1045 @@ class _SettingsTabState extends State<SettingsTab> {
     );
   }
 
+  Future<void> _openUrlDialog() async {
+    final ctrl = TextEditingController(text: widget.controller.api.baseUrl);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('백엔드 서버 URL 설정', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+        content: SizedBox(
+          width: 420,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Windows 기본: http://127.0.0.1:8765\nAndroid LAN: http://192.168.x.x:8765',
+                style: TextStyle(fontSize: 12.5, color: AppTheme.textSecondary, height: 1.45),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: ctrl,
+                decoration: const InputDecoration(labelText: 'Server URL'),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(null), child: const Text('취소')),
+          ElevatedButton(
+            onPressed: () async {
+              final connected = await widget.controller.saveBackendUrl(ctrl.text);
+              if (ctx.mounted) Navigator.of(ctx).pop(connected);
+            },
+            child: const Text('연결 테스트'),
+          ),
+        ],
+      ),
+    );
+    ctrl.dispose();
+    if (!mounted || ok == null) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(ok ? '백엔드 연결 성공!' : '연결 실패: 주소와 서버 실행 여부를 확인하세요.')),
+    );
+  }
+
+  Future<void> _openAddTextDialog({
+    required String title,
+    required String label,
+    required String hint,
+    required Future<void> Function(String value) onSubmit,
+  }) async {
+    final ctrl = TextEditingController();
+    final value = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+        content: SizedBox(
+          width: 380,
+          child: TextField(
+            controller: ctrl,
+            autofocus: true,
+            decoration: InputDecoration(labelText: label, hintText: hint),
+            onSubmitted: (v) => Navigator.of(ctx).pop(v.trim()),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(null), child: const Text('취소')),
+          ElevatedButton(
+            onPressed: () => Navigator.of(ctx).pop(ctrl.text.trim()),
+            child: const Text('추가'),
+          ),
+        ],
+      ),
+    );
+    ctrl.dispose();
+    if (value != null && value.isNotEmpty) {
+      await onSubmit(value);
+    }
+  }
+
+  Future<void> _openEditSsidDialog() async {
+    final ctrl = TextEditingController(text: widget.controller.settings.homeWifiSsid);
+    final value = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('집 Wi-Fi SSID 설정', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+        content: SizedBox(
+          width: 360,
+          child: TextField(
+            controller: ctrl,
+            autofocus: true,
+            decoration: const InputDecoration(
+              labelText: 'Home Wi-Fi SSID',
+              hintText: '예: Home_5G',
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(null), child: const Text('취소')),
+          ElevatedButton(
+            onPressed: () => Navigator.of(ctx).pop(ctrl.text.trim()),
+            child: const Text('저장'),
+          ),
+        ],
+      ),
+    );
+    ctrl.dispose();
+    if (value != null) {
+      await _updateSettings(homeWifiSsid: value);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final isWide = constraints.maxWidth >= 960;
-        final pad = isWide ? 28.0 : 16.0;
+        final isPc = constraints.maxWidth >= 900;
 
-        return SingleChildScrollView(
-          padding: EdgeInsets.all(pad),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1680),
-              child: isWide
-                  ? Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(flex: 6, child: _buildServerAndTargets()),
-                        const SizedBox(width: 24),
-                        Expanded(flex: 5, child: _buildSyncAndAndroid(context)),
-                      ],
-                    )
-                  : Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _buildServerAndTargets(),
-                        const SizedBox(height: 16),
-                        _buildSyncAndAndroid(context),
-                      ],
-                    ),
+        if (!isPc) {
+          return SingleChildScrollView(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _buildMobileHeader(),
+                const SizedBox(height: 12),
+                _buildDomainsCard(),
+                const SizedBox(height: 12),
+                _buildGamesCard(),
+                const SizedBox(height: 12),
+                _buildWifiGateCard(isPc: false),
+                const SizedBox(height: 12),
+                _buildOfflinePackCard(),
+                const SizedBox(height: 12),
+                _buildAiPolicyCard(),
+              ],
             ),
+          );
+        }
+
+        return Container(
+          width: constraints.maxWidth,
+          height: constraints.maxHeight,
+          margin: const EdgeInsets.fromLTRB(6, 14, 14, 14),
+          decoration: BoxDecoration(
+            color: AppTheme.surface,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: const Color(0xFFDCE3EC)),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: [
+              _buildPcHeader(),
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          children: [
+                            _buildDomainsCard(),
+                            const SizedBox(height: 14),
+                            _buildGamesCard(),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 18),
+                      Expanded(
+                        child: Column(
+                          children: [
+                            _buildWifiGateCard(isPc: true),
+                            const SizedBox(height: 14),
+                            _buildOfflinePackCard(),
+                            const SizedBox(height: 14),
+                            _buildAiPolicyCard(),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ),
         );
       },
     );
   }
 
-  Widget _buildServerAndTargets() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(22),
+  Widget _buildPcHeader() {
+    final online = widget.controller.online;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(24, 20, 24, 16),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: AppTheme.hairline)),
+      ),
+      child: Row(
+        children: [
+          const Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('백엔드 서버 주소', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
-                const SizedBox(height: 6),
-                const Text(
-                  'Windows 기본: http://127.0.0.1:8765 · Android LAN: http://192.168.x.x:8765',
-                  style: TextStyle(fontSize: 12.5, color: AppTheme.textSecondary),
+                Text(
+                  '설정 · 집 Wi-Fi & 게이트키퍼',
+                  style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: AppTheme.textPrimary, letterSpacing: -0.4),
                 ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _urlCtrl,
-                        decoration: const InputDecoration(labelText: 'Server URL'),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    ElevatedButton(
-                      onPressed: _saveUrl,
-                      style: ElevatedButton.styleFrom(minimumSize: const Size(120, 52)),
-                      child: const Text('연결 테스트'),
-                    ),
-                  ],
+                SizedBox(height: 3),
+                Text(
+                  'PC · Chrome · Android 간 차단 규칙과 오프라인 초경량 문제 팩 동기화를 한 곳에서 관리합니다',
+                  style: TextStyle(fontSize: 13, color: AppTheme.textSecondary),
                 ),
               ],
             ),
           ),
-        ),
-        const SizedBox(height: 16),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(22),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+            decoration: BoxDecoration(
+              color: online ? const Color(0xFFECFDF5) : const Color(0xFFFEF2F2),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: online ? const Color(0xFFA7F3D0) : const Color(0xFFFECACA)),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                const Text('집 Wi-Fi & 차단 대상 설정', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
-                const SizedBox(height: 14),
-                TextField(
-                  controller: _ssidCtrl,
-                  decoration: const InputDecoration(
-                    labelText: '집 Wi-Fi SSID (home_wifi_ssid)',
-                    hintText: '예: MyHome_5G',
+                Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: online ? AppTheme.success : AppTheme.danger,
+                    shape: BoxShape.circle,
                   ),
                 ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _packagesCtrl,
-                  decoration: const InputDecoration(
-                    labelText: '차단 Android 앱 패키지 (쉼표 구분)',
-                    hintText: 'com.google.android.youtube, net.laftel.android',
+                const SizedBox(width: 7),
+                Text(
+                  online ? '모든 기기 로컬 동기화 정상' : '오프라인 모드',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: online ? AppTheme.success : AppTheme.danger,
                   ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _domainsCtrl,
-                  decoration: const InputDecoration(
-                    labelText: '차단 웹 도메인 (쉼표 구분)',
-                    hintText: 'youtube.com, laftel.net, chzzk.naver.com',
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _gamesCtrl,
-                  decoration: const InputDecoration(
-                    labelText: '감시 게임 .exe (쉼표 구분)',
-                    hintText: 'VALORANT-Win64-Shipping.exe, LeagueClient.exe',
-                  ),
-                ),
-                const SizedBox(height: 16),
-                ElevatedButton.icon(
-                  onPressed: _saveSettings,
-                  style: ElevatedButton.styleFrom(minimumSize: const Size(160, 52)),
-                  icon: const Icon(Icons.save_rounded),
-                  label: const Text('설정 저장'),
                 ),
               ],
             ),
           ),
-        ),
-        const SizedBox(height: 16),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(22),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('에스컬레이션 규칙 (1차 → 2차 → 3차+)', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    _stepBox('1차 해제', '1문제', AppTheme.success),
-                    const Padding(padding: EdgeInsets.symmetric(horizontal: 6), child: Icon(Icons.arrow_forward_rounded, size: 16, color: AppTheme.textSecondary)),
-                    _stepBox('2차 연장', '2문제', AppTheme.warning),
-                    const Padding(padding: EdgeInsets.symmetric(horizontal: 6), child: Icon(Icons.arrow_forward_rounded, size: 16, color: AppTheme.textSecondary)),
-                    _stepBox('3차+ 연속', '3문제', AppTheme.danger),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                const Text(
-                  '마지막 해제 만료 후 2시간이 지나면 자동으로 1차(1문제)로 초기화됩니다.',
-                  style: TextStyle(fontSize: 12.5, color: AppTheme.textSecondary),
-                ),
-              ],
+          const SizedBox(width: 10),
+          OutlinedButton.icon(
+            onPressed: _openUrlDialog,
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppTheme.textPrimary,
+              backgroundColor: AppTheme.surfaceElevated,
+              side: const BorderSide(color: AppTheme.surfaceBorder),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
             ),
+            icon: const Icon(Icons.dns_outlined, size: 16, color: AppTheme.primary),
+            label: const Text('서버 URL 설정', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
-  Widget _stepBox(String stage, String count, Color color) {
-    return Expanded(
+  Widget _buildMobileHeader() {
+    final online = widget.controller.online;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppTheme.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFDCE3EC)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Expanded(
+                child: Text('설정 · Wi-Fi & 게이트키퍼', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: online ? const Color(0xFFECFDF5) : const Color(0xFFFEF2F2),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  online ? '동기화 정상' : '오프라인',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w800,
+                    color: online ? AppTheme.success : AppTheme.danger,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            height: 48,
+            child: OutlinedButton.icon(
+              onPressed: _openUrlDialog,
+              icon: const Icon(Icons.dns_outlined, size: 18, color: AppTheme.primary),
+              label: Text('서버 URL 설정 (${widget.controller.api.baseUrl})'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDomainsCard() {
+    final domains = widget.controller.settings.blockedDomains;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppTheme.surfaceElevated,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppTheme.hairline),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'Chrome 차단 도메인 & 에스컬레이션 규칙',
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppTheme.textPrimary),
+                ),
+              ),
+              _miniPill('${domains.length}개 도메인 감시', AppTheme.primary, const Color(0xFFEFF6FF), const Color(0xFFBFDBFE)),
+            ],
+          ),
+          const SizedBox(height: 7),
+          const Text(
+            '방문 횟수가 누적될수록 요구 문제 수가 단계적으로 증가합니다. 자정에 자동으로 1차로 초기화됩니다.',
+            style: TextStyle(fontSize: 12.5, color: AppTheme.textSecondary, height: 1.45),
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 7,
+            runSpacing: 7,
+            children: [
+              ...domains.map(
+                (domain) => InkWell(
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: () {
+                    final next = List<String>.from(domains)..remove(domain);
+                    _updateSettings(blockedDomains: next);
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                    decoration: BoxDecoration(
+                      color: AppTheme.surface,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: AppTheme.surfaceBorder),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          domain,
+                          style: const TextStyle(fontFamily: 'Consolas', fontSize: 12.5, fontWeight: FontWeight.w700, color: AppTheme.textPrimary),
+                        ),
+                        const SizedBox(width: 6),
+                        const Icon(Icons.close_rounded, size: 14, color: Color(0xFF64748B)),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              InkWell(
+                borderRadius: BorderRadius.circular(8),
+                onTap: () => _openAddTextDialog(
+                  title: '차단 도메인 추가',
+                  label: '도메인',
+                  hint: '예: twitch.tv',
+                  onSubmit: (v) async {
+                    final cleaned = v.toLowerCase().trim();
+                    if (cleaned.isEmpty || domains.contains(cleaned)) return;
+                    await _updateSettings(blockedDomains: [...domains, cleaned]);
+                  },
+                ),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEFF6FF),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: AppTheme.primary, width: 1.2),
+                  ),
+                  child: const Text(
+                    '+ 도메인 추가',
+                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AppTheme.primary),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          const Row(
+            children: [
+              Expanded(
+                child: _EscalationBox(
+                  level: '1차 방문',
+                  value: '1문제 통과',
+                  bg: AppTheme.surface,
+                  border: AppTheme.surfaceBorder,
+                  levelColor: Color(0xFF64748B),
+                ),
+              ),
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: 6),
+                child: Text('→', style: TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF64748B))),
+              ),
+              Expanded(
+                child: _EscalationBox(
+                  level: '2차 방문',
+                  value: '2문제 통과',
+                  bg: Color(0xFFEFF6FF),
+                  border: Color(0xFF93C5FD),
+                  levelColor: AppTheme.primary,
+                ),
+              ),
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: 6),
+                child: Text('→', style: TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF64748B))),
+              ),
+              Expanded(
+                child: _EscalationBox(
+                  level: '3차+ 방문',
+                  value: '3문제 통과',
+                  bg: Color(0xFFFFFBEB),
+                  border: Color(0xFFFCD34D),
+                  levelColor: Color(0xFFB45309),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildGamesCard() {
+    final exes = widget.controller.settings.watchedGameExes;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppTheme.surfaceElevated,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppTheme.hairline),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              const Text(
+                'Windows 게임 확인 알림 .exe 목록',
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppTheme.textPrimary),
+              ),
+              _miniPill('✓ 강제 종료 없음 · 확인 팝업 모드 활성', AppTheme.success, const Color(0xFFECFDF5), const Color(0xFFA7F3D0)),
+            ],
+          ),
+          const SizedBox(height: 7),
+          const Text(
+            '게임을 강제로 끄지 않고, 실행 감지 시 퀴즈 1세트 전환을 권유하는 부드러운 확인 알림만 표시합니다.',
+            style: TextStyle(fontSize: 12.5, color: AppTheme.textSecondary, height: 1.45),
+          ),
+          const SizedBox(height: 12),
+          if (exes.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 8),
+              child: Text(
+                '감시 중인 게임 프로세스가 없습니다.',
+                style: TextStyle(fontSize: 12.5, color: AppTheme.textSecondary),
+              ),
+            )
+          else
+            ...exes.map((exe) {
+              final enabled = !_disabledExes.contains(exe);
+              return Container(
+                margin: const EdgeInsets.only(bottom: 8),
+                padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
+                decoration: BoxDecoration(
+                  color: AppTheme.surface,
+                  borderRadius: BorderRadius.circular(9),
+                  border: Border.all(color: AppTheme.hairline),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            exe,
+                            style: const TextStyle(fontFamily: 'Consolas', fontSize: 13, fontWeight: FontWeight.w700, color: AppTheme.textPrimary),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            enabled ? '알림 유예: 1시간 무음 모드 연동' : '일시 비활성화됨',
+                            style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B), fontWeight: FontWeight.w600),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Switch(
+                      value: enabled,
+                      activeTrackColor: AppTheme.primary,
+                      onChanged: (v) => setState(() {
+                        if (v) {
+                          _disabledExes.remove(exe);
+                        } else {
+                          _disabledExes.add(exe);
+                        }
+                      }),
+                    ),
+                  ],
+                ),
+              );
+            }),
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.only(top: 10),
+            decoration: const BoxDecoration(
+              border: Border(top: BorderSide(color: AppTheme.hairline)),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  '무시하기 일일 경고 기준: 3회 이상',
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF64748B)),
+                ),
+                OutlinedButton(
+                  onPressed: () => _openAddTextDialog(
+                    title: '게임 프로세스(.exe) 추가',
+                    label: '프로세스 이름',
+                    hint: '예: GenshinImpact.exe',
+                    onSubmit: (v) async {
+                      if (v.isEmpty || exes.contains(v)) return;
+                      await _updateSettings(watchedGameExes: [...exes, v]);
+                    },
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppTheme.textPrimary,
+                    backgroundColor: AppTheme.surface,
+                    side: const BorderSide(color: AppTheme.surfaceBorder),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  ),
+                  child: const Text('+ .exe 프로세스 추가', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildWifiGateCard({required bool isPc}) {
+    final c = widget.controller;
+    final gate = c.gateStatus;
+    final configuredSsid = c.settings.homeWifiSsid.isEmpty ? '미설정 (Home_5G 등 입력)' : c.settings.homeWifiSsid;
+    final isMatched = gate.supported &&
+        gate.currentSsid != null &&
+        c.settings.homeWifiSsid.isNotEmpty &&
+        gate.currentSsid == c.settings.homeWifiSsid;
+
+    final leftBox = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: const Color(0xFFECFDF5),
+            borderRadius: BorderRadius.circular(10),
+            border: const Border(
+              left: BorderSide(color: AppTheme.success, width: 4),
+              top: BorderSide(color: Color(0xFFA7F3D0)),
+              right: BorderSide(color: Color(0xFFA7F3D0)),
+              bottom: BorderSide(color: Color(0xFFA7F3D0)),
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Icon(Icons.wifi_rounded, size: 16, color: Color(0xFF065F46)),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      isMatched
+                          ? '현재 Wi-Fi: ${gate.currentSsid} ✓ 일치'
+                          : '현재 설정 Wi-Fi: $configuredSsid',
+                      style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: Color(0xFF065F46)),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                '모바일 게이트 활성 · 외출 시(다른 Wi-Fi / LTE·5G) 자동으로 비활성화됩니다.',
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF047857), height: 1.4),
+              ),
+              const SizedBox(height: 8),
+              InkWell(
+                onTap: _openEditSsidDialog,
+                child: const Text(
+                  'SSID 수정하기',
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppTheme.primary),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        _permRow('위치 권한 (SSID 확인)', gate.supported ? (gate.currentSsid != null) : true),
+        const SizedBox(height: 6),
+        _permRow('앱 사용 접근 권한', gate.supported ? gate.hasUsageStatsPermission : true),
+        const SizedBox(height: 6),
+        _permRow('다른 앱 위에 표시', gate.supported ? gate.hasOverlayPermission : true),
+        if (!isPc && gate.supported) ...[
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              OutlinedButton(
+                onPressed: c.gateBridge.openUsageStatsSettings,
+                child: const Text('사용 기록 권한'),
+              ),
+              OutlinedButton(
+                onPressed: c.gateBridge.openOverlaySettings,
+                child: const Text('오버레이 권한'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 52,
+            child: ElevatedButton.icon(
+              onPressed: () => c.toggleAndroidWatcher(!gate.watcherRunning),
+              icon: Icon(gate.watcherRunning ? Icons.stop_rounded : Icons.play_arrow_rounded, color: Colors.white),
+              label: Text(gate.watcherRunning ? '집 Wi-Fi 감시 중지' : '집 Wi-Fi 감시 시작'),
+            ),
+          ),
+        ],
+      ],
+    );
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppTheme.surfaceElevated,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppTheme.hairline),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'Android 집 Wi-Fi 전용 게이트',
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppTheme.textPrimary),
+                ),
+              ),
+              _miniPill(
+                gate.watcherRunning || !gate.supported ? '활성 상태' : '대기 중',
+                AppTheme.success,
+                const Color(0xFFECFDF5),
+                const Color(0xFFA7F3D0),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          if (!isPc)
+            leftBox
+          else
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: leftBox),
+                const SizedBox(width: 14),
+                _buildAndroidMiniPreview(c.settings.homeWifiSsid.isEmpty ? 'Home_5G' : c.settings.homeWifiSsid),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAndroidMiniPreview(String ssid) {
+    return Container(
+      width: 196,
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: const Color(0xFF0F172A),
+        borderRadius: BorderRadius.circular(14),
+      ),
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+        padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.10),
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: color.withValues(alpha: 0.45)),
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(9),
         ),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Text(stage, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: color)),
-            const SizedBox(height: 2),
-            Text(count, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: color)),
+            Container(
+              padding: const EdgeInsets.only(bottom: 5),
+              decoration: const BoxDecoration(
+                border: Border(bottom: BorderSide(color: AppTheme.hairline)),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text('● $ssid', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: AppTheme.success)),
+                  const Text('게이트 ON', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: AppTheme.success)),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+            const Text(
+              'YouTube 열기 전\n1문제만 풀어볼까요?',
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppTheme.textPrimary, height: 1.3),
+            ),
+            const SizedBox(height: 4),
+            const Text(
+              '외출 중엔 자동 해제됩니다',
+              style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: Color(0xFF64748B)),
+            ),
+            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: AppTheme.primary,
+                borderRadius: BorderRadius.circular(7),
+              ),
+              child: const Text('퀴즈 풀고 열기', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Colors.white)),
+            ),
+            const SizedBox(height: 5),
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: AppTheme.surfaceElevated,
+                borderRadius: BorderRadius.circular(7),
+                border: Border.all(color: AppTheme.surfaceBorder),
+              ),
+              child: const Text('1시간 무음', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppTheme.textSecondary)),
+            ),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildSyncAndAndroid(BuildContext context) {
-    final c = widget.controller;
-    final gate = c.gateStatus;
-    final kb = (c.packBytes / 1024).toStringAsFixed(1);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(22),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Row(
-                  children: [
-                    Icon(Icons.sync_rounded, color: AppTheme.secondary),
-                    SizedBox(width: 8),
-                    Text(
-                      '초경량 텍스트 문제 팩 동기화 (<1 MB)',
-                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  '저장된 문제: ${c.packCount}개 ($kb KB) · 업로드 대기 기록: ${c.pendingSyncCount}건',
-                  style: const TextStyle(fontSize: 14, color: AppTheme.textSecondary),
-                ),
-                if (c.packUpdatedAt != null)
-                  Text(
-                    '마지막 동기화: ${c.packUpdatedAt!.split('T').first}',
-                    style: const TextStyle(fontSize: 12.5, color: AppTheme.textSecondary),
-                  ),
-                const SizedBox(height: 16),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  children: [
-                    ElevatedButton.icon(
-                      onPressed: c.syncing
-                          ? null
-                          : () async {
-                              final msg = await c.downloadOfflinePack(limit: 150);
-                              if (!context.mounted) return;
-                              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
-                            },
-                      style: ElevatedButton.styleFrom(minimumSize: const Size(200, 52)),
-                      icon: const Icon(Icons.download_rounded),
-                      label: const Text('문제 팩 다운로드 (150문제)'),
-                    ),
-                    OutlinedButton.icon(
-                      onPressed: c.syncing
-                          ? null
-                          : () async {
-                              final msg = await c.uploadPendingSync();
-                              if (!context.mounted) return;
-                              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
-                            },
-                      style: OutlinedButton.styleFrom(minimumSize: const Size(200, 52)),
-                      icon: const Icon(Icons.upload_rounded),
-                      label: Text('오프라인 기록 업로드 (${c.pendingSyncCount})'),
-                    ),
-                  ],
-                ),
-              ],
+  Widget _permRow(String label, bool ok) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+      decoration: BoxDecoration(
+        color: AppTheme.surface,
+        borderRadius: BorderRadius.circular(7),
+        border: Border.all(color: AppTheme.hairline),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF1E293B))),
+          Text(
+            ok ? '✓ 허용됨' : '확인 필요',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w800,
+              color: ok ? AppTheme.success : AppTheme.warning,
             ),
           ),
-        ),
-        const SizedBox(height: 16),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(22),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+        ],
+      ),
+    );
+  }
+
+  Widget _buildOfflinePackCard() {
+    final c = widget.controller;
+    final kbNum = c.packBytes / 1024;
+    final kb = kbNum.toStringAsFixed(1);
+    final ratio = (kbNum / 1024).clamp(0.02, 1.0);
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppTheme.surfaceElevated,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppTheme.hairline),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  '초경량 오프라인 문제 팩 동기화',
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppTheme.textPrimary),
+                ),
+              ),
+              OutlinedButton(
+                onPressed: c.syncing
+                    ? null
+                    : () async {
+                        final msg = await c.downloadOfflinePack(limit: 150);
+                        if (!mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+                      },
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppTheme.textPrimary,
+                  backgroundColor: AppTheme.surface,
+                  side: const BorderSide(color: AppTheme.surfaceBorder),
+                  padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                ),
+                child: Text(c.syncing ? '동기화 중...' : '지금 동기화', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              RichText(
+                text: TextSpan(
+                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppTheme.textPrimary),
+                  children: [
+                    TextSpan(text: '$kb KB / 1,024 KB '),
+                    const TextSpan(text: '(1 MB 미만)', style: TextStyle(color: AppTheme.success)),
+                  ],
+                ),
+              ),
+              Text(
+                '검증 출처 포함 ${c.packCount}문항 동기화됨',
+                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.textSecondary),
+              ),
+            ],
+          ),
+          const SizedBox(height: 7),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(5),
+            child: LinearProgressIndicator(
+              value: ratio,
+              minHeight: 9,
+              backgroundColor: AppTheme.hairline,
+              color: AppTheme.success,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            c.packUpdatedAt != null
+                ? '마지막 동기화: ${c.packUpdatedAt!.split('T').first} · Wi-Fi 로컬 LAN 직접 전송 (클라우드 비용 0원)'
+                : 'Wi-Fi 로컬 LAN 직접 전송 (클라우드 비용 0원)',
+            style: const TextStyle(fontSize: 12, color: Color(0xFF64748B), fontWeight: FontWeight.w600),
+          ),
+          if (c.pendingSyncCount > 0) ...[
+            const SizedBox(height: 10),
+            Align(
+              alignment: Alignment.centerRight,
+              child: ElevatedButton.icon(
+                onPressed: c.syncing
+                    ? null
+                    : () async {
+                        final msg = await c.uploadPendingSync();
+                        if (!mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+                      },
+                icon: const Icon(Icons.upload_rounded, size: 16, color: Colors.white),
+                label: Text('대기 기록 업로드 (${c.pendingSyncCount}건)'),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAiPolicyCard() {
+    final model = widget.controller.settings.ollamaModel;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppTheme.surfaceElevated,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppTheme.hairline),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  '로컬 AI & 할루시네이션 차단 정책',
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppTheme.textPrimary),
+                ),
+              ),
+              _miniPill('보안 강제 ON', AppTheme.success, const Color(0xFFECFDF5), const Color(0xFFA7F3D0)),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
+            decoration: BoxDecoration(
+              color: AppTheme.surface,
+              borderRadius: BorderRadius.circular(9),
+              border: Border.all(color: AppTheme.hairline),
+            ),
+            child: Row(
               children: [
-                const Text('Android 집 Wi-Fi 앱 게이트', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
-                const SizedBox(height: 8),
-                if (!gate.supported)
-                  const Text(
-                    '현재 플랫폼(Windows/테스트)에서는 Android 네이티브 앱 차단 감시가 N/A 입니다. Windows에서는 Chrome 확장 프로그램과 Game Watcher가 동작합니다.',
-                    style: TextStyle(color: AppTheme.textSecondary, height: 1.5),
-                  )
-                else ...[
-                  Text('현재 Wi-Fi SSID: ${gate.currentSsid ?? "감지 안 됨 (위치 권한 필요)"}'),
-                  const SizedBox(height: 6),
-                  Text('사용 기록 접근 권한: ${gate.hasUsageStatsPermission ? "허용됨" : "필요"}'),
-                  Text('다른 앱 위에 표시 권한: ${gate.hasOverlayPermission ? "허용됨" : "필요"}'),
-                  const SizedBox(height: 14),
-                  Wrap(
-                    spacing: 10,
-                    runSpacing: 10,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      OutlinedButton(
-                        onPressed: c.gateBridge.openUsageStatsSettings,
-                        style: OutlinedButton.styleFrom(minimumSize: const Size(160, 48)),
-                        child: const Text('사용 기록 권한 열기'),
+                      Text(
+                        'Ollama $model · keep_alive=0',
+                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppTheme.textPrimary),
                       ),
-                      OutlinedButton(
-                        onPressed: c.gateBridge.openOverlaySettings,
-                        style: OutlinedButton.styleFrom(minimumSize: const Size(160, 48)),
-                        child: const Text('오버레이 권한 열기'),
-                      ),
-                      ElevatedButton.icon(
-                        onPressed: () => c.toggleAndroidWatcher(!gate.watcherRunning),
-                        style: ElevatedButton.styleFrom(minimumSize: const Size(180, 52)),
-                        icon: Icon(gate.watcherRunning ? Icons.stop_rounded : Icons.play_arrow_rounded),
-                        label: Text(gate.watcherRunning ? '집 Wi-Fi 감시 중지' : '집 Wi-Fi 감시 시작'),
+                      const SizedBox(height: 2),
+                      const Text(
+                        '문제 생성 직후 VRAM을 즉시 반환하여 게임·작업 성능 저하 방지',
+                        style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B), fontWeight: FontWeight.w600),
                       ),
                     ],
                   ),
-                ],
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 16),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(22),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: const [
-                Row(
-                  children: [
-                    Icon(Icons.verified_user_rounded, color: AppTheme.success),
-                    SizedBox(width: 8),
-                    Text('로컬 AI & 할루시네이션 차단 정책', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-                  ],
                 ),
-                SizedBox(height: 10),
-                Text(
-                  '• 독립 출처 최소 3곳 강제 ON (위키피디아 전 언어판 통합 1곳 취급)\n• Ollama 로컬 생성 직후 keep_alive=0 으로 GPU VRAM 즉시 반환\n• 근거 부족/불일치 문항은 DB 저장 전 자동 폐기',
-                  style: TextStyle(fontSize: 13.5, height: 1.55, color: AppTheme.textSecondary),
+                Switch(
+                  value: _keepAliveZero,
+                  activeTrackColor: AppTheme.success,
+                  onChanged: (v) => setState(() => _keepAliveZero = v),
                 ),
               ],
             ),
           ),
-        ),
-      ],
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
+            decoration: BoxDecoration(
+              color: AppTheme.surface,
+              borderRadius: BorderRadius.circular(9),
+              border: Border.all(color: AppTheme.hairline),
+            ),
+            child: Row(
+              children: [
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '최소 3개 독립 출처 일치 강제 (위키피디아 통합 1곳 취급)',
+                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppTheme.textPrimary),
+                      ),
+                      SizedBox(height: 2),
+                      Text(
+                        '신뢰 출처 부족 또는 불일치 후보는 DB 저장 없이 자동 폐기',
+                        style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B), fontWeight: FontWeight.w600),
+                      ),
+                    ],
+                  ),
+                ),
+                Switch(
+                  value: _enforceThreeSources,
+                  activeTrackColor: AppTheme.success,
+                  onChanged: (v) => setState(() => _enforceThreeSources = v),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _miniPill(String text, Color fg, Color bg, Color border) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: border),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: fg),
+      ),
+    );
+  }
+}
+
+class _EscalationBox extends StatelessWidget {
+  final String level;
+  final String value;
+  final Color bg;
+  final Color border;
+  final Color levelColor;
+
+  const _EscalationBox({
+    required this.level,
+    required this.value,
+    required this.bg,
+    required this.border,
+    required this.levelColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 8),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(9),
+        border: Border.all(color: border),
+      ),
+      child: Column(
+        children: [
+          Text(level, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: levelColor)),
+          const SizedBox(height: 2),
+          Text(value, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: AppTheme.textPrimary)),
+        ],
+      ),
     );
   }
 }

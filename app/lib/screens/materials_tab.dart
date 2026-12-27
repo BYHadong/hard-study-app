@@ -13,44 +13,158 @@ class MaterialsTab extends StatefulWidget {
 }
 
 class _MaterialsTabState extends State<MaterialsTab> {
-  final _titleController = TextEditingController();
-  final _contentController = TextEditingController();
-  String _materialSubject = 'CS';
-  String _genSubject = 'Japanese';
-  String _genTheme = 'vtuber_daily';
-  int _genCount = 5;
+  String _genSubject = 'Physics';
+  String _genTheme = 'major_core';
+  int _genCount = 6;
   int? _selectedMaterialId;
+  int _selectedFormatIndex = 1; // default: 수식 · 양자회로 유도형
 
-  static const _themes = [
-    ('vtuber_daily', '버튜버·일상 회화'),
-    ('subculture_goods', '굿즈·서브컬처'),
-    ('major_core', '전공 핵심'),
-    ('self_grade', '물리 손풀이'),
+  static const _formats = [
+    (
+      title: '코드 · 아키텍처\n다이어그램형',
+      sub: 'CS · OS · 자료구조',
+      subject: 'CS',
+      theme: 'major_core',
+    ),
+    (
+      title: '수식 · 양자회로\n유도형',
+      sub: '물리 · 양자컴퓨팅',
+      subject: 'Physics',
+      theme: 'self_grade',
+    ),
+    (
+      title: '오디오 파형 ·\n발화 채점형',
+      sub: '영어 4스킬',
+      subject: 'English',
+      theme: 'vtuber_daily',
+    ),
+    (
+      title: '한자 루비\n블록 조립형',
+      sub: '일본어 회화·통판',
+      subject: 'Japanese',
+      theme: 'subculture_goods',
+    ),
   ];
 
-  @override
-  void dispose() {
-    _titleController.dispose();
-    _contentController.dispose();
-    super.dispose();
+  void _selectFormat(int index) {
+    final fmt = _formats[index];
+    setState(() {
+      _selectedFormatIndex = index;
+      _genSubject = fmt.subject;
+      _genTheme = fmt.theme;
+    });
   }
 
-  Future<void> _submitMaterial() async {
-    final title = _titleController.text.trim();
-    final content = _contentController.text.trim();
-    if (title.isEmpty || content.isEmpty) return;
-    final ok = await widget.controller.addMaterial(
-      subjectCode: _materialSubject,
-      title: title,
-      content: content,
+  Future<void> _openAddMaterialDialog() async {
+    final titleCtrl = TextEditingController();
+    final contentCtrl = TextEditingController();
+    String subject = _genSubject;
+
+    final added = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text(
+            '새 교재 / 강의 노트 등록',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+          ),
+          content: SizedBox(
+            width: 520,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    '과목 선택',
+                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppTheme.textSecondary),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: const [
+                      ('CS', '컴퓨터공학'),
+                      ('Physics', '물리·양자'),
+                      ('Japanese', '일본어'),
+                      ('English', '영어'),
+                    ].map((s) {
+                      final active = subject == s.$1;
+                      return InkWell(
+                        borderRadius: BorderRadius.circular(8),
+                        onTap: () => setDialogState(() => subject = s.$1),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: active ? const Color(0xFFEFF6FF) : AppTheme.surfaceElevated,
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
+                              color: active ? AppTheme.primary : AppTheme.surfaceBorder,
+                              width: active ? 1.5 : 1,
+                            ),
+                          ),
+                          child: Text(
+                            s.$2,
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: active ? AppTheme.primary : AppTheme.textSecondary,
+                            ),
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                  const SizedBox(height: 14),
+                  TextField(
+                    controller: titleCtrl,
+                    decoration: const InputDecoration(
+                      labelText: '제목 (예: 양자컴퓨팅 노트 Ch.3 — 큐비트와 양자 게이트.md)',
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: contentCtrl,
+                    maxLines: 6,
+                    decoration: const InputDecoration(
+                      labelText: '핵심 내용 / 마크다운 노트 붙여넣기',
+                      alignLabelWithHint: true,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: const Text('취소'),
+            ),
+            ElevatedButton.icon(
+              onPressed: () async {
+                final title = titleCtrl.text.trim();
+                final content = contentCtrl.text.trim();
+                if (title.isEmpty || content.isEmpty) return;
+                final ok = await widget.controller.addMaterial(
+                  subjectCode: subject,
+                  title: title,
+                  content: content,
+                );
+                if (ctx.mounted) Navigator.of(ctx).pop(ok);
+              },
+              icon: const Icon(Icons.add_rounded, size: 18),
+              label: const Text('교재 등록'),
+            ),
+          ],
+        ),
+      ),
     );
-    if (!mounted) return;
-    if (ok) {
-      _titleController.clear();
-      _contentController.clear();
-    }
+
+    titleCtrl.dispose();
+    contentCtrl.dispose();
+    if (!mounted || added == null) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(ok ? '교재 노트가 저장되었습니다.' : '저장 실패: 백엔드 연결을 확인하세요.')),
+      SnackBar(content: Text(added ? '교재 노트가 등록되었습니다.' : '저장 실패: 백엔드 연결을 확인하세요.')),
     );
   }
 
@@ -70,330 +184,868 @@ class _MaterialsTabState extends State<MaterialsTab> {
 
   @override
   Widget build(BuildContext context) {
+    final materials = widget.controller.materials;
+    StudyMaterial? selectedMaterial;
+    if (materials.isNotEmpty) {
+      selectedMaterial = materials.firstWhere(
+        (m) => m.id == _selectedMaterialId,
+        orElse: () => materials.first,
+      );
+      _selectedMaterialId ??= selectedMaterial.id;
+    }
+
     return LayoutBuilder(
       builder: (context, constraints) {
-        final isWide = constraints.maxWidth >= 960;
-        final pad = isWide ? 28.0 : 16.0;
+        final isPc = constraints.maxWidth >= 900;
 
-        return SingleChildScrollView(
-          padding: EdgeInsets.all(pad),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1680),
-              child: isWide
-                  ? Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(flex: 6, child: _buildLeftPane()),
-                        const SizedBox(width: 24),
-                        Expanded(flex: 5, child: _buildRightLibrary()),
-                      ],
-                    )
-                  : Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _buildLeftPane(),
-                        const SizedBox(height: 20),
-                        _buildRightLibrary(),
-                      ],
-                    ),
+        if (!isPc) {
+          return SingleChildScrollView(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _buildMobileHeader(),
+                const SizedBox(height: 12),
+                _buildGeneratorCard(selectedMaterial, isPc: false),
+                const SizedBox(height: 12),
+                _buildVerificationSection(isPc: false),
+                const SizedBox(height: 14),
+                _buildLibraryHeader(materials.length),
+                const SizedBox(height: 8),
+                _buildLibraryList(materials, selectedMaterial, scrollable: false),
+                const SizedBox(height: 12),
+                _buildLibrarySummary(materials.length),
+              ],
             ),
+          );
+        }
+
+        return Container(
+          width: constraints.maxWidth,
+          height: constraints.maxHeight,
+          margin: const EdgeInsets.fromLTRB(6, 14, 14, 14),
+          decoration: BoxDecoration(
+            color: AppTheme.surface,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: const Color(0xFFDCE3EC)),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: [
+              _buildPcHeader(),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SizedBox(
+                        width: 340,
+                        child: Container(
+                          padding: const EdgeInsets.only(right: 18),
+                          decoration: const BoxDecoration(
+                            border: Border(right: BorderSide(color: AppTheme.hairline)),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              _buildLibraryHeader(materials.length),
+                              const SizedBox(height: 12),
+                              Expanded(
+                                child: _buildLibraryList(materials, selectedMaterial, scrollable: true),
+                              ),
+                              const SizedBox(height: 12),
+                              _buildLibrarySummary(materials.length),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 20),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            _buildGeneratorCard(selectedMaterial, isPc: true),
+                            const SizedBox(height: 14),
+                            Expanded(
+                              child: _buildVerificationSection(isPc: true),
+                            ),
+                            _buildBottomStatusBar(),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ),
         );
       },
     );
   }
 
-  Widget _buildLeftPane() {
-    final materials = widget.controller.materials;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(22),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Row(
-                  children: [
-                    Icon(Icons.auto_awesome_rounded, color: AppTheme.primaryBright),
-                    SizedBox(width: 8),
-                    Text(
-                      'AI 문제 일괄 생성 (PC Ollama)',
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  '모델: ${widget.controller.settings.ollamaModel} · 생성 직후 GPU VRAM을 즉시 반환합니다 (keep_alive=0).',
-                  style: const TextStyle(fontSize: 13, color: AppTheme.textSecondary),
-                ),
-                const SizedBox(height: 8),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: AppTheme.secondary.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppTheme.secondary.withValues(alpha: 0.45)),
-                  ),
-                  child: const Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(Icons.verified_user_rounded, size: 18, color: AppTheme.secondary),
-                      SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          '독립 출처 3곳 이상(위키피디아 전 언어 1곳 통합) 교차 검증 게이트: 출처가 확인되지 않거나 내용이 불일치하는 AI 문제는 자동으로 폐기됩니다.',
-                          style: TextStyle(fontSize: 12.5, height: 1.45, color: AppTheme.textPrimary),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                if (widget.controller.lastBatchResult != null) ...[
-                  const SizedBox(height: 12),
-                  _buildBatchReport(widget.controller.lastBatchResult!),
-                ],
-                const SizedBox(height: 16),
-                Wrap(
-                  spacing: 14,
-                  runSpacing: 12,
-                  children: [
-                    DropdownButton<String>(
-                      value: _genSubject,
-                      items: const [
-                        DropdownMenuItem(value: 'Japanese', child: Text('일본어')),
-                        DropdownMenuItem(value: 'English', child: Text('영어')),
-                        DropdownMenuItem(value: 'CS', child: Text('컴퓨터공학')),
-                        DropdownMenuItem(value: 'Physics', child: Text('물리학')),
-                      ],
-                      onChanged: (v) {
-                        if (v != null) setState(() => _genSubject = v);
-                      },
-                    ),
-                    DropdownButton<String>(
-                      value: _genTheme,
-                      items: _themes
-                          .map((t) => DropdownMenuItem(value: t.$1, child: Text(t.$2)))
-                          .toList(),
-                      onChanged: (v) {
-                        if (v != null) setState(() => _genTheme = v);
-                      },
-                    ),
-                    DropdownButton<int>(
-                      value: _genCount,
-                      items: const [3, 5, 8, 10]
-                          .map((c) => DropdownMenuItem(value: c, child: Text('$c문제')))
-                          .toList(),
-                      onChanged: (v) {
-                        if (v != null) setState(() => _genCount = v);
-                      },
-                    ),
-                  ],
-                ),
-                if (materials.isNotEmpty) ...[
-                  const SizedBox(height: 12),
-                  DropdownButtonFormField<int?>(
-                    initialValue: _selectedMaterialId,
-                    decoration: const InputDecoration(labelText: '기반 교재 선택 (선택 사항)'),
-                    items: [
-                      const DropdownMenuItem<int?>(value: null, child: Text('자유 주제 / 기본 팩')),
-                      ...materials.map(
-                        (m) => DropdownMenuItem<int?>(
-                          value: m.id,
-                          child: Text('[${subjectLabel(m.subjectCode)}] ${m.title}'),
-                        ),
-                      ),
-                    ],
-                    onChanged: (v) => setState(() => _selectedMaterialId = v),
-                  ),
-                ],
-                const SizedBox(height: 16),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton.icon(
-                    onPressed: widget.controller.generatingBatch ? null : _triggerGenerate,
-                    style: ElevatedButton.styleFrom(minimumSize: const Size.fromHeight(54)),
-                    icon: widget.controller.generatingBatch
-                        ? const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.bolt_rounded),
-                    label: Text(
-                      widget.controller.generatingBatch ? 'AI 문제 생성 중...' : 'Ollama로 문제 생성하기',
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 18),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(22),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  '교재 / 강의 노트 추가',
-                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
-                ),
-                const SizedBox(height: 12),
-                DropdownButton<String>(
-                  value: _materialSubject,
-                  items: const [
-                    DropdownMenuItem(value: 'CS', child: Text('컴퓨터공학')),
-                    DropdownMenuItem(value: 'Physics', child: Text('물리학')),
-                    DropdownMenuItem(value: 'Japanese', child: Text('일본어')),
-                    DropdownMenuItem(value: 'English', child: Text('영어')),
-                  ],
-                  onChanged: (v) {
-                    if (v != null) setState(() => _materialSubject = v);
-                  },
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: _titleController,
-                  decoration: const InputDecoration(
-                    labelText: '제목 (예: 운영체제 3장 데드락)',
-                  ),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: _contentController,
-                  maxLines: 5,
-                  decoration: const InputDecoration(
-                    labelText: '핵심 내용 / 메모 붙여넣기',
-                  ),
-                ),
-                const SizedBox(height: 14),
-                ElevatedButton.icon(
-                  onPressed: _submitMaterial,
-                  style: ElevatedButton.styleFrom(minimumSize: const Size(160, 52)),
-                  icon: const Icon(Icons.add_rounded),
-                  label: const Text('교재 등록'),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildBatchReport(BatchGenerateResult res) {
-    final accent = res.ok ? AppTheme.success : AppTheme.danger;
+  Widget _buildPcHeader() {
     return Container(
-      key: const Key('batch_verification_report'),
-      width: double.infinity,
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: accent.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: accent.withValues(alpha: 0.5)),
+      padding: const EdgeInsets.fromLTRB(24, 20, 24, 16),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: AppTheme.hairline)),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          Text(
-            res.ok
-                ? '검증 리포트: 후보 ${res.candidatesChecked}개 중 검증 통과 ${res.inserted}개 등록 · 출처 미달 ${res.rejectedCount}개 자동 제외'
-                : (res.errorMessage ?? '생성 실패'),
-            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: accent),
-          ),
-          if (res.rejectedItems.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            ...res.rejectedItems.map(
-              (item) => Padding(
-                padding: const EdgeInsets.only(bottom: 4),
-                child: Text(
-                  '• ${item.topic}: ${item.reason}',
-                  style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary),
+          const Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '교재 · AI 문제 생성 스튜디오',
+                  style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: AppTheme.textPrimary, letterSpacing: -0.4),
                 ),
-              ),
+                SizedBox(height: 3),
+                Text(
+                  '내 학습 자료 청크를 로컬 LLM(Ollama)에 주입하고 독립 출처 3곳+ 교차 검증을 통과한 문제만 출제합니다',
+                  style: TextStyle(fontSize: 13, color: AppTheme.textSecondary),
+                ),
+              ],
             ),
-          ],
+          ),
+          const SizedBox(width: 16),
+          ElevatedButton.icon(
+            onPressed: _openAddMaterialDialog,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.primary,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            ),
+            icon: const Icon(Icons.add_rounded, size: 18, color: Colors.white),
+            label: const Text('+ 새 교재 업로드 (.md / 노트 추가)', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildRightLibrary() {
-    final materials = widget.controller.materials;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              '등록된 교재 라이브러리 (${materials.length})',
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+  Widget _buildMobileHeader() {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppTheme.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFDCE3EC)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            '교재 · AI 문제 생성 스튜디오',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppTheme.textPrimary),
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            '로컬 LLM(Ollama) 생성 후 독립 출처 3곳+ 교차 검증을 통과한 문제만 출제합니다.',
+            style: TextStyle(fontSize: 12.5, color: AppTheme.textSecondary, height: 1.4),
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            height: 52,
+            child: ElevatedButton.icon(
+              onPressed: _openAddMaterialDialog,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppTheme.primary,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              ),
+              icon: const Icon(Icons.add_rounded, color: Colors.white),
+              label: const Text('+ 새 교재 업로드 (.md / 노트 추가)'),
             ),
-            IconButton(
-              onPressed: widget.controller.loadMaterials,
-              icon: const Icon(Icons.refresh_rounded),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLibraryHeader(int count) {
+    return Row(
+      children: [
+        const Expanded(
+          child: Text(
+            '등록된 학습 자료 라이브러리',
+            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppTheme.textPrimary),
+          ),
+        ),
+        Text(
+          '$count개 등록',
+          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF64748B)),
+        ),
+        const SizedBox(width: 4),
+        IconButton(
+          onPressed: widget.controller.loadMaterials,
+          tooltip: '목록 새로고침',
+          constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+          padding: EdgeInsets.zero,
+          icon: const Icon(Icons.refresh_rounded, size: 18, color: AppTheme.textSecondary),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildLibraryList(
+    List<StudyMaterial> materials,
+    StudyMaterial? selected, {
+    required bool scrollable,
+  }) {
+    if (widget.controller.loadingMaterials) {
+      return const Center(
+        child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator()),
+      );
+    }
+
+    if (materials.isEmpty) {
+      return Container(
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: AppTheme.surfaceElevated,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: AppTheme.hairline),
+        ),
+        child: const Text(
+          '등록된 교재가 없습니다.\n상단의 [+ 새 교재 업로드] 버튼으로 전공 노트를 추가해 보세요.',
+          style: TextStyle(fontSize: 13, color: AppTheme.textSecondary, height: 1.5),
+        ),
+      );
+    }
+
+    Widget itemBuilder(StudyMaterial m) {
+      final isSelected = selected?.id == m.id;
+      final chunkEst = (m.content.length / 180).ceil().clamp(1, 999);
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(10),
+          onTap: () => setState(() {
+            _selectedMaterialId = m.id;
+            _genSubject = m.subjectCode;
+          }),
+          child: Container(
+            padding: const EdgeInsets.all(13),
+            decoration: BoxDecoration(
+              color: isSelected ? const Color(0xFFEFF6FF) : AppTheme.surfaceElevated,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: isSelected ? AppTheme.primary : AppTheme.hairline,
+                width: isSelected ? 1.5 : 1,
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      Icons.description_outlined,
+                      size: 16,
+                      color: isSelected ? AppTheme.primary : const Color(0xFF64748B),
+                    ),
+                    const SizedBox(width: 7),
+                    Expanded(
+                      child: Text(
+                        m.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w800,
+                          color: isSelected ? AppTheme.textPrimary : AppTheme.textPrimary,
+                          height: 1.35,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: isSelected ? const Color(0xFFDBEAFE) : AppTheme.surface,
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(
+                          color: isSelected ? const Color(0xFFBFDBFE) : AppTheme.hairline,
+                        ),
+                      ),
+                      child: Text(
+                        subjectLabel(m.subjectCode),
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          color: isSelected ? AppTheme.primary : AppTheme.textSecondary,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      '$chunkEst청크 · ${m.content.length}자',
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.textSecondary),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    if (!scrollable) {
+      return Column(children: materials.map(itemBuilder).toList());
+    }
+    return ListView.builder(
+      itemCount: materials.length,
+      itemBuilder: (_, i) => itemBuilder(materials[i]),
+    );
+  }
+
+  Widget _buildLibrarySummary(int count) {
+    final c = widget.controller;
+    final kb = (c.packBytes / 1024).toStringAsFixed(1);
+    final verifiedCount = c.health?.questionCount ?? c.packCount;
+
+    return Container(
+      padding: const EdgeInsets.all(13),
+      decoration: BoxDecoration(
+        color: AppTheme.surfaceElevated,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppTheme.hairline),
+      ),
+      child: Column(
+        children: [
+          _summaryRow('전체 등록 교재', '$count개', AppTheme.textPrimary),
+          const SizedBox(height: 6),
+          _summaryRow('교차 검증 통과 문제', '$verifiedCount문항', AppTheme.textPrimary),
+          const SizedBox(height: 6),
+          _summaryRow('독립 출처 기준', '3곳+', AppTheme.success),
+          const SizedBox(height: 6),
+          _summaryRow('오프라인 팩 크기', '$kb KB', AppTheme.textPrimary),
+        ],
+      ),
+    );
+  }
+
+  Widget _summaryRow(String label, String value, Color valueColor) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(label, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppTheme.textSecondary)),
+        Text(value, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: valueColor)),
+      ],
+    );
+  }
+
+  Widget _buildGeneratorCard(StudyMaterial? selectedMaterial, {required bool isPc}) {
+    final model = widget.controller.settings.ollamaModel;
+
+    return Container(
+      padding: const EdgeInsets.all(15),
+      decoration: BoxDecoration(
+        color: AppTheme.surfaceElevated,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppTheme.surfaceBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.verified_user_outlined, size: 17, color: AppTheme.primary),
+                  const SizedBox(width: 7),
+                  Flexible(
+                    child: Text(
+                      'Ollama ($model, keep_alive=0) + 복수 출처 교차 검증 생성기',
+                      style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: AppTheme.textPrimary),
+                    ),
+                  ),
+                ],
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFECFDF5),
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(color: const Color(0xFFA7F3D0)),
+                ),
+                child: const Text(
+                  'VRAM 즉시 반환 활성',
+                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppTheme.success),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          if (isPc)
+            Row(
+              children: List.generate(_formats.length, (i) {
+                final f = _formats[i];
+                final active = _selectedFormatIndex == i;
+                return Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.only(right: i < _formats.length - 1 ? 8 : 0),
+                    child: _FormatTile(
+                      title: f.title,
+                      sub: f.sub,
+                      active: active,
+                      onTap: () => _selectFormat(i),
+                    ),
+                  ),
+                );
+              }),
+            )
+          else
+            GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                crossAxisSpacing: 8,
+                mainAxisSpacing: 8,
+                childAspectRatio: 2.0,
+              ),
+              itemCount: _formats.length,
+              itemBuilder: (_, i) {
+                final f = _formats[i];
+                return _FormatTile(
+                  title: f.title,
+                  sub: f.sub,
+                  active: _selectedFormatIndex == i,
+                  onTap: () => _selectFormat(i),
+                );
+              },
+            ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 14,
+            runSpacing: 10,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Wrap(
+                spacing: 14,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    '대상 자료: ${selectedMaterial?.title ?? '자유 주제'}',
+                    style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppTheme.textPrimary),
+                  ),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Text(
+                        '후보 수: ',
+                        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppTheme.textSecondary),
+                      ),
+                      DropdownButton<int>(
+                        value: const [3, 5, 6, 8, 10].contains(_genCount) ? _genCount : 6,
+                        isDense: true,
+                        underline: const SizedBox.shrink(),
+                        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AppTheme.primary),
+                        items: const [3, 5, 6, 8, 10]
+                            .map((c) => DropdownMenuItem(value: c, child: Text('$c문항')))
+                            .toList(),
+                        onChanged: (v) {
+                          if (v != null) setState(() => _genCount = v);
+                        },
+                      ),
+                    ],
+                  ),
+                  const Text(
+                    '차단 규칙: 독립 출처 3곳+ 일치 강제',
+                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppTheme.textSecondary),
+                  ),
+                ],
+              ),
+              SizedBox(
+                height: isPc ? 44 : 52,
+                child: ElevatedButton.icon(
+                  onPressed: widget.controller.generatingBatch ? null : _triggerGenerate,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppTheme.primary,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
+                  icon: widget.controller.generatingBatch
+                      ? const SizedBox(
+                          width: 15,
+                          height: 15,
+                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                        )
+                      : const Icon(Icons.bolt_rounded, size: 18, color: Colors.white),
+                  label: Text(
+                    widget.controller.generatingBatch ? '검증 생성 중...' : '검증 생성 실행',
+                    style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildVerificationSection({required bool isPc}) {
+    final res = widget.controller.lastBatchResult;
+    if (res == null) {
+      return Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: AppTheme.surface,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: AppTheme.hairline),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(13),
+              decoration: BoxDecoration(
+                color: const Color(0xFFECFDF5),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: const Color(0xFFA7F3D0)),
+              ),
+              child: const Row(
+                children: [
+                  Icon(Icons.verified_rounded, color: AppTheme.success, size: 20),
+                  SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      '할루시네이션 차단 검증 대기 중: [검증 생성 실행]을 누르면 후보 생성 → 독립 출처(3곳+) 교차 대조 → 통과/폐기 리포트가 이곳에 표시됩니다.',
+                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF065F46), height: 1.4),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+            const Wrap(
+              spacing: 10,
+              runSpacing: 8,
+              children: [
+                _PipelineStep('1', '교재 청크 추출'),
+                _PipelineStep('2', 'Ollama 후보 생성'),
+                _PipelineStep('3', '독립 출처 3곳+ 교차 검증'),
+                _PipelineStep('4', '미달 문항 자동 폐기'),
+              ],
             ),
           ],
         ),
-        const SizedBox(height: 10),
-        if (widget.controller.loadingMaterials)
-          const Center(child: Padding(padding: EdgeInsets.all(32), child: CircularProgressIndicator()))
-        else if (materials.isEmpty)
-          const Card(
-            child: Padding(
-              padding: EdgeInsets.all(24),
-              child: Text(
-                '아직 등록된 교재가 없습니다. 왼쪽에서 전공 노트를 추가해 보세요.',
-                style: TextStyle(color: AppTheme.textSecondary),
-              ),
+      );
+    }
+
+    final total = res.candidatesChecked > 0
+        ? res.candidatesChecked
+        : (res.inserted + res.rejectedCount).clamp(1, 999);
+    final passFlex = res.inserted.clamp(0, total);
+    final failFlex = res.rejectedCount.clamp(0, total);
+    final isOk = res.ok;
+
+    final reportContent = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          key: const Key('batch_verification_report'),
+          padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
+          decoration: BoxDecoration(
+            color: isOk ? const Color(0xFFECFDF5) : const Color(0xFFFEF2F2),
+            borderRadius: BorderRadius.circular(10),
+            border: Border(
+              left: BorderSide(color: isOk ? AppTheme.success : AppTheme.danger, width: 4),
+              top: BorderSide(color: isOk ? const Color(0xFFA7F3D0) : const Color(0xFFFECACA)),
+              right: BorderSide(color: isOk ? const Color(0xFFA7F3D0) : const Color(0xFFFECACA)),
+              bottom: BorderSide(color: isOk ? const Color(0xFFA7F3D0) : const Color(0xFFFECACA)),
             ),
-          )
-        else
-          ...materials.map(
-            (m) => Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      isOk
+                          ? '할루시네이션 차단 검증 결과: 후보 ${res.candidatesChecked}문항 → 복수 출처 일치 통과 ${res.inserted}문항 등록 · 출처 미확인 ${res.rejectedCount}문항 자동 폐기'
+                          : (res.errorMessage ?? '문제 생성 실패'),
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                        color: isOk ? const Color(0xFF065F46) : const Color(0xFF991B1B),
+                        height: 1.35,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      isOk
+                          ? '검증 소스: OpenStax · Qiskit · Wikipedia (통합 1곳) · Wikidata · 내 등록 교재'
+                          : 'Ollama 서버 실행 여부와 네트워크 연결을 확인한 뒤 다시 시도하세요.',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: isOk ? const Color(0xFF047857) : const Color(0xFFB91C1C),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (isOk && (passFlex > 0 || failFlex > 0)) ...[
+                const SizedBox(width: 14),
+                SizedBox(
+                  width: 160,
+                  height: 10,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(5),
+                    child: Row(
+                      children: [
+                        if (passFlex > 0) Expanded(flex: passFlex, child: Container(color: AppTheme.success)),
+                        if (failFlex > 0) Expanded(flex: failFlex, child: Container(color: AppTheme.danger)),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
+        if (isOk && res.inserted > 0)
+          Container(
+            margin: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+            decoration: BoxDecoration(
+              color: AppTheme.surface,
+              borderRadius: BorderRadius.circular(9),
+              border: Border.all(color: AppTheme.hairline),
+            ),
+            child: Row(
+              children: [
+                _statusPill('✓ 통과', AppTheme.success, const Color(0xFFECFDF5), const Color(0xFFA7F3D0)),
+                const SizedBox(width: 12),
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        children: [
-                          Chip(
-                            label: Text(subjectLabel(m.subjectCode)),
-                            visualDensity: VisualDensity.compact,
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              m.title,
-                              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
                       Text(
-                        m.content,
-                        maxLines: 3,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: AppTheme.textSecondary, height: 1.45),
+                        '${subjectLabel(_genSubject)} 검증 통과 문항 ${res.inserted}건 DB 등록 완료',
+                        style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: AppTheme.textPrimary),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '모델 ${res.model.isEmpty ? widget.controller.settings.ollamaModel : res.model} · 복수 출처 교차 일치 확인 완료',
+                        style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
                       ),
                     ],
                   ),
                 ),
-              ),
+                const Text(
+                  '3곳+ 일치',
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppTheme.success),
+                ),
+              ],
             ),
           ),
+        ...res.rejectedItems.map(
+          (item) => Container(
+            margin: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFEF2F2),
+              borderRadius: BorderRadius.circular(9),
+              border: Border.all(color: const Color(0xFFFECACA)),
+            ),
+            child: Row(
+              children: [
+                _statusPill('✕ 폐기', AppTheme.danger, Colors.white, const Color(0xFFFECACA)),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        item.topic,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFF991B1B),
+                          decoration: TextDecoration.lineThrough,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        item.reason,
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFFB91C1C)),
+                      ),
+                    ],
+                  ),
+                ),
+                const Text(
+                  'DB 등록 차단',
+                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Color(0xFF991B1B)),
+                ),
+              ],
+            ),
+          ),
+        ),
       ],
+    );
+
+    if (!isPc) return reportContent;
+    return SingleChildScrollView(child: reportContent);
+  }
+
+  Widget _statusPill(String text, Color fg, Color bg, Color border) {
+    return Container(
+      width: 68,
+      padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 6),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: border),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: fg),
+      ),
+    );
+  }
+
+  Widget _buildBottomStatusBar() {
+    final c = widget.controller;
+    return Container(
+      margin: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.only(top: 10),
+      decoration: const BoxDecoration(
+        border: Border(top: BorderSide(color: AppTheme.hairline)),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            '오프라인 팩 동기화 대상: ${c.packCount}문항 (${(c.packBytes / 1024).toStringAsFixed(1)} KB)',
+            style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B), fontWeight: FontWeight.w600),
+          ),
+          Text(
+            c.generatingBatch ? '로컬 Ollama 생성 중...' : 'keep_alive=0 · VRAM 0 MB 점유',
+            style: const TextStyle(fontSize: 12.5, color: AppTheme.primary, fontWeight: FontWeight.w700),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FormatTile extends StatelessWidget {
+  final String title;
+  final String sub;
+  final bool active;
+  final VoidCallback onTap;
+
+  const _FormatTile({
+    required this.title,
+    required this.sub,
+    required this.active,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(9),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+        decoration: BoxDecoration(
+          color: active ? Colors.white : AppTheme.surface,
+          borderRadius: BorderRadius.circular(9),
+          border: Border.all(
+            color: active ? AppTheme.primary : AppTheme.surfaceBorder,
+            width: active ? 2 : 1,
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              title,
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w800,
+                height: 1.25,
+                color: active ? AppTheme.primary : AppTheme.textPrimary,
+              ),
+            ),
+            const SizedBox(height: 3),
+            Text(
+              sub,
+              style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B), fontWeight: FontWeight.w600),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PipelineStep extends StatelessWidget {
+  final String num;
+  final String label;
+
+  const _PipelineStep(this.num, this.label);
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: AppTheme.surfaceElevated,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: AppTheme.hairline),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 20,
+            height: 20,
+            alignment: Alignment.center,
+            decoration: const BoxDecoration(
+              color: Color(0xFFEFF6FF),
+              shape: BoxShape.circle,
+            ),
+            child: Text(
+              num,
+              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: AppTheme.primary),
+            ),
+          ),
+          const SizedBox(width: 7),
+          Text(
+            label,
+            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppTheme.textPrimary),
+          ),
+        ],
+      ),
     );
   }
 }
