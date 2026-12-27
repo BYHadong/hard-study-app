@@ -5,6 +5,7 @@
 
   const RECHECK_INTERVAL_MS = 15000;
   const MEDIA_PAUSE_INTERVAL_MS = 1000;
+  const ttsCache = new Map();
 
   const QUESTION_TYPE_LABELS = {
     mcq: "객관식",
@@ -49,6 +50,7 @@
     audioChunks: [],
     audioEl: null,
     audioStatus: "",
+    ttsPhase: "idle", // idle | loading | playing
     solutionRevealed: false,
     errorMsg: "",
     lastUrl: window.location.href
@@ -209,6 +211,7 @@
     }
     state.isRecording = false;
     state.isTranscribing = false;
+    state.ttsPhase = "idle";
   }
 
   async function ensureShadowRoot() {
@@ -280,6 +283,7 @@
     state.textDraft = "";
     state.recognizedText = "";
     state.audioStatus = "";
+    state.ttsPhase = "idle";
     state.solutionRevealed = false;
     state.showHint = false;
     state.errorMsg = "";
@@ -289,6 +293,46 @@
     } else {
       state.wordBankOrder = [];
     }
+    prefetchQuestionTts(q);
+  }
+
+  function makeTtsCacheKey(text, lang, rate) {
+    const r = Math.min(1.5, Math.max(0.6, Number(rate) || 1.0)).toFixed(2);
+    return `${lang}|${r}|${text}`;
+  }
+
+  function fetchTtsDataUrlCached(text, lang, rate = 1.0) {
+    const key = makeTtsCacheKey(text, lang, rate);
+    if (ttsCache.has(key)) {
+      return ttsCache.get(key);
+    }
+    const promise = sendMessage({ type: "FETCH_TTS_AUDIO", text, lang, rate })
+      .then((res) => {
+        if (res && res.ok && res.dataUrl) {
+          return res.dataUrl;
+        }
+        ttsCache.delete(key);
+        return null;
+      })
+      .catch(() => {
+        ttsCache.delete(key);
+        return null;
+      });
+    ttsCache.set(key, promise);
+    return promise;
+  }
+
+  function prefetchQuestionTts(q) {
+    if (!q) return;
+    const isAudioType = q.question_type === "listening" || q.question_type === "speaking";
+    if (!isAudioType && !q.tts_text) return;
+    const text = q.tts_text || (isAudioType ? q.prompt : "");
+    if (!text) return;
+    const lang = q.tts_lang || getStrictTargetLang(q);
+    fetchTtsDataUrlCached(text, lang, 1.0);
+    if (q.question_type === "listening") {
+      fetchTtsDataUrlCached(text, lang, 0.8);
+    }
   }
 
   function joinWordBlocks(tokens) {
@@ -297,28 +341,77 @@
     return hasJapaneseOrCjk ? tokens.join("") : tokens.join(" ").replace(/\s+/g, " ").trim();
   }
 
+  function eqBarsHtml(phase) {
+    const isHidden = phase === "idle";
+    const modeClass = phase === "loading" ? "loading" : "";
+    return `<span class="sg-eq-bars ${modeClass} ${isHidden ? "hidden" : ""}" id="sg-eq-indicator" aria-hidden="true"><span></span><span></span><span></span><span></span></span>`;
+  }
+
+  function updateTtsUi() {
+    const statusTextEl = state.shadow?.querySelector("#sg-audio-status-text");
+    if (statusTextEl) {
+      statusTextEl.textContent = state.audioStatus || "버튼을 눌러 음성을 재생하세요";
+    }
+    const eqEl = state.shadow?.querySelector("#sg-eq-indicator");
+    if (eqEl) {
+      eqEl.classList.toggle("hidden", state.ttsPhase === "idle");
+      eqEl.classList.toggle("loading", state.ttsPhase === "loading");
+    }
+    const playBtn = state.shadow?.querySelector("#sg-play-btn");
+    if (playBtn) {
+      const q = currentQuestion();
+      if (state.ttsPhase === "loading") {
+        playBtn.textContent = "⏳ 음성 준비 중...";
+      } else if (state.ttsPhase === "playing") {
+        playBtn.textContent = "⏹ 중지";
+      } else {
+        playBtn.textContent = q?.question_type === "speaking" ? "🔊 원어민 발음 듣기" : "🔊 듣기 / 다시 듣기";
+      }
+    }
+  }
+
+  function updateAudioStatusEl() {
+    updateTtsUi();
+  }
+
   async function playQuestionTts(q, rate = 1.0) {
     if (!q) return;
+    if (state.ttsPhase === "playing") {
+      stopPlaybackAndMic();
+      state.audioStatus = "재생 완료 · 다시 듣기 가능";
+      updateTtsUi();
+      return;
+    }
+
     const text = q.tts_text || q.prompt;
     const lang = q.tts_lang || getStrictTargetLang(q);
     if (!text) return;
 
     stopPlaybackAndMic();
-    state.audioStatus = "뉴럴 음성 불러오는 중...";
-    updateAudioStatusEl();
+    state.ttsPhase = "loading";
+    state.audioStatus = "음성 준비 중... 잠시만 기다려 주세요";
+    updateTtsUi();
 
-    const ttsResp = await sendMessage({ type: "FETCH_TTS_AUDIO", text, lang, rate });
-    if (ttsResp && ttsResp.ok && ttsResp.dataUrl) {
+    const dataUrl = await fetchTtsDataUrlCached(text, lang, rate);
+    if (state.ttsPhase !== "loading") {
+      // Cancelled while loading
+      return;
+    }
+
+    if (dataUrl) {
       try {
-        const audio = new Audio(ttsResp.dataUrl);
+        const audio = new Audio(dataUrl);
         state.audioEl = audio;
         audio.onplay = () => {
-          state.audioStatus = `뉴럴 TTS 재생 중 (${rate}x)`;
-          updateAudioStatusEl();
+          state.ttsPhase = "playing";
+          state.audioStatus = "음성 재생 중... (다시 누르면 중지)";
+          updateTtsUi();
         };
         audio.onended = () => {
+          state.ttsPhase = "idle";
           state.audioStatus = "재생 완료 · 다시 듣기 가능";
-          updateAudioStatusEl();
+          state.audioEl = null;
+          updateTtsUi();
         };
         audio.onerror = () => {
           speakWithBrowserTts(text, lang, rate);
@@ -334,8 +427,9 @@
 
   function speakWithBrowserTts(text, lang, rate = 1.0) {
     if (!("speechSynthesis" in window)) {
+      state.ttsPhase = "idle";
       state.audioStatus = "이 브라우저는 음성 합성을 지원하지 않습니다.";
-      updateAudioStatusEl();
+      updateTtsUi();
       return;
     }
     try {
@@ -344,27 +438,26 @@
       utter.lang = lang || "ja-JP";
       utter.rate = rate;
       utter.onstart = () => {
-        state.audioStatus = `브라우저 TTS 재생 중 (${rate}x)`;
-        updateAudioStatusEl();
+        state.ttsPhase = "playing";
+        state.audioStatus = "음성 재생 중... (다시 누르면 중지)";
+        updateTtsUi();
       };
       utter.onend = () => {
+        state.ttsPhase = "idle";
         state.audioStatus = "재생 완료 · 다시 듣기 가능";
-        updateAudioStatusEl();
+        updateTtsUi();
       };
       utter.onerror = () => {
+        state.ttsPhase = "idle";
         state.audioStatus = "음성 재생 실패 (다시 시도해 주세요)";
-        updateAudioStatusEl();
+        updateTtsUi();
       };
       window.speechSynthesis.speak(utter);
     } catch {
+      state.ttsPhase = "idle";
       state.audioStatus = "음성 재생 실패";
-      updateAudioStatusEl();
+      updateTtsUi();
     }
-  }
-
-  function updateAudioStatusEl() {
-    const el = state.shadow?.querySelector("#sg-audio-status");
-    if (el) el.textContent = state.audioStatus;
   }
 
   function startWebSpeechFallback(q, targetLang) {
@@ -863,11 +956,19 @@
         `;
       }
 
+      const playBtnText = state.ttsPhase === "loading"
+        ? "⏳ 음성 준비 중..."
+        : state.ttsPhase === "playing"
+          ? "⏹ 중지"
+          : "🔊 듣기 / 다시 듣기";
       return `
         <div class="sg-audio-panel">
-          <button type="button" id="sg-play-btn" class="sg-btn-primary">🔊 듣기 / 다시 듣기</button>
+          <button type="button" id="sg-play-btn" class="sg-btn-primary">${playBtnText}</button>
           <button type="button" id="sg-slow-btn" class="sg-btn-secondary">🐢 0.8x 느리게</button>
-          <span class="sg-audio-status" id="sg-audio-status">${escapeHtml(state.audioStatus || "버튼을 눌러 음성을 재생하세요")}</span>
+          <span class="sg-audio-status" id="sg-audio-status">
+            ${eqBarsHtml(state.ttsPhase)}
+            <span id="sg-audio-status-text">${escapeHtml(state.audioStatus || "버튼을 눌러 음성을 재생하세요")}</span>
+          </span>
         </div>
         ${answerUi}
       `;
@@ -882,13 +983,19 @@
         : state.isRecording
           ? "⏹ 듣는 중... (누르면 인식 시작)"
           : `🎤 마이크로 말하기 (${targetLang === "en-US" ? "EN 고정" : "JA 고정"})`;
+      const speakPlayText = state.ttsPhase === "loading"
+        ? "⏳ 음성 준비 중..."
+        : state.ttsPhase === "playing"
+          ? "⏹ 중지"
+          : "🔊 원어민 발음 듣기";
       return `
         <div class="sg-speaking-panel">
           <div class="sg-mic-row">
             <button type="button" id="sg-mic-btn" class="sg-mic-btn ${state.isRecording ? "recording" : ""}" ${state.isTranscribing ? "disabled" : ""}>
               ${micLabel}
             </button>
-            <button type="button" id="sg-play-btn" class="sg-btn-secondary">🔊 원어민 발음 듣기</button>
+            <button type="button" id="sg-play-btn" class="sg-btn-secondary">${speakPlayText}</button>
+            ${eqBarsHtml(state.ttsPhase)}
           </div>
           <div class="sg-transcript" id="sg-transcript">
             ${state.isTranscribing

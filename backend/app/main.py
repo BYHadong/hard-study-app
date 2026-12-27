@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import asyncio
 import json
+import os
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
@@ -45,6 +47,7 @@ from .schemas import (
     SttRecordStartRequest,
     SttTranscribeRequest,
     SyncUploadRequest,
+    TtsPrefetchRequest,
 )
 from .stt_engine import (
     ENGINE_NAME as STT_ENGINE_NAME,
@@ -54,12 +57,68 @@ from .stt_engine import (
     stop_and_transcribe_mic,
     transcribe_audio_base64,
 )
-from .tts_engine import synthesize_tts
+from .tts_engine import prewarm_tts_items, synthesize_tts
+
+
+def _collect_language_tts_items(
+    conn,
+    question_ids: Optional[list[int]] = None,
+) -> list[tuple[str, str, float]]:
+    params: list[Any] = []
+    id_filter = ""
+    if question_ids:
+        placeholders = ",".join("?" for _ in question_ids)
+        id_filter = f"AND q.id IN ({placeholders})"
+        params.extend(question_ids)
+
+    rows = conn.execute(
+        f"""
+        SELECT q.tts_text, q.prompt, q.tts_lang, q.question_type, s.code AS subject_code
+        FROM questions q
+        JOIN subjects s ON s.id = q.subject_id
+        WHERE s.code IN ('English', 'Japanese')
+          AND (
+              (q.tts_text IS NOT NULL AND length(trim(q.tts_text)) > 0)
+              OR q.question_type IN ('listening', 'speaking')
+          )
+          {id_filter}
+        """,
+        params,
+    ).fetchall()
+
+    items: list[tuple[str, str, float]] = []
+    for r in rows:
+        text = str(r["tts_text"] or r["prompt"] or "").strip()
+        if not text:
+            continue
+        subj = str(r["subject_code"])
+        lang = str(r["tts_lang"] or ("en-US" if subj == "English" else "ja-JP"))
+        if lang not in ("en-US", "ja-JP"):
+            lang = "en-US" if subj == "English" else "ja-JP"
+        rates = (0.8, 1.0, 1.2) if lang == "en-US" else (0.8, 1.0)
+        for rate in rates:
+            items.append((text, lang, rate))
+    return items
+
+
+async def _background_prewarm_all_tts(question_ids: Optional[list[int]] = None) -> None:
+    try:
+        conn = get_connection()
+        try:
+            items = _collect_language_tts_items(conn, question_ids=question_ids)
+        finally:
+            conn.close()
+        if items:
+            await prewarm_tts_items(items, concurrency=4)
+    except Exception:
+        pass
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     init_db()
+    if os.environ.get("HARD_STUDY_SKIP_PREWARM") != "1":
+        asyncio.create_task(_background_prewarm_all_tts())
     yield
 
 
@@ -590,6 +649,33 @@ async def tts_audio(
         )
 
 
+@app.post("/api/tts/prefetch")
+async def tts_prefetch(payload: TtsPrefetchRequest):
+    warmed = 0
+    cache_hits = 0
+    sem = asyncio.Semaphore(4)
+
+    async def _one(item):
+        nonlocal warmed, cache_hits
+        async with sem:
+            try:
+                _, _, hit = await synthesize_tts(
+                    text=item.text,
+                    lang=item.lang,
+                    rate=item.rate,
+                    fmt=item.format,
+                )
+                if hit:
+                    cache_hits += 1
+                else:
+                    warmed += 1
+            except Exception:
+                pass
+
+    await asyncio.gather(*(_one(it) for it in payload.items))
+    return {"ok": True, "warmed": warmed, "cache_hits": cache_hits}
+
+
 @app.get("/api/stt/status")
 def stt_status():
     return {
@@ -892,6 +978,9 @@ async def generate_batch(payload: GenerateBatchRequest):
         conn.commit()
     finally:
         conn.close()
+
+    if inserted_ids and os.environ.get("HARD_STUDY_SKIP_PREWARM") != "1":
+        asyncio.create_task(_background_prewarm_all_tts(question_ids=inserted_ids))
 
     return {
         "ok": True,

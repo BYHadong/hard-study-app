@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import '../theme/app_theme.dart';
 
@@ -797,80 +798,282 @@ class PhysicsReferenceSheet extends StatelessWidget {
   }
 }
 
-class AudioWaveformPlayer extends StatelessWidget {
+class TtsEqualizerBadge extends StatefulWidget {
+  final Color color;
+  final bool active;
+
+  const TtsEqualizerBadge({
+    super.key,
+    this.color = AppTheme.primary,
+    this.active = true,
+  });
+
+  @override
+  State<TtsEqualizerBadge> createState() => _TtsEqualizerBadgeState();
+}
+
+class _TtsEqualizerBadgeState extends State<TtsEqualizerBadge> with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(vsync: this, duration: const Duration(milliseconds: 700));
+    if (widget.active) _controller.repeat();
+  }
+
+  @override
+  void didUpdateWidget(covariant TtsEqualizerBadge oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.active && !_controller.isAnimating) {
+      _controller.repeat();
+    } else if (!widget.active && _controller.isAnimating) {
+      _controller.stop();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 18,
+      height: 14,
+      child: AnimatedBuilder(
+        animation: _controller,
+        builder: (_, _) {
+          return Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: List.generate(4, (i) {
+              final wave = 0.35 + 0.65 * (0.5 + 0.5 * math.sin(_controller.value * 2 * math.pi + i * 1.1));
+              return Container(
+                width: 3,
+                height: 14 * (widget.active ? wave : 0.35),
+                decoration: BoxDecoration(
+                  color: widget.color,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              );
+            }),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class AudioWaveformPlayer extends StatefulWidget {
   final double speed;
   final ValueChanged<double> onSpeedChanged;
   final VoidCallback onPlay;
+  final bool isLoading;
+  final bool isPlaying;
+  final Duration duration;
 
   const AudioWaveformPlayer({
     super.key,
     required this.speed,
     required this.onSpeedChanged,
     required this.onPlay,
+    this.isLoading = false,
+    this.isPlaying = false,
+    this.duration = Duration.zero,
   });
+
+  @override
+  State<AudioWaveformPlayer> createState() => _AudioWaveformPlayerState();
+}
+
+class _AudioWaveformPlayerState extends State<AudioWaveformPlayer> with SingleTickerProviderStateMixin {
+  late final AnimationController _anim;
+
+  @override
+  void initState() {
+    super.initState();
+    _anim = AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
+    if (widget.isLoading || widget.isPlaying) {
+      _anim.repeat();
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant AudioWaveformPlayer oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final shouldAnimate = widget.isLoading || widget.isPlaying;
+    if (shouldAnimate && !_anim.isAnimating) {
+      _anim.repeat();
+    } else if (!shouldAnimate && _anim.isAnimating) {
+      _anim.stop();
+      _anim.value = 0;
+    }
+  }
+
+  @override
+  void dispose() {
+    _anim.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     const speeds = [0.8, 1.0, 1.2];
+    final statusText = widget.isLoading
+        ? '음성 준비 중... 잠시만 기다려 주세요'
+        : widget.isPlaying
+            ? '음성 재생 중... (탭하여 중지)'
+            : '음성 준비 완료 · 버튼을 누르면 즉시 재생';
+    final statusColor = widget.isLoading
+        ? AppTheme.primary
+        : widget.isPlaying
+            ? AppTheme.successDark
+            : AppTheme.textSecondary;
+
     return Container(
       key: const Key('english_waveform_player'),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppTheme.surfaceElevated,
+        color: widget.isPlaying ? AppTheme.primarySoft : AppTheme.surfaceElevated,
         borderRadius: BorderRadius.circular(11),
-        border: Border.all(color: AppTheme.surfaceBorder),
+        border: Border.all(
+          color: widget.isPlaying
+              ? AppTheme.primary.withValues(alpha: 0.6)
+              : widget.isLoading
+                  ? AppTheme.primarySoftBorder
+                  : AppTheme.surfaceBorder,
+        ),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Material(
-            color: AppTheme.primary,
-            shape: const CircleBorder(),
-            child: InkWell(
-              customBorder: const CircleBorder(),
-              onTap: onPlay,
-              child: const SizedBox(
-                width: 42,
-                height: 42,
-                child: Icon(Icons.volume_up_rounded, color: Colors.white, size: 22),
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: SizedBox(
-              height: 40,
-              child: CustomPaint(painter: _WaveformPainter()),
-            ),
-          ),
-          const SizedBox(width: 10),
           Row(
-            mainAxisSize: MainAxisSize.min,
-            children: speeds.map((s) {
-              final selected = (speed - s).abs() < 0.05;
-              return Padding(
-                padding: const EdgeInsets.only(left: 4),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(7),
-                  onTap: () => onSpeedChanged(s),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+            children: [
+              AnimatedBuilder(
+                animation: _anim,
+                builder: (_, child) {
+                  final pulse = widget.isPlaying ? (0.5 + 0.5 * math.sin(_anim.value * 2 * math.pi)) : 0.0;
+                  return Container(
+                    width: 44,
+                    height: 44,
                     decoration: BoxDecoration(
-                      color: selected ? AppTheme.primarySoft : AppTheme.surface,
-                      borderRadius: BorderRadius.circular(7),
-                      border: Border.all(color: selected ? AppTheme.primary : AppTheme.surfaceBorder),
+                      shape: BoxShape.circle,
+                      boxShadow: widget.isPlaying
+                          ? [
+                              BoxShadow(
+                                color: AppTheme.primary.withValues(alpha: 0.25 + 0.2 * pulse),
+                                blurRadius: 8 + 6 * pulse,
+                                spreadRadius: 1 + 2 * pulse,
+                              ),
+                            ]
+                          : null,
                     ),
-                    child: Text(
-                      '${s}x',
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w800,
-                        color: selected ? AppTheme.primary : AppTheme.textSecondary,
+                    child: child,
+                  );
+                },
+                child: Material(
+                  color: AppTheme.primary,
+                  shape: const CircleBorder(),
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: widget.onPlay,
+                    child: Center(
+                      child: widget.isLoading
+                          ? const SizedBox(
+                              width: 19,
+                              height: 19,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.2,
+                                valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                              ),
+                            )
+                          : Icon(
+                              widget.isPlaying ? Icons.stop_rounded : Icons.volume_up_rounded,
+                              color: Colors.white,
+                              size: 22,
+                            ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: SizedBox(
+                  height: 40,
+                  child: AnimatedBuilder(
+                    animation: _anim,
+                    builder: (_, _) => CustomPaint(
+                      painter: _WaveformPainter(
+                        progress: _anim.value,
+                        isLoading: widget.isLoading,
+                        isPlaying: widget.isPlaying,
                       ),
                     ),
                   ),
                 ),
-              );
-            }).toList(),
+              ),
+              const SizedBox(width: 10),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: speeds.map((s) {
+                  final selected = (widget.speed - s).abs() < 0.05;
+                  return Padding(
+                    padding: const EdgeInsets.only(left: 4),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(7),
+                      onTap: () => widget.onSpeedChanged(s),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: selected ? AppTheme.primarySoft : AppTheme.surface,
+                          borderRadius: BorderRadius.circular(7),
+                          border: Border.all(color: selected ? AppTheme.primary : AppTheme.surfaceBorder),
+                        ),
+                        child: Text(
+                          '${s}x',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w800,
+                            color: selected ? AppTheme.primary : AppTheme.textSecondary,
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              if (widget.isLoading)
+                const SizedBox(
+                  width: 12,
+                  height: 12,
+                  child: CircularProgressIndicator(strokeWidth: 1.8, color: AppTheme.primary),
+                )
+              else if (widget.isPlaying)
+                const TtsEqualizerBadge(color: AppTheme.primary, active: true)
+              else
+                const Icon(Icons.graphic_eq_rounded, size: 14, color: AppTheme.textMuted),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  statusText,
+                  key: const Key('tts_status_label'),
+                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: statusColor),
+                ),
+              ),
+              if (widget.duration > Duration.zero && widget.isPlaying)
+                Text(
+                  '${(widget.duration.inMilliseconds / 1000).toStringAsFixed(1)}s',
+                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppTheme.primary),
+                ),
+            ],
           ),
         ],
       ),
@@ -880,16 +1083,39 @@ class AudioWaveformPlayer extends StatelessWidget {
 
 class _WaveformPainter extends CustomPainter {
   static const _bars = [0.3, 0.55, 0.85, 0.45, 0.92, 0.6, 0.4, 0.78, 0.95, 0.5, 0.35, 0.7, 0.88, 0.42, 0.62, 0.32, 0.75, 0.58, 0.4, 0.66];
+  final double progress;
+  final bool isLoading;
+  final bool isPlaying;
+
+  _WaveformPainter({
+    this.progress = 0.0,
+    this.isLoading = false,
+    this.isPlaying = false,
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
     final step = size.width / _bars.length;
     final barW = (step * 0.56).clamp(2.5, 6.0);
     for (var i = 0; i < _bars.length; i++) {
-      final h = _bars[i] * size.height;
+      double amp = _bars[i];
+      Color color = i < 9 ? AppTheme.primary : const Color(0xFFCBD5E1);
+
+      if (isPlaying) {
+        final wave = 0.5 + 0.5 * math.sin(progress * 2 * math.pi + i * 0.55);
+        amp = (0.28 + 0.72 * wave).clamp(0.22, 1.0);
+        color = wave > 0.55 ? AppTheme.primary : const Color(0xFF3B82F6);
+      } else if (isLoading) {
+        final head = progress * _bars.length;
+        final dist = ((i - head) % _bars.length).abs();
+        final glow = math.max(0.0, 1.0 - math.min(dist, _bars.length - dist) / 4.0);
+        amp = (0.25 + 0.55 * glow).clamp(0.22, 0.9);
+        color = Color.lerp(const Color(0xFFCBD5E1), AppTheme.primary, glow)!;
+      }
+
+      final h = amp * size.height;
       final x = i * step + (step - barW) / 2;
       final y = (size.height - h) / 2;
-      final color = i < 9 ? AppTheme.primary : const Color(0xFFCBD5E1);
       canvas.drawRRect(
         RRect.fromRectAndRadius(Rect.fromLTWH(x, y, barW, h), const Radius.circular(3)),
         Paint()..color = color,
@@ -898,7 +1124,10 @@ class _WaveformPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _WaveformPainter oldDelegate) =>
+      oldDelegate.progress != progress ||
+      oldDelegate.isLoading != isLoading ||
+      oldDelegate.isPlaying != isPlaying;
 }
 
 class SpeakingDiffPreview extends StatelessWidget {

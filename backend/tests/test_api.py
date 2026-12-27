@@ -407,6 +407,60 @@ def test_neural_tts_wav_and_whisper_stt_roundtrip(client: TestClient):
     assert st_resp.json()["model_loaded"] is True
 
 
+def test_tts_voices_failover_and_prefetch(client: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    import asyncio
+    from app import tts_engine
+
+    # (1) AndrewMultilingualNeural must be removed; AriaNeural must be primary
+    assert "en-US-AndrewMultilingualNeural" not in tts_engine.VOICES_BY_LANG["en-US"]
+    assert tts_engine.VOICES_BY_LANG["en-US"][0] == "en-US-AriaNeural"
+    assert tts_engine.VOICES_BY_LANG["ja-JP"][0] == "ja-JP-NanamiNeural"
+
+    # (2) Per-voice failover: first voice stalls/fails, second voice succeeds
+    monkeypatch.setattr(tts_engine, "TTS_CACHE_DIR", tmp_path / "tts_failover_cache")
+    monkeypatch.setattr(tts_engine, "PER_VOICE_TIMEOUT_SEC", 0.05)
+
+    # Grab a real cached MP3 fixture from the existing cache or generate minimal bytes via fallback test
+    real_cache_mp3s = list((config.DATA_DIR / "tts_cache").glob("*.mp3"))
+    assert real_cache_mp3s, "Expected at least one cached mp3 in backend/data/tts_cache"
+    sample_mp3 = real_cache_mp3s[0].read_bytes()
+
+    attempted_voices: list[str] = []
+
+    async def fake_stream(text: str, voice: str, rate_str: str) -> bytes:
+        attempted_voices.append(voice)
+        if voice == "en-US-AriaNeural":
+            await asyncio.sleep(0.5)  # simulate hang exceeding PER_VOICE_TIMEOUT_SEC
+            return b""
+        return sample_mp3
+
+    monkeypatch.setattr(tts_engine, "_stream_edge_voice", fake_stream)
+    audio_bytes, media_type, hit = asyncio.run(
+        tts_engine.synthesize_tts("Failover test phrase", lang="en-US", rate=1.0, fmt="wav")
+    )
+    assert hit is False
+    assert media_type == "audio/wav"
+    assert audio_bytes[:4] == b"RIFF"
+    assert attempted_voices == ["en-US-AriaNeural", "en-US-ChristopherNeural"]
+
+    # (3) POST /api/tts/prefetch + GET /api/tts?format=wav returns 200, RIFF WAV, X-TTS-Cache: HIT
+    pref = client.post(
+        "/api/tts/prefetch",
+        json={"items": [{"text": "Failover test phrase", "lang": "en-US", "rate": 1.0, "format": "wav"}]},
+    )
+    assert pref.status_code == 200
+    assert pref.json()["ok"] is True
+    assert pref.json()["cache_hits"] == 1
+
+    get_wav = client.get(
+        "/api/tts",
+        params={"text": "Failover test phrase", "lang": "en-US", "rate": 1.0, "format": "wav"},
+    )
+    assert get_wav.status_code == 200
+    assert get_wav.content[:4] == b"RIFF"
+    assert get_wav.headers.get("X-TTS-Cache") == "HIT"
+
+
 def test_hints_and_non_spoiler_furigana(client: TestClient):
     pack = client.get("/api/sync/pack?limit=150").json()["questions"]
     assert len(pack) >= 44

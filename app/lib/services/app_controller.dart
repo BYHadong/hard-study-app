@@ -220,6 +220,7 @@ class AppController extends ChangeNotifier {
         _sessionQueue = list;
         _online = true;
         _questionStartedAt = DateTime.now();
+        _prefetchQueueTts();
       }
     } catch (_) {
       _online = false;
@@ -367,6 +368,29 @@ class AppController extends ChangeNotifier {
     return offlineResult;
   }
 
+  void _prefetchQueueTts() {
+    if (!_online || _sessionQueue.isEmpty) return;
+    final ordered = <QuizQuestion>[
+      ?currentQuestion,
+      ..._sessionQueue.skip(_sessionIndex + 1),
+    ];
+    () async {
+      for (final q in ordered) {
+        if (q.subjectCode != 'English' && q.subjectCode != 'Japanese') continue;
+        final text = (q.ttsText?.trim().isNotEmpty == true)
+            ? q.ttsText!.trim()
+            : ((q.questionType == 'listening' || q.questionType == 'speaking') ? q.prompt.trim() : '');
+        if (text.isEmpty) continue;
+        final lang = q.ttsLang ?? (q.subjectCode == 'English' ? 'en-US' : 'ja-JP');
+        await tts.prefetch(text, lang: lang, rate: 1.0);
+        if (q.subjectCode == 'English' && q == currentQuestion) {
+          await tts.prefetch(text, lang: lang, rate: 0.8);
+          await tts.prefetch(text, lang: lang, rate: 1.2);
+        }
+      }
+    }();
+  }
+
   Future<bool> advanceToNextQuestion() async {
     await tts.stop();
     if (_sessionIndex + 1 < _sessionQueue.length) {
@@ -374,6 +398,7 @@ class AppController extends ChangeNotifier {
       _lastResult = null;
       _questionStartedAt = DateTime.now();
       notifyListeners();
+      _prefetchQueueTts();
       return true;
     }
 

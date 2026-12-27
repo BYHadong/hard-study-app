@@ -1,5 +1,7 @@
+import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hard_study_app/main.dart';
+import 'package:hard_study_app/models/api_models.dart';
 import 'package:hard_study_app/services/android_gate_bridge.dart';
 import 'package:hard_study_app/services/api_client.dart';
 import 'package:hard_study_app/services/app_controller.dart';
@@ -7,6 +9,8 @@ import 'package:hard_study_app/services/offline_store.dart';
 import 'package:hard_study_app/services/stt_service.dart';
 import 'package:hard_study_app/services/tts_service.dart';
 import 'package:hard_study_app/theme/app_theme.dart';
+import 'package:hard_study_app/widgets/quiz_player_card.dart';
+import 'package:hard_study_app/widgets/subject_visuals.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -80,5 +84,124 @@ void main() {
     expect(find.text('다음 오답 복습 대기열'), findsOneWidget);
     expect(find.text('지금 당장 1세트 시작'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  test('computeWavDuration reads RIFF header byteRate and clamps cleanly', () {
+    // 48000 bytes/sec * 2s + 44 header = 96044 bytes
+    final bytes = Uint8List(96044);
+    bytes[0] = 0x52; // R
+    bytes[1] = 0x49; // I
+    bytes[2] = 0x46; // F
+    bytes[3] = 0x46; // F
+    ByteData.sublistView(bytes).setUint32(28, 48000, Endian.little);
+    expect(computeWavDuration(bytes.length, wavBytes: bytes), const Duration(milliseconds: 2000));
+
+    // Clamp low
+    expect(computeWavDuration(100), const Duration(milliseconds: 500));
+    // Clamp high
+    expect(computeWavDuration(5000000), const Duration(milliseconds: 30000));
+  });
+
+  testWidgets('AudioWaveformPlayer shows loading, playing, and idle labels', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: Scaffold(
+          body: AudioWaveformPlayer(
+            speed: 1.0,
+            isLoading: true,
+            isPlaying: false,
+            onSpeedChanged: (_) {},
+            onPlay: () {},
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('음성 준비 중... 잠시만 기다려 주세요'), findsOneWidget);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: Scaffold(
+          body: AudioWaveformPlayer(
+            speed: 1.0,
+            isLoading: false,
+            isPlaying: true,
+            duration: const Duration(milliseconds: 2400),
+            onSpeedChanged: (_) {},
+            onPlay: () {},
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('음성 재생 중... (탭하여 중지)'), findsOneWidget);
+    expect(find.text('2.4s'), findsOneWidget);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: Scaffold(
+          body: AudioWaveformPlayer(
+            speed: 1.0,
+            isLoading: false,
+            isPlaying: false,
+            onSpeedChanged: (_) {},
+            onPlay: () {},
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('음성 준비 완료 · 버튼을 누르면 즉시 재생'), findsOneWidget);
+  });
+
+  testWidgets('QuizPlayerCard prefetches TTS on load and toggles play/stop', (tester) async {
+    final tts = NoopTtsService();
+    const enQ = QuizQuestion(
+      id: 99,
+      subjectCode: 'English',
+      subjectName: '영어',
+      questionType: 'listening',
+      prompt: 'Could you drop the repro steps?',
+      ttsText: 'Could you drop the repro steps?',
+      ttsLang: 'en-US',
+      choices: ['재현 단계 공유', '배송 조회'],
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: Scaffold(
+          body: QuizPlayerCard(
+            question: enQ,
+            position: 1,
+            total: 1,
+            result: null,
+            submitting: false,
+            isOfflineMode: false,
+            ttsService: tts,
+            sttService: NoopSttService(),
+            onSubmit: ({userAnswer, selfGrade, spokenTranscript}) async {},
+            onNext: () async {},
+            onSkip: () {},
+          ),
+        ),
+      ),
+    );
+
+    expect(tts.prefetched.length, 1);
+    expect(tts.prefetched.first.text, 'Could you drop the repro steps?');
+
+    await tester.tap(find.byIcon(Icons.volume_up_rounded));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(tts.spoken.length, 1);
+    expect(find.text('음성 재생 중... (탭하여 중지)'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.stop_rounded));
+    await tester.pump();
+    expect(tts.stopCount, greaterThanOrEqualTo(1));
+    expect(find.text('음성 준비 완료 · 버튼을 누르면 즉시 재생'), findsOneWidget);
   });
 }

@@ -60,6 +60,17 @@ class _QuizPlayerCardState extends State<QuizPlayerCard> {
     super.initState();
     _showBlockFurigana = widget.question.subjectCode == 'Japanese';
     _textController.addListener(_onTextChanged);
+    _prefetchCurrentQuestionAudio();
+  }
+
+  void _prefetchCurrentQuestionAudio() {
+    final q = widget.question;
+    final text = (q.ttsText?.trim().isNotEmpty == true)
+        ? q.ttsText!.trim()
+        : (q.questionType == 'listening' || q.questionType == 'speaking' ? q.prompt.trim() : '');
+    if (text.isEmpty) return;
+    final lang = q.ttsLang ?? (q.subjectCode == 'English' ? 'en-US' : 'ja-JP');
+    widget.ttsService.prefetch(text, lang: lang, rate: _playbackSpeed);
   }
 
   void _onTextChanged() {
@@ -74,6 +85,7 @@ class _QuizPlayerCardState extends State<QuizPlayerCard> {
   void didUpdateWidget(covariant QuizPlayerCard oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.question.id != widget.question.id) {
+      widget.ttsService.stop();
       _textController.clear();
       _pickedBlockIndices.clear();
       _solutionRevealed = false;
@@ -83,6 +95,7 @@ class _QuizPlayerCardState extends State<QuizPlayerCard> {
       _listeningMic = false;
       _sttHint = null;
       _selectedChoice = null;
+      _prefetchCurrentQuestionAudio();
     }
   }
 
@@ -90,11 +103,16 @@ class _QuizPlayerCardState extends State<QuizPlayerCard> {
   void dispose() {
     _textController.removeListener(_onTextChanged);
     _textController.dispose();
+    widget.ttsService.stop();
     widget.sttService.stopListening();
     super.dispose();
   }
 
   Future<void> _playTts() async {
+    if (widget.ttsService.playbackState.value.isPlaying) {
+      await widget.ttsService.stop();
+      return;
+    }
     final text = widget.question.ttsText ?? widget.question.prompt;
     final lang = widget.question.ttsLang ?? (widget.question.subjectCode == 'English' ? 'en-US' : 'ja-JP');
     final ok = await widget.ttsService.speak(text, lang: lang, rate: _playbackSpeed);
@@ -293,17 +311,43 @@ class _QuizPlayerCardState extends State<QuizPlayerCard> {
                       ),
                       const SizedBox(height: 12),
                       if (q.subjectCode == 'English')
-                        AudioWaveformPlayer(
-                          speed: _playbackSpeed,
-                          onSpeedChanged: (s) => setState(() => _playbackSpeed = s),
-                          onPlay: _playTts,
+                        ValueListenableBuilder<TtsPlaybackState>(
+                          valueListenable: widget.ttsService.playbackState,
+                          builder: (_, ttsState, _) => AudioWaveformPlayer(
+                            speed: _playbackSpeed,
+                            isLoading: ttsState.isLoading,
+                            isPlaying: ttsState.isPlaying,
+                            duration: ttsState.duration,
+                            onSpeedChanged: (s) {
+                              setState(() => _playbackSpeed = s);
+                              _prefetchCurrentQuestionAudio();
+                            },
+                            onPlay: _playTts,
+                          ),
                         )
                       else
-                        ElevatedButton.icon(
-                          onPressed: _playTts,
-                          style: ElevatedButton.styleFrom(minimumSize: const Size(220, 50)),
-                          icon: const Icon(Icons.volume_up_rounded),
-                          label: const Text('음성 재생 / 다시 듣기'),
+                        ValueListenableBuilder<TtsPlaybackState>(
+                          valueListenable: widget.ttsService.playbackState,
+                          builder: (_, ttsState, _) => ElevatedButton.icon(
+                            onPressed: _playTts,
+                            style: ElevatedButton.styleFrom(minimumSize: const Size(220, 50)),
+                            icon: ttsState.isLoading
+                                ? const SizedBox(
+                                    width: 17,
+                                    height: 17,
+                                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                  )
+                                : ttsState.isPlaying
+                                    ? const TtsEqualizerBadge(color: Colors.white, active: true)
+                                    : const Icon(Icons.volume_up_rounded),
+                            label: Text(
+                              ttsState.isLoading
+                                  ? '음성 준비 중...'
+                                  : ttsState.isPlaying
+                                      ? '음성 재생 중 (중지)'
+                                      : '음성 재생 / 다시 듣기',
+                            ),
+                          ),
                         ),
                     ],
                   ),
@@ -358,10 +402,19 @@ class _QuizPlayerCardState extends State<QuizPlayerCard> {
                 ] else if (q.subjectCode == 'Physics') ...[
                   QuantumCircuitCard(prompt: q.prompt, tags: q.tags),
                 ] else if (q.subjectCode == 'English' && q.ttsText != null && q.ttsText!.isNotEmpty) ...[
-                  AudioWaveformPlayer(
-                    speed: _playbackSpeed,
-                    onSpeedChanged: (s) => setState(() => _playbackSpeed = s),
-                    onPlay: _playTts,
+                  ValueListenableBuilder<TtsPlaybackState>(
+                    valueListenable: widget.ttsService.playbackState,
+                    builder: (_, ttsState, _) => AudioWaveformPlayer(
+                      speed: _playbackSpeed,
+                      isLoading: ttsState.isLoading,
+                      isPlaying: ttsState.isPlaying,
+                      duration: ttsState.duration,
+                      onSpeedChanged: (s) {
+                        setState(() => _playbackSpeed = s);
+                        _prefetchCurrentQuestionAudio();
+                      },
+                      onPlay: _playTts,
+                    ),
                   ),
                 ],
 
@@ -401,11 +454,34 @@ class _QuizPlayerCardState extends State<QuizPlayerCard> {
                         label: Text(_showFurigana ? '후리가나 숨기기' : '후리가나 표시'),
                       ),
                     if (q.ttsText != null && q.ttsText!.isNotEmpty && !isListeningQuestion && q.subjectCode != 'English')
-                      OutlinedButton.icon(
-                        onPressed: _playTts,
-                        style: OutlinedButton.styleFrom(minimumSize: const Size(0, 40)),
-                        icon: const Icon(Icons.volume_up_rounded, size: 17),
-                        label: const Text('음성 듣기'),
+                      ValueListenableBuilder<TtsPlaybackState>(
+                        valueListenable: widget.ttsService.playbackState,
+                        builder: (_, ttsState, _) => OutlinedButton.icon(
+                          onPressed: _playTts,
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(0, 40),
+                            backgroundColor: ttsState.isActive ? AppTheme.primarySoft : AppTheme.surfaceElevated,
+                            foregroundColor: ttsState.isActive ? AppTheme.primary : const Color(0xFF334155),
+                            iconColor: ttsState.isActive ? AppTheme.primary : const Color(0xFF334155),
+                            side: BorderSide(color: ttsState.isActive ? AppTheme.primary : AppTheme.surfaceBorder),
+                          ),
+                          icon: ttsState.isLoading
+                              ? const SizedBox(
+                                  width: 14,
+                                  height: 14,
+                                  child: CircularProgressIndicator(strokeWidth: 1.9, color: AppTheme.primary),
+                                )
+                              : ttsState.isPlaying
+                                  ? const TtsEqualizerBadge(color: AppTheme.primary, active: true)
+                                  : const Icon(Icons.volume_up_rounded, size: 17),
+                          label: Text(
+                            ttsState.isLoading
+                                ? '음성 준비 중...'
+                                : ttsState.isPlaying
+                                    ? '음성 재생 중 (중지)'
+                                    : '음성 듣기',
+                          ),
+                        ),
                       ),
                   ],
                 ),

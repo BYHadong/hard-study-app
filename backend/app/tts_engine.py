@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import io
 import wave
@@ -14,9 +15,30 @@ from .config import DATA_DIR
 TTS_CACHE_DIR = DATA_DIR / "tts_cache"
 
 VOICES_BY_LANG: dict[str, list[str]] = {
-    "ja-JP": ["ja-JP-NanamiNeural"],
-    "en-US": ["en-US-AndrewMultilingualNeural", "en-US-AriaNeural"],
+    "ja-JP": ["ja-JP-NanamiNeural", "ja-JP-KeitaNeural"],
+    "en-US": ["en-US-AriaNeural", "en-US-ChristopherNeural", "en-US-JennyNeural"],
 }
+
+PER_VOICE_TIMEOUT_SEC = 4.5
+
+_KEY_LOCKS: dict[str, asyncio.Lock] = {}
+_KEY_LOCKS_GUARD = asyncio.Lock()
+
+
+async def _get_key_lock(key: str) -> asyncio.Lock:
+    async with _KEY_LOCKS_GUARD:
+        lock = _KEY_LOCKS.get(key)
+        if lock is None:
+            lock = asyncio.Lock()
+            _KEY_LOCKS[key] = lock
+        return lock
+
+
+def _atomic_write_bytes(target: Path, data: bytes) -> None:
+    target.parent.mkdir(parents=True, exist_ok=True)
+    tmp = target.with_suffix(target.suffix + f".tmp.{id(data)}")
+    tmp.write_bytes(data)
+    tmp.replace(target)
 
 
 def rate_to_edge_tts_str(rate: float) -> str:
@@ -60,6 +82,17 @@ def mp3_bytes_to_wav_24k(mp3_bytes: bytes) -> bytes:
     return buf.getvalue()
 
 
+async def _stream_edge_voice(text: str, voice: str, rate_str: str) -> bytes:
+    import edge_tts
+
+    communicate = edge_tts.Communicate(text=text, voice=voice, rate=rate_str)
+    chunks: list[bytes] = []
+    async for chunk in communicate.stream():
+        if chunk.get("type") == "audio":
+            chunks.append(chunk["data"])
+    return b"".join(chunks)
+
+
 async def synthesize_tts(
     text: str,
     lang: str = "ja-JP",
@@ -67,7 +100,7 @@ async def synthesize_tts(
     fmt: Literal["mp3", "wav"] = "mp3",
 ) -> tuple[bytes, str, bool]:
     """
-    Synthesize (and disk-cache) neural speech using edge-tts.
+    Synthesize (and atomically disk-cache) neural speech using edge-tts.
     Returns (audio_bytes, media_type, cache_hit).
     """
     TTS_CACHE_DIR.mkdir(parents=True, exist_ok=True)
@@ -76,40 +109,84 @@ async def synthesize_tts(
     mp3_path = TTS_CACHE_DIR / f"{key}.mp3"
     wav_path = TTS_CACHE_DIR / f"{key}.wav"
 
+    # Fast path without lock
     if fmt == "wav" and wav_path.exists():
         return wav_path.read_bytes(), "audio/wav", True
     if fmt == "mp3" and mp3_path.exists():
         return mp3_path.read_bytes(), "audio/mpeg", True
 
-    # Ensure MP3 exists (cached or freshly synthesized)
-    if mp3_path.exists():
-        mp3_bytes = mp3_path.read_bytes()
-    else:
-        import edge_tts
+    lock = await _get_key_lock(key)
+    async with lock:
+        # Re-check after acquiring per-key lock
+        if fmt == "wav" and wav_path.exists():
+            return wav_path.read_bytes(), "audio/wav", True
+        if fmt == "mp3" and mp3_path.exists():
+            return mp3_path.read_bytes(), "audio/mpeg", True
 
-        voices = VOICES_BY_LANG.get(lang, VOICES_BY_LANG["en-US"])
-        last_exc: Exception | None = None
-        mp3_bytes = b""
-        for voice in voices:
+        if mp3_path.exists():
+            mp3_bytes = mp3_path.read_bytes()
+        else:
+            voices = VOICES_BY_LANG.get(lang, VOICES_BY_LANG["en-US"])
+            last_exc: Exception | None = None
+            mp3_bytes = b""
+            for voice in voices:
+                try:
+                    mp3_bytes = await asyncio.wait_for(
+                        _stream_edge_voice(text, voice, rate_str),
+                        timeout=PER_VOICE_TIMEOUT_SEC,
+                    )
+                    if mp3_bytes:
+                        break
+                except Exception as exc:
+                    last_exc = exc
+                    mp3_bytes = b""
+            if not mp3_bytes:
+                raise RuntimeError(str(last_exc or "Empty audio stream from edge-tts"))
+            _atomic_write_bytes(mp3_path, mp3_bytes)
+
+        if fmt == "wav":
+            wav_bytes = mp3_bytes_to_wav_24k(mp3_bytes)
+            _atomic_write_bytes(wav_path, wav_bytes)
+            return wav_bytes, "audio/wav", False
+
+        return mp3_bytes, "audio/mpeg", False
+
+
+async def prewarm_tts_items(
+    items: list[tuple[str, str, float]],
+    concurrency: int = 4,
+) -> dict[str, int]:
+    """
+    Synthesize and cache BOTH mp3 and 24kHz wav for each (text, lang, rate) tuple.
+    """
+    # Deduplicate while preserving order
+    seen: set[tuple[str, str, str]] = set()
+    unique: list[tuple[str, str, float]] = []
+    for text, lang, rate in items:
+        clean_text = (text or "").strip()
+        if not clean_text:
+            continue
+        k = (clean_text, lang, rate_to_edge_tts_str(rate))
+        if k not in seen:
+            seen.add(k)
+            unique.append((clean_text, lang, float(rate)))
+
+    sem = asyncio.Semaphore(max(1, concurrency))
+    warmed = 0
+    cache_hits = 0
+    failed = 0
+
+    async def _one(text: str, lang: str, rate: float) -> None:
+        nonlocal warmed, cache_hits, failed
+        async with sem:
             try:
-                communicate = edge_tts.Communicate(text=text, voice=voice, rate=rate_str)
-                chunks: list[bytes] = []
-                async for chunk in communicate.stream():
-                    if chunk.get("type") == "audio":
-                        chunks.append(chunk["data"])
-                mp3_bytes = b"".join(chunks)
-                if mp3_bytes:
-                    break
-            except Exception as exc:
-                last_exc = exc
-                mp3_bytes = b""
-        if not mp3_bytes:
-            raise RuntimeError(str(last_exc or "Empty audio stream from edge-tts"))
-        mp3_path.write_bytes(mp3_bytes)
+                _, _, hit_wav = await synthesize_tts(text=text, lang=lang, rate=rate, fmt="wav")
+                if hit_wav:
+                    cache_hits += 1
+                else:
+                    warmed += 1
+            except Exception:
+                failed += 1
 
-    if fmt == "wav":
-        wav_bytes = mp3_bytes_to_wav_24k(mp3_bytes)
-        wav_path.write_bytes(wav_bytes)
-        return wav_bytes, "audio/wav", False
-
-    return mp3_bytes, "audio/mpeg", False
+    await asyncio.gather(*(_one(t, l, r) for t, l, r in unique))
+    return {"total": len(unique), "warmed": warmed, "cache_hits": cache_hits, "failed": failed}

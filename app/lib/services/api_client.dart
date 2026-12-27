@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io' show SocketException;
 import 'package:http/http.dart' as http;
 import '../models/api_models.dart';
 
@@ -223,7 +224,7 @@ class ApiClient {
     }).toString();
   }
 
-  Future<List<int>?> fetchTtsAudioBytes({
+  Future<({List<int>? bytes, bool networkError})> fetchTtsAudioDetailed({
     required String text,
     required String lang,
     double rate = 1.0,
@@ -236,14 +237,34 @@ class ApiClient {
         'rate': rate.toStringAsFixed(2),
         'format': format,
       });
-      final res = await _client.get(uri).timeout(const Duration(seconds: 10));
+      final res = await _client.get(uri).timeout(const Duration(seconds: 12));
       if (res.statusCode == 200 && res.bodyBytes.isNotEmpty) {
-        return res.bodyBytes;
+        return (bytes: res.bodyBytes, networkError: false);
       }
-      return null;
+      return (bytes: null, networkError: false);
+    } on SocketException {
+      return (bytes: null, networkError: true);
+    } on http.ClientException {
+      return (bytes: null, networkError: true);
     } catch (_) {
-      return null;
+      // Timeout while server is reachable or other non-connection error
+      return (bytes: null, networkError: false);
     }
+  }
+
+  Future<List<int>?> fetchTtsAudioBytes({
+    required String text,
+    required String lang,
+    double rate = 1.0,
+    String format = 'wav',
+  }) async {
+    final res = await fetchTtsAudioDetailed(
+      text: text,
+      lang: lang,
+      rate: rate,
+      format: format,
+    );
+    return res.bytes;
   }
 
   Future<bool> startSttRecording({required String lang, int maxSeconds = 12}) async {

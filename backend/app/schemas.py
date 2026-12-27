@@ -87,3 +87,14 @@ class SttTranscribeRequest(BaseModel):
     audio_base64: str
     filename: str = "mic.wav"
     lang: str = "en-US"
+
+
+class TtsPrefetchItem(BaseModel):
+    text: str = Field(..., min_length=1, max_length=300)
+    lang: Literal["ja-JP", "en-US"] = "en-US"
+    rate: float = Field(default=1.0, ge=0.6, le=1.5)
+    format: Literal["mp3", "wav"] = "wav"
+
+
+class TtsPrefetchRequest(BaseModel):
+    items: list[TtsPrefetchItem] = Field(default_factory=list, max_length=40)
