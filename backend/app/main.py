@@ -130,7 +130,7 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(
     title="Hard Study Working Backend",
-    version="1.0.2",
+    version="1.0.3",
     lifespan=lifespan,
 )
 
@@ -462,7 +462,7 @@ async def health():
 
     return {
         "status": "ok",
-        "version": "1.0.2",
+        "version": "1.0.3",
         "question_count": q_count,
         **ol,
     }
@@ -1039,8 +1039,10 @@ async def generate_batch(payload: GenerateBatchRequest):
             count=payload.count,
             theme=payload.theme,
             material_text=material_text,
+            keep_alive="2m",
         )
     except Exception as exc:
+        await provider.unload_model()
         return JSONResponse(
             status_code=502,
             content={"error": "ollama_generation_failed", "detail": str(exc), "inserted": 0},
@@ -1087,6 +1089,7 @@ async def generate_batch(payload: GenerateBatchRequest):
                     theme=payload.theme,
                     concept_focus=topic,
                     sources=deduped_sources,
+                    keep_alive="2m",
                 )
             except Exception as exc:
                 rejected_items.append({"topic": topic, "reason": f"LLM 생성 오류로 제외됨: {exc}"})
@@ -1108,11 +1111,27 @@ async def generate_batch(payload: GenerateBatchRequest):
 
             choices = item.get("choices")
             if q_type == "mcq":
-                if not isinstance(choices, list) or len(choices) < 2 or answer not in [str(c) for c in choices]:
+                if not isinstance(choices, list) or len(choices) < 2:
                     rejected_items.append(
                         {"topic": topic, "reason": "객관식 보기에 정확한 정답이 일치하지 않아 제외됨"}
                     )
                     continue
+                str_choices = [str(c).strip() for c in choices]
+                choices = str_choices
+                # Normalize answer matching choices (exact, case-insensitive trim, or A..D / 1..4)
+                if answer not in str_choices:
+                    ans_low = answer.lower()
+                    matched_choice = next((c for c in str_choices if c.lower() == ans_low), None)
+                    if matched_choice is None:
+                        idx_map = {"a": 0, "b": 1, "c": 2, "d": 3, "1": 0, "2": 1, "3": 2, "4": 3}
+                        if ans_low in idx_map and idx_map[ans_low] < len(str_choices):
+                            matched_choice = str_choices[idx_map[ans_low]]
+                    if matched_choice is None:
+                        rejected_items.append(
+                            {"topic": topic, "reason": "객관식 보기에 정확한 정답이 일치하지 않아 제외됨"}
+                        )
+                        continue
+                    answer = matched_choice
 
             # Hard Gate 2: validate >= 3 distinct canonical source families are cited
             raw_indices = item.get("agreed_source_indices")
@@ -1137,7 +1156,8 @@ async def generate_batch(payload: GenerateBatchRequest):
                     answer=answer,
                 )
             tags = item.get("tags") if isinstance(item.get("tags"), list) else [payload.theme]
-            is_self = bool(item.get("is_self_graded")) or q_type == "self_grade"
+            # CRITICAL: never trust raw item.get("is_self_graded") on non-self_grade questions
+            is_self = q_type == "self_grade"
             cited_providers = [r["provider"] for r in cited_refs]
             consensus_note = str(item.get("consensus_note") or "").strip() or (
                 f"{', '.join(cited_providers)} {len(cited_families)}곳 독립 출처의 공통 사실에 근거하여 검증됨."
@@ -1182,6 +1202,7 @@ async def generate_batch(payload: GenerateBatchRequest):
         conn.commit()
     finally:
         conn.close()
+        await provider.unload_model()
 
     if inserted_ids and os.environ.get("HARD_STUDY_SKIP_PREWARM") != "1":
         asyncio.create_task(_background_prewarm_all_tts(question_ids=inserted_ids))

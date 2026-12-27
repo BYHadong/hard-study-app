@@ -87,7 +87,7 @@ class EmbeddedLocalServer {
     }
 
     _state = {
-      'version': '1.0.2',
+      'version': '1.0.3',
       'questions': questions,
       'materials': _defaultMaterials(),
       'attempts': <Map<String, dynamic>>[],
@@ -454,7 +454,7 @@ class EmbeddedLocalServer {
         await _sendJson(req.response, 200, {
           'status': 'ok',
           'mode': 'embedded_dart',
-          'version': '1.0.2',
+          'version': '1.0.3',
           'ollama_installed': ollama.ollamaInstalled,
           'ollama_available': ollama.ollamaAvailable,
           'ollama_model': ollama.ollamaModel,
@@ -518,23 +518,57 @@ class EmbeddedLocalServer {
       }
 
       if (path == '/api/gate/check' && method == 'GET') {
-        final target = req.uri.queryParameters['target'] ?? '';
+        final target = (req.uri.queryParameters['target'] ?? '').trim();
+        final targetType = (req.uri.queryParameters['target_type'] ?? 'domain').trim();
+        final targetLower = target.toLowerCase();
+        final settings = _state['settings'] as Map<String, dynamic>? ?? const {};
+        final blockedDomains = (settings['blocked_domains'] as List? ?? const []).map((e) => e.toString().toLowerCase()).toList();
+        final blockedPkgs = (settings['blocked_android_packages'] as List? ?? const []).map((e) => e.toString().toLowerCase()).toList();
+        final watchedExes = (settings['watched_game_exes'] as List? ?? const []).map((e) => e.toString().toLowerCase()).toList();
+
+        bool isBlocked = false;
+        if (targetType == 'android_app' || targetType == 'app') {
+          isBlocked = blockedPkgs.contains(targetLower);
+        } else if (targetType == 'game') {
+          isBlocked = watchedExes.contains(targetLower);
+        } else {
+          isBlocked = blockedDomains.any((d) => targetLower == d || targetLower.endsWith('.$d'));
+        }
+
         final unlocks = _state['unlocks'] as Map<String, dynamic>;
         final entry = unlocks[target] as String?;
         var unlocked = false;
+        String? unlockedUntil;
         var remaining = 0;
         if (entry != null) {
           final until = DateTime.tryParse(entry);
           if (until != null && until.isAfter(DateTime.now())) {
             unlocked = true;
+            unlockedUntil = until.toIso8601String();
             remaining = until.difference(DateTime.now()).inSeconds;
           }
         }
+        final skips = (_state['skips'] as List).cast<Map<String, dynamic>>();
+        final attempts = (_state['attempts'] as List).cast<Map<String, dynamic>>();
+        final todaySkips = _filterToday(skips, 'skipped_at').length;
+        final todaySolved = _filterToday(attempts, 'attempted_at').where((a) => a['is_dont_know'] != true).length;
+        final escalationLevel = (todaySkips >= 2) ? 3 : (todaySkips >= 1 ? 2 : 1);
+        final unlockMins = (settings['unlock_minutes'] as num?)?.toInt() ?? 15;
+
         await _sendJson(req.response, 200, {
           'target': target,
+          'target_type': targetType,
+          'is_blocked_target': isBlocked,
           'unlocked': unlocked,
+          'unlocked_until': unlockedUntil,
           'remaining_seconds': remaining,
-          'required_questions': 1,
+          'escalation_level': escalationLevel,
+          'required_questions': escalationLevel,
+          'unlock_duration_minutes': unlockMins,
+          'today_summary': {
+            'solved': todaySolved,
+            'skips': todaySkips,
+          },
         });
         return;
       }
@@ -582,9 +616,11 @@ class EmbeddedLocalServer {
 
       if (path == '/api/game/event' && method == 'POST') {
         final body = await _readJsonBody(req);
+        final exeName = (body['exe_name'] ?? body['exe'])?.toString() ?? '';
         final events = (_state['game_events'] as List).cast<Map<String, dynamic>>();
         events.add({
-          'exe': body['exe'] as String? ?? '',
+          'exe': exeName,
+          'exe_name': exeName,
           'action': body['action'] as String? ?? 'cancelled',
           'created_at': DateTime.now().toIso8601String(),
         });
@@ -600,7 +636,7 @@ class EmbeddedLocalServer {
         final rawQuestions = (_state['questions'] as List).cast<Map<String, dynamic>>();
         var pool = rawQuestions.where((q) {
           if (subject.isNotEmpty && q['subject_code'] != subject) return false;
-          if (silent && q['question_type'] == 'speaking') return false;
+          if (silent && (q['question_type'] == 'speaking' || q['question_type'] == 'listening')) return false;
           return true;
         }).toList();
         if (pool.isEmpty) pool = List<Map<String, dynamic>>.from(rawQuestions);
@@ -783,6 +819,7 @@ class EmbeddedLocalServer {
               body: jsonEncode({
                 'model': ollama.ollamaModel,
                 'stream': false,
+                'think': false,
                 'keep_alive': 0,
                 'messages': [
                   {'role': 'system', 'content': 'Return ONLY a valid JSON array of quiz questions.'},
@@ -830,7 +867,20 @@ class EmbeddedLocalServer {
             continue;
           }
 
-          final choices = choicesRaw.map((e) => e.toString()).toList()..shuffle(_rng);
+          final rawChoices = choicesRaw.map((e) => e.toString().trim()).where((s) => s.isNotEmpty).toList();
+          String? matchedChoice;
+          final ansLower = answer.toLowerCase();
+          for (final ch in rawChoices) {
+            if (ch.toLowerCase() == ansLower) {
+              matchedChoice = ch;
+              break;
+            }
+          }
+          if (matchedChoice == null) {
+            rejectedItems.add({'topic': topic, 'reason': '정답이 선택지 목록에 존재하지 않음'});
+            continue;
+          }
+          final choices = List<String>.from(rawChoices)..shuffle(_rng);
           final nextId = (_state['next_question_id'] as num?)?.toInt() ?? (questions.length + 100);
           _state['next_question_id'] = nextId + 1;
           questions.add({
@@ -841,7 +891,7 @@ class EmbeddedLocalServer {
             'prompt': qPrompt,
             'hint': cand['hint'] as String?,
             'choices': choices,
-            'answer': answer,
+            'answer': matchedChoice,
             'explanation': cand['explanation'] as String? ?? '',
             'difficulty': 2,
             'tags': [subjectCode.toLowerCase(), 'ai_verified'],
@@ -961,6 +1011,79 @@ class EmbeddedLocalServer {
         final proceeded = todayGames.where((g) => g['action'] == 'proceeded').length;
         final cancelled = todayGames.where((g) => g['action'] == 'cancelled').length;
 
+        const dayLabels = ['월', '화', '수', '목', '금', '토', '일'];
+        final now = DateTime.now();
+        final weeklyDaily = <Map<String, dynamic>>[];
+        for (var i = 6; i >= 0; i--) {
+          final day = DateTime(now.year, now.month, now.day).subtract(Duration(days: i));
+          final dateStr =
+              '${day.year.toString().padLeft(4, '0')}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}';
+          final dayAtt = attempts.where((a) {
+            final dt = DateTime.tryParse(a['attempted_at'] as String? ?? '');
+            return dt != null && dt.year == day.year && dt.month == day.month && dt.day == day.day;
+          }).toList();
+          final daySkip = skips.where((s) {
+            final dt = DateTime.tryParse(s['skipped_at'] as String? ?? '');
+            return dt != null && dt.year == day.year && dt.month == day.month && dt.day == day.day;
+          }).length;
+          weeklyDaily.add({
+            'date': dateStr,
+            'day_label': dayLabels[day.weekday - 1],
+            'solved': dayAtt.where((a) => a['is_dont_know'] != true).length,
+            'skipped': daySkip,
+            'dont_know': dayAtt.where((a) => a['is_dont_know'] == true).length,
+          });
+        }
+
+        final hourlyActivity = List<int>.filled(24, 0);
+        for (final a in weekAtt) {
+          final dt = DateTime.tryParse(a['attempted_at'] as String? ?? '');
+          if (dt != null) hourlyActivity[dt.hour]++;
+        }
+
+        final rawLogs = <({DateTime ts, Map<String, dynamic> map})>[];
+        for (final a in attempts) {
+          final dt = DateTime.tryParse(a['attempted_at'] as String? ?? '') ?? now;
+          final isDk = a['is_dont_know'] == true;
+          final isOk = a['is_correct'] == true;
+          rawLogs.add((
+            ts: dt,
+            map: {
+              'time': '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}',
+              'target': subjectLabel(a['subject_code'] as String? ?? 'CS'),
+              'kind': isDk ? 'dont_know' : (isOk ? 'solved' : 'wrong'),
+              'detail': isDk ? '모르겠음 복습 등록' : (isOk ? '정답 통과' : '오답 기록'),
+            },
+          ));
+        }
+        for (final s in skips) {
+          final dt = DateTime.tryParse(s['skipped_at'] as String? ?? '') ?? now;
+          rawLogs.add((
+            ts: dt,
+            map: {
+              'time': '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}',
+              'target': s['target'] as String? ?? 'gate',
+              'kind': 'skip',
+              'detail': '건너뛰기 (무시)',
+            },
+          ));
+        }
+        for (final g in gameEvents) {
+          final dt = DateTime.tryParse(g['created_at'] as String? ?? '') ?? now;
+          final action = g['action'] as String? ?? 'cancelled';
+          rawLogs.add((
+            ts: dt,
+            map: {
+              'time': '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}',
+              'target': (g['exe_name'] ?? g['exe'] ?? 'game').toString(),
+              'kind': action == 'cancelled' ? 'defended' : 'proceeded',
+              'detail': action == 'cancelled' ? '게임 방어 성공' : '게임 진행 기록',
+            },
+          ));
+        }
+        rawLogs.sort((a, b) => b.ts.compareTo(a.ts));
+        final recentLogs = rawLogs.take(12).map((e) => e.map).toList();
+
         await _sendJson(req.response, 200, {
           'today_solved': todayNonDk.length,
           'today_correct': todayCorrect,
@@ -982,9 +1105,9 @@ class EmbeddedLocalServer {
           'roast_message': todayNonDk.isEmpty
               ? '로컬 단독 모드로 켜졌습니다. 핑계 대지 말고 지금 바로 1세트 시작하세요!'
               : '좋습니다! 오늘 $todayCorrect문제 정답, $todayWrong문제 오답입니다.',
-          'weekly_daily': const [],
-          'hourly_activity': List<int>.filled(24, 0),
-          'recent_logs': const [],
+          'weekly_daily': weeklyDaily,
+          'hourly_activity': hourlyActivity,
+          'recent_logs': recentLogs,
         });
         return;
       }

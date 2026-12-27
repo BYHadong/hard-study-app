@@ -79,6 +79,51 @@ def dedupe_and_count_families(references: list[dict[str, Any]]) -> tuple[list[di
     return deduped, families
 
 
+_STOPWORDS = frozenset(
+    {
+        "the",
+        "and",
+        "for",
+        "with",
+        "from",
+        "into",
+        "about",
+        "four",
+        "two",
+        "one",
+        "necessary",
+        "conditions",
+    }
+)
+
+
+def _extract_keywords(query: str) -> list[str]:
+    tokens = re.findall(r"[A-Za-z0-9]+", (query or "").lower())
+    return [t for t in tokens if len(t) >= 3 and t not in _STOPWORDS]
+
+
+def _is_relevant_hit(query: str, title: str, snippet: str) -> bool:
+    keywords = _extract_keywords(query)
+    if not keywords:
+        return True
+    haystack = f"{title} {snippet}".lower()
+    for kw in keywords:
+        if kw in haystack:
+            return True
+        if len(kw) >= 4 and kw[:4] in haystack:
+            return True
+    return False
+
+
+def _first_english_content_token(query: str) -> str:
+    tokens = re.findall(r"[A-Za-z\-]+", (query or "").lower())
+    for tok in tokens:
+        clean = tok.strip("-")
+        if len(clean) >= 3 and clean not in _STOPWORDS:
+            return clean
+    return re.sub(r"[^a-z\-]", "", (query or "").strip().split()[0].lower()) if query and query.strip() else ""
+
+
 def _clean_snippet(text: str, max_len: int = 280) -> str:
     cleaned = re.sub(r"<[^>]+>", " ", html.unescape(text or ""))
     cleaned = re.sub(r"\s+", " ", cleaned).strip()
@@ -202,6 +247,8 @@ async def _fetch_mdn(client: httpx.AsyncClient, query: str) -> Optional[dict[str
         summary = _clean_snippet(doc.get("summary", ""))
         if not title or not mdn_url or not summary:
             return None
+        if not _is_relevant_hit(query, title, summary):
+            return None
         return {
             "provider": "MDN Web Docs",
             "title": title,
@@ -242,6 +289,8 @@ async def _fetch_openalex(client: httpx.AsyncClient, query: str) -> Optional[dic
             abstract_text = _clean_snippet(" ".join(x for x in words if x))
         year = work.get("publication_year")
         snippet = abstract_text or f"Academic publication ({year or 'n.d.'}) referencing {title}."
+        if not _is_relevant_hit(query, title, snippet):
+            return None
         return {
             "provider": "OpenAlex",
             "title": title,
@@ -256,9 +305,16 @@ async def _fetch_arxiv(client: httpx.AsyncClient, query: str) -> Optional[dict[s
     if not query.strip():
         return None
     try:
+        keywords = _extract_keywords(query)
+        if len(keywords) >= 2:
+            arxiv_query = " AND ".join(f'all:"{k}"' for k in keywords[:3])
+        elif " " in query.strip():
+            arxiv_query = f'all:"{query.strip()}"'
+        else:
+            arxiv_query = f"all:{query.strip()}"
         resp = await client.get(
             "https://export.arxiv.org/api/query",
-            params={"search_query": f"all:{query}", "start": 0, "max_results": 1},
+            params={"search_query": arxiv_query, "start": 0, "max_results": 1},
         )
         if resp.status_code != 200:
             return None
@@ -275,7 +331,7 @@ async def _fetch_arxiv(client: httpx.AsyncClient, query: str) -> Optional[dict[s
         url = id_el.text.strip().replace("http://", "https://")
         title = _clean_snippet(title_el.text, max_len=140)
         summary = _clean_snippet(summary_el.text if summary_el is not None and summary_el.text else "")
-        if not summary:
+        if not summary or not _is_relevant_hit(query, title, summary):
             return None
         return {
             "provider": "arXiv",
@@ -313,6 +369,8 @@ async def _fetch_crossref(client: httpx.AsyncClient, query: str) -> Optional[dic
         if issued and issued[0] and issued[0][0]:
             year = str(issued[0][0])
         snippet = _clean_snippet(f"{container} ({year or 'n.d.'}) — DOI: {doi}")
+        if not _is_relevant_hit(query, title, snippet):
+            return None
         return {
             "provider": "Crossref",
             "title": title,
@@ -324,8 +382,7 @@ async def _fetch_crossref(client: httpx.AsyncClient, query: str) -> Optional[dic
 
 
 async def _fetch_datamuse(client: httpx.AsyncClient, query: str) -> Optional[dict[str, str]]:
-    token = (query or "").strip().split()[0].lower() if query and query.strip() else ""
-    token = re.sub(r"[^a-z\-]", "", token)
+    token = _first_english_content_token(query)
     if not token:
         return None
     try:
@@ -419,8 +476,7 @@ async def _fetch_tatoeba(
 
 
 async def _fetch_free_dictionary(client: httpx.AsyncClient, word: str) -> Optional[dict[str, str]]:
-    token = (word or "").strip().split()[0].lower() if word and word.strip() else ""
-    token = re.sub(r"[^a-z\-]", "", token)
+    token = _first_english_content_token(word)
     if not token:
         return None
     try:
@@ -463,6 +519,10 @@ async def retrieve_multi_sources(
     """
     q_en = (query_en or "").strip()
     q_local = (query_local or q_en).strip()
+    if subject_code == "Japanese":
+        q_local = re.sub(r"[가-힣]+", "", q_local).strip()
+        if not q_local:
+            q_local = re.sub(r"[가-힣]+", "", q_en).strip()
 
     async with httpx.AsyncClient(headers=HTTP_HEADERS, timeout=DEFAULT_TIMEOUT, follow_redirects=True) as client:
         tasks: list[Any] = []

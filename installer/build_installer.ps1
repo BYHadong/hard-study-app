@@ -2,7 +2,7 @@ param(
     [string]$ReleaseDir = "d:\project\hard_study_working\app\build\windows\x64\runner\Release",
     [string]$OutDir = "d:\project\hard_study_working\installer\dist",
     [string]$BuildDir = "d:\project\hard_study_working\installer\build",
-    [string]$Version = "1.0.2"
+    [string]$Version = "1.0.3"
 )
 
 $ErrorActionPreference = "Stop"

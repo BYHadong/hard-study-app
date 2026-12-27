@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from typing import Any, Literal, Optional
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 
 class QuizSubmitRequest(BaseModel):
@@ -29,6 +29,15 @@ class GateSkipRequest(BaseModel):
 class GameEventRequest(BaseModel):
     exe_name: str
     action: Literal["proceeded", "cancelled"]
+
+    @model_validator(mode="before")
+    @classmethod
+    def _accept_exe_alias(cls, data: Any) -> Any:
+        if isinstance(data, dict) and not data.get("exe_name") and data.get("exe"):
+            copied = dict(data)
+            copied["exe_name"] = copied["exe"]
+            return copied
+        return data
 
 
 class MaterialCreateRequest(BaseModel):

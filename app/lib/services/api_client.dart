@@ -53,7 +53,7 @@ class ApiClient {
           .post(
             _uri('/api/game/event'),
             headers: _jsonHeaders,
-            body: jsonEncode({'exe': exe, 'action': action}),
+            body: jsonEncode({'exe_name': exe, 'exe': exe, 'action': action}),
           )
           .timeout(const Duration(seconds: 4));
     } catch (_) {}
@@ -176,7 +176,7 @@ class ApiClient {
     });
     final res = await _client
         .post(_uri('/api/generate/batch'), headers: _jsonHeaders, body: body)
-        .timeout(const Duration(seconds: 90));
+        .timeout(const Duration(seconds: 180));
     return _decodeBody(res) as Map<String, dynamic>;
   }
 

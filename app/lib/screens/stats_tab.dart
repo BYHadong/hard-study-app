@@ -243,53 +243,64 @@ class _StatsTabState extends State<StatsTab> {
         ? (stats.defendedCount / totalGate * 100)
         : stats.weekAccuracy.clamp(0.0, 100.0);
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFFFBEB),
-        borderRadius: BorderRadius.circular(11),
-        border: const Border(
-          left: BorderSide(color: AppTheme.warning, width: 4),
-          top: BorderSide(color: Color(0xFFFDE68A)),
-          right: BorderSide(color: Color(0xFFFDE68A)),
-          bottom: BorderSide(color: Color(0xFFFDE68A)),
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(11),
+      child: Container(
+        decoration: BoxDecoration(
+          color: const Color(0xFFFFFBEB),
+          borderRadius: BorderRadius.circular(11),
+          border: Border.all(color: const Color(0xFFFDE68A)),
         ),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              '“${stats.roastMessage}”',
-              style: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w800,
-                color: Color(0xFF78350F),
-                height: 1.4,
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(width: 4, color: AppTheme.warning),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '“${stats.roastMessage}”',
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFF78350F),
+                            height: 1.4,
+                          ),
+                        ),
+                      ),
+                      Container(
+                        margin: const EdgeInsets.only(left: 16),
+                        padding: const EdgeInsets.only(left: 16),
+                        decoration: const BoxDecoration(
+                          border: Border(left: BorderSide(color: Color(0xFFFDE68A))),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              '${rate.toStringAsFixed(1)}%',
+                              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: AppTheme.success, height: 1.1),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              '정당 방어 성공률 (${stats.defendedCount}/$totalGate)',
+                              style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF92400E)),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
-            ),
+            ],
           ),
-          Container(
-            margin: const EdgeInsets.only(left: 16),
-            padding: const EdgeInsets.only(left: 16),
-            decoration: const BoxDecoration(
-              border: Border(left: BorderSide(color: Color(0xFFFDE68A))),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(
-                  '${rate.toStringAsFixed(1)}%',
-                  style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: AppTheme.success, height: 1.1),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  '정당 방어 성공률 (${stats.defendedCount}/$totalGate)',
-                  style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF92400E)),
-                ),
-              ],
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

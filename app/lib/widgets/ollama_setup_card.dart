@@ -402,6 +402,7 @@ class OllamaGpuRecommenderSection extends StatelessWidget {
 
   ({Color bg, Color fg, Color border}) _tierColors(String tier) {
     switch (tier) {
+      case 'superior':
       case 'best':
         return (
           bg: const Color(0xFFF5F3FF),
@@ -415,6 +416,7 @@ class OllamaGpuRecommenderSection extends StatelessWidget {
           border: const Color(0xFFA7F3D0),
         );
       case 'recommended':
+      case 'recommended_alt':
       default:
         return (
           bg: const Color(0xFFEFF6FF),

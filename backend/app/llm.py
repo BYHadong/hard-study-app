@@ -172,12 +172,35 @@ Each JSON object must have:
         content = data.get("message", {}).get("content", "")
         return _extract_json_array(content)
 
+    async def _post_chat(self, payload: dict[str, Any], timeout: float = 90.0) -> dict[str, Any]:
+        """POST /api/chat with think=False for low latency; retry once without think on HTTP 400."""
+        async with httpx.AsyncClient(timeout=timeout) as client:
+            resp = await client.post(f"{self.base_url}/api/chat", json=payload)
+            if resp.status_code == 400 and "think" in payload and "think" in resp.text.lower():
+                fallback_payload = dict(payload)
+                fallback_payload.pop("think", None)
+                resp = await client.post(f"{self.base_url}/api/chat", json=fallback_payload)
+            resp.raise_for_status()
+            return resp.json()
+
+    async def unload_model(self) -> None:
+        """Explicitly unload model weights to free GPU VRAM immediately after a batch."""
+        try:
+            async with httpx.AsyncClient(timeout=5.0) as client:
+                await client.post(
+                    f"{self.base_url}/api/chat",
+                    json={"model": self.model, "messages": [], "keep_alive": 0},
+                )
+        except Exception:
+            pass
+
     async def extract_candidate_concepts(
         self,
         subject_code: str,
         count: int,
         theme: str,
         material_text: Optional[str] = None,
+        keep_alive: Any = "2m",
     ) -> list[dict[str, str]]:
         """Stage A: Propose concrete target concepts/terms for programmatic multi-source lookup."""
         target = count + 2
@@ -190,25 +213,28 @@ Each JSON object must have:
 Subject: {subject_code}
 Theme: {theme}
 {material_block}
+Rules:
+- query_en: concise 1-2 word canonical encyclopedic/dictionary headword (e.g. "Deadlock", "TLB", "Qubit", "Faraday's law", "Pre-order") — NEVER a 4-6 word sentence.
+- query_local: for Japanese, a single pure Japanese word/kanji term with NO Korean Hangul; for English/CS/Physics, same concise term or Korean equivalent.
+- concept_focus: short Korean label describing what the quiz should test.
+
 Each JSON object must have:
-- query_en: concise English search term (e.g. "Deadlock computer science", "Faraday's law", "pre-order")
-- query_local: concise Japanese/Korean search term if applicable, else same as query_en
-- concept_focus: short Korean label describing what the quiz should test
+- query_en
+- query_local
+- concept_focus
 """
         payload = {
             "model": self.model,
             "stream": False,
-            "keep_alive": 0,
+            "think": False,
+            "keep_alive": keep_alive,
             "messages": [
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": user_prompt},
             ],
-            "options": {"temperature": 0.2},
+            "options": {"temperature": 0.25, "num_predict": 900},
         }
-        async with httpx.AsyncClient(timeout=90.0) as client:
-            resp = await client.post(f"{self.base_url}/api/chat", json=payload)
-            resp.raise_for_status()
-            data = resp.json()
+        data = await self._post_chat(payload, timeout=90.0)
 
         items = _extract_json_array(data.get("message", {}).get("content", ""))
         result: list[dict[str, str]] = []
@@ -231,8 +257,9 @@ Each JSON object must have:
         theme: str,
         concept_focus: str,
         sources: list[dict[str, str]],
+        keep_alive: Any = "2m",
     ) -> Optional[dict[str, Any]]:
-        """Stage B: Generate ONE strictly grounded question citing >= 2 provided source indices."""
+        """Stage B: Generate ONE strictly grounded question citing >= 3 provided source indices."""
         source_lines = []
         for idx, src in enumerate(sources):
             source_lines.append(
@@ -241,16 +268,22 @@ Each JSON object must have:
         sources_block = "\n".join(source_lines)
 
         system_prompt = (
-            "You are a strict fact-grounded quiz author. You MUST ONLY use facts where at least 2 of the "
-            "provided sources agree. NEVER invent URLs or outside facts. Respond ONLY with a single JSON object."
+            "You are a strict fact-grounded quiz author. You MUST ONLY use facts where at least 3 of the "
+            "provided sources agree. NEVER invent URLs or outside facts. NEVER write meta-questions "
+            "referencing the provided sources. Respond ONLY with a single JSON object."
         )
-        user_prompt = f"""Create 1 verified quiz question for:
+        user_prompt = f"""Create 1 verified standalone quiz question for:
 Subject: {subject_code}
 Theme: {theme}
 Concept: {concept_focus}
 
 Retrieved Authoritative Sources:
 {sources_block}
+
+Strict Rules:
+- prompt: MUST be a standalone exam/study question. FORBIDDEN to mention "제공된 자료", "[0]", "위 출처", or "본문".
+- agreed_source_indices: MUST list at least 3 (>= 3) distinct integer source indices from the sources above.
+- is_self_graded: MUST be true ONLY when question_type == "self_grade" (MUST be false for "mcq", "word_blocks", "short_answer", "listening", "speaking").
 
 Return a JSON object with:
 - question_type: "mcq" | "word_blocks" | "short_answer" | "listening" | "speaking" | "self_grade"
@@ -265,26 +298,24 @@ Return a JSON object with:
 - answer: exact correct answer string
 - explanation: concise Korean explanation grounded ONLY in the sources above
 - consensus_note: 1-2 Korean sentences summarizing how the cited sources agree
-- agreed_source_indices: array of at least 2 distinct integer indices from the sources above that support the answer
+- agreed_source_indices: array of at least 3 distinct integer indices from the sources above that support the answer
 - difficulty: integer 1..3
 - tags: list of short strings
-- is_self_graded: boolean
+- is_self_graded: boolean (true ONLY for "self_grade")
 - self_grade_solution: derivation/solution if self_grade else null
 """
         payload = {
             "model": self.model,
             "stream": False,
-            "keep_alive": 0,
+            "think": False,
+            "keep_alive": keep_alive,
             "messages": [
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": user_prompt},
             ],
-            "options": {"temperature": 0.2},
+            "options": {"temperature": 0.25, "num_predict": 900},
         }
-        async with httpx.AsyncClient(timeout=90.0) as client:
-            resp = await client.post(f"{self.base_url}/api/chat", json=payload)
-            resp.raise_for_status()
-            data = resp.json()
+        data = await self._post_chat(payload, timeout=90.0)
 
         raw = _strip_thinking_blocks(data.get("message", {}).get("content", ""))
         fence_match = re.search(r"```(?:json)?\s*(.*?)\s*```", raw, re.DOTALL)

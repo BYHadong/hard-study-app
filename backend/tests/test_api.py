@@ -29,7 +29,7 @@ def test_health_and_seed_counts(client: TestClient):
     assert resp.status_code == 200
     data = resp.json()
     assert data["status"] == "ok"
-    assert data["version"] == "1.0.2"
+    assert data["version"] == "1.0.3"
     assert data["ollama_available"] is True
     assert data["ollama_model"] == "gemma4:e4b"
     assert data["ollama_model_pulled"] is True
@@ -328,8 +328,11 @@ def test_materials_settings_sync_and_ollama_keep_alive_zero(client: TestClient):
     assert gen.json()["inserted"] == 1
     assert gen.json()["rejected_count"] == 0
     assert gen.json()["keep_alive"] == 0
-    assert len(captured_payloads) == 2
-    assert all(p["keep_alive"] == 0 for p in captured_payloads)
+    assert len(captured_payloads) == 3
+    assert all(p.get("think") is False for p in captured_payloads[:2])
+    assert all(p.get("keep_alive") == "2m" for p in captured_payloads[:2])
+    assert captured_payloads[2]["messages"] == []
+    assert captured_payloads[2]["keep_alive"] == 0
 
 
 def test_tts_returns_503_gracefully_on_failure(client: TestClient):
@@ -602,6 +605,67 @@ def test_v101_defaults_and_ollama_status(client: TestClient):
     assert ol_off["ollama_installed"] is False
     assert ol_off["ollama_available"] is False
     assert ol_off["ollama_model_pulled"] is False
+
+
+def test_v103_game_event_alias_relevance_filter_and_self_grade_guard(client: TestClient):
+    from app.source_verifier import _is_relevant_hit
+
+    # GameEventRequest accepts both exe_name and exe
+    r_name = client.post("/api/game/event", json={"exe_name": "fczf.exe", "action": "cancelled"})
+    assert r_name.status_code == 200
+    assert r_name.json()["exe_name"] == "fczf.exe"
+
+    r_alias = client.post("/api/game/event", json={"exe": "LOSTARK.exe", "action": "proceeded"})
+    assert r_alias.status_code == 200
+    assert r_alias.json()["exe_name"] == "LOSTARK.exe"
+
+    # Relevance filter rejects off-topic hits and keeps relevant hits
+    assert _is_relevant_hit("Deadlock", "CSSContainerRule", "CSS container query interface") is False
+    assert _is_relevant_hit("Deadlock", "Four-fermion production", "Collider physics measurement") is False
+    assert _is_relevant_hit("Deadlock", "System Deadlocks", "Mutual exclusion and circular wait") is True
+
+    # generate_batch forces is_self_graded=False on mcq even if LLM emits true
+    fake_sources = [
+        {"provider": "Wikipedia (EN)", "title": "Deadlock", "url": "https://en.wikipedia.org/wiki/Deadlock_(computer_science)", "snippet": "Coffman conditions"},
+        {"provider": "Wikidata", "title": "Deadlock (Q171048)", "url": "https://www.wikidata.org/wiki/Q171048", "snippet": "Computing state"},
+        {"provider": "OpenAlex", "title": "System Deadlocks", "url": "https://openalex.org/W2146241712", "snippet": "4 conditions"},
+    ]
+    fake_mcq = {
+        "question_type": "mcq",
+        "prompt": "데드락의 4조건 중 하나는?",
+        "furigana_prompt": None,
+        "hint": "자원을 강제로 빼앗을 수 없는 조건",
+        "choices": ["비선점", "선점", "무한루프", "병렬성"],
+        "answer": "a",  # index letter snapped to exact choice[0]
+        "explanation": "비선점이 필요조건입니다.",
+        "consensus_note": "3개 출처 일치",
+        "agreed_source_indices": [0, 1, 2],
+        "difficulty": 1,
+        "tags": ["os"],
+        "is_self_graded": True,  # MUST be forced False for mcq!
+        "self_grade_solution": None,
+    }
+    with (
+        patch.object(OllamaProvider, "is_available", new=AsyncMock(return_value=True)),
+        patch.object(OllamaProvider, "unload_model", new=AsyncMock(return_value=None)) as mock_unload,
+        patch.object(
+            OllamaProvider,
+            "extract_candidate_concepts",
+            new=AsyncMock(return_value=[{"query_en": "Deadlock", "query_local": "교착 상태", "concept_focus": "데드락"}]),
+        ),
+        patch("app.main.retrieve_multi_sources", new=AsyncMock(return_value=fake_sources)),
+        patch.object(OllamaProvider, "generate_grounded_question", new=AsyncMock(return_value=fake_mcq)),
+    ):
+        res = client.post("/api/generate/batch", json={"subject_code": "CS", "count": 1, "theme": "major_core"})
+    assert res.status_code == 200
+    assert res.json()["inserted"] == 1
+    assert mock_unload.await_count == 1
+    qid = res.json()["question_ids"][0]
+    conn = database.get_connection()
+    row = conn.execute("SELECT is_self_graded, answer FROM questions WHERE id = ?", (qid,)).fetchone()
+    conn.close()
+    assert row["is_self_graded"] == 0
+    assert row["answer"] == "비선점"
 
 
 def test_stt_2s_silence_endpoint_tracker_and_poll_autofinalize(client: TestClient):

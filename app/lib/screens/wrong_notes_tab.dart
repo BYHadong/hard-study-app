@@ -358,17 +358,39 @@ class _WrongNotesTabState extends State<WrongNotesTab> {
   }
 
   Widget _buildEmptyCard() {
-    return Container(
-      padding: const EdgeInsets.all(28),
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: AppTheme.surfaceElevated,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppTheme.hairline),
-      ),
-      child: const Text(
-        '오답 노트가 비어 있습니다. 완벽하거나 아직 문제를 안 풀었군요!',
-        style: TextStyle(fontSize: 14, color: AppTheme.textSecondary, fontWeight: FontWeight.w600),
+    return Align(
+      alignment: Alignment.topCenter,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: AppTheme.surfaceElevated,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: AppTheme.hairline),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.task_alt_rounded, size: 36, color: AppTheme.success),
+            const SizedBox(height: 10),
+            const Text(
+              '오답 노트가 비어 있습니다. 완벽하거나 아직 문제를 안 풀었군요!',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 14, color: AppTheme.textSecondary, fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 14),
+            ElevatedButton.icon(
+              onPressed: widget.onJumpToCommander,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppTheme.primary,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              ),
+              icon: const Icon(Icons.bolt_rounded, size: 17, color: Colors.white),
+              label: const Text('홈 · 미션 풀러 가기', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -528,68 +550,88 @@ class _WrongNotesTabState extends State<WrongNotesTab> {
         LayoutBuilder(
           builder: (context, c) {
             final isDontKnowOnly = item.wrongCount == 0 && item.dontKnowCount > 0;
-            final wrongBox = Container(
-              padding: const EdgeInsets.all(13),
-              decoration: BoxDecoration(
-                color: isDontKnowOnly ? const Color(0xFFEEF2FF) : const Color(0xFFFEF2F2),
-                borderRadius: BorderRadius.circular(10),
-                border: Border(
-                  left: BorderSide(color: isDontKnowOnly ? const Color(0xFF4338CA) : AppTheme.danger, width: 4),
-                  top: BorderSide(color: isDontKnowOnly ? const Color(0xFFC7D2FE) : const Color(0xFFFECACA)),
-                  right: BorderSide(color: isDontKnowOnly ? const Color(0xFFC7D2FE) : const Color(0xFFFECACA)),
-                  bottom: BorderSide(color: isDontKnowOnly ? const Color(0xFFC7D2FE) : const Color(0xFFFECACA)),
+            final wrongBox = ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: isDontKnowOnly ? const Color(0xFFEEF2FF) : const Color(0xFFFEF2F2),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: isDontKnowOnly ? const Color(0xFFC7D2FE) : const Color(0xFFFECACA)),
                 ),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    isDontKnowOnly
-                        ? '모르겠음 복습 포인트 (${item.dontKnowCount}회 모르겠음)'
-                        : '오답 주의 포인트 (${item.wrongCount}회 누적 오답)',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                      color: isDontKnowOnly ? const Color(0xFF4338CA) : AppTheme.danger,
-                    ),
+                child: IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Container(width: 4, color: isDontKnowOnly ? const Color(0xFF4338CA) : AppTheme.danger),
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.all(13),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                isDontKnowOnly
+                                    ? '모르겠음 복습 포인트 (${item.dontKnowCount}회 모르겠음)'
+                                    : '오답 주의 포인트 (${item.wrongCount}회 누적 오답)',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w800,
+                                  color: isDontKnowOnly ? const Color(0xFF4338CA) : AppTheme.danger,
+                                ),
+                              ),
+                              const SizedBox(height: 5),
+                              Text(
+                                isDontKnowOnly
+                                    ? '오답 통계에는 포함되지 않고 모르겠음으로 별도 등록된 문항입니다. 아래 해설을 보고 복수전에 도전하세요.'
+                                    : (item.wrongCount >= 3
+                                        ? '반복 혼동 구간입니다. 아래 핵심 해설과 근거 출처를 확인하고 즉시 재도전하세요.'
+                                        : '지난 복습($lastDate)에서 정답과 혼동했습니다. 원리를 한 줄로 떠올려 보세요.'),
+                                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppTheme.textPrimary, height: 1.4),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 5),
-                  Text(
-                    isDontKnowOnly
-                        ? '오답 통계에는 포함되지 않고 모르겠음으로 별도 등록된 문항입니다. 아래 해설을 보고 복수전에 도전하세요.'
-                        : (item.wrongCount >= 3
-                            ? '반복 혼동 구간입니다. 아래 핵심 해설과 근거 출처를 확인하고 즉시 재도전하세요.'
-                            : '지난 복습($lastDate)에서 정답과 혼동했습니다. 원리를 한 줄로 떠올려 보세요.'),
-                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppTheme.textPrimary, height: 1.4),
-                  ),
-                ],
+                ),
               ),
             );
-            final rightBox = Container(
-              padding: const EdgeInsets.all(13),
-              decoration: BoxDecoration(
-                color: const Color(0xFFECFDF5),
-                borderRadius: BorderRadius.circular(10),
-                border: const Border(
-                  left: BorderSide(color: AppTheme.success, width: 4),
-                  top: BorderSide(color: Color(0xFFA7F3D0)),
-                  right: BorderSide(color: Color(0xFFA7F3D0)),
-                  bottom: BorderSide(color: Color(0xFFA7F3D0)),
+            final rightBox = ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: const Color(0xFFECFDF5),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: const Color(0xFFA7F3D0)),
                 ),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    '검증된 정답',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppTheme.success),
+                child: IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Container(width: 4, color: AppTheme.success),
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.all(13),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                '검증된 정답',
+                                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppTheme.success),
+                              ),
+                              const SizedBox(height: 5),
+                              Text(
+                                item.correctAnswer.isEmpty ? '상세 해설 참고' : item.correctAnswer,
+                                style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: AppTheme.textPrimary, height: 1.4),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 5),
-                  Text(
-                    item.correctAnswer.isEmpty ? '상세 해설 참고' : item.correctAnswer,
-                    style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: AppTheme.textPrimary, height: 1.4),
-                  ),
-                ],
+                ),
               ),
             );
 

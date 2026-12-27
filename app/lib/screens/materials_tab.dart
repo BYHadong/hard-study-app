@@ -17,9 +17,10 @@ class MaterialsTab extends StatefulWidget {
 class _MaterialsTabState extends State<MaterialsTab> {
   String _genSubject = 'Physics';
   String _genTheme = 'major_core';
-  int _genCount = 6;
+  int _genCount = 3;
   int? _selectedMaterialId;
   int _selectedFormatIndex = 1; // default: 수식 · 양자회로 유도형
+  int _selectedPipelineStep = 0;
 
   static const _formats = [
     (
@@ -740,51 +741,229 @@ class _MaterialsTabState extends State<MaterialsTab> {
 
   Widget _buildVerificationSection({required bool isPc}) {
     final res = widget.controller.lastBatchResult;
+    final materials = widget.controller.materials;
+    final selectedMat = materials.isNotEmpty
+        ? materials.firstWhere((m) => m.id == _selectedMaterialId, orElse: () => materials.first)
+        : null;
+    final c = widget.controller;
+    final gpu = c.ollamaStatus.gpuInfo;
+    final sourcesForSubject = switch (_genSubject) {
+      'CS' => 'Wikipedia(통합 1곳) · Wikidata · OpenAlex · arXiv · Crossref · MDN',
+      'Physics' => 'Wikipedia(통합 1곳) · Wikidata · OpenAlex · arXiv · Crossref',
+      'Japanese' => 'Jisho(JMdict) · Wiktionary(JA) · Wikipedia(JA) · Tatoeba · Wikidata',
+      _ => 'Free Dictionary · Wiktionary(EN) · Datamuse · Tatoeba · Wikipedia(통합 1곳)',
+    };
+
+    final stepInspector = Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: const Color(0xFFDBEAFE)),
+      ),
+      child: switch (_selectedPipelineStep) {
+        0 => Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    selectedMat != null
+                        ? '선택 교재: ${selectedMat.title}'
+                        : '선택 교재 없음 (자유 주제 모드)',
+                    style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: AppTheme.textPrimary),
+                  ),
+                  _statusPill(
+                    subjectLabel(selectedMat?.subjectCode ?? _genSubject),
+                    AppTheme.primary,
+                    const Color(0xFFEFF6FF),
+                    const Color(0xFFBFDBFE),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text(
+                selectedMat != null
+                    ? '분량: ${selectedMat.content.length}자 · 청크 약 ${((selectedMat.content.length / 400).ceil()).clamp(1, 99)}개'
+                    : '왼쪽 목록에서 교재를 선택하거나 새 강의 노트를 추가하면 해당 개념 위주로 출제합니다.',
+                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.textSecondary),
+              ),
+              if (selectedMat != null) ...[
+                const SizedBox(height: 6),
+                Text(
+                  selectedMat.content,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 12.5, color: Color(0xFF334155), height: 1.4),
+                ),
+              ],
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                onPressed: _openAddMaterialDialog,
+                style: OutlinedButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  foregroundColor: AppTheme.primary,
+                  backgroundColor: Colors.white,
+                  side: const BorderSide(color: Color(0xFF93C5FD)),
+                ),
+                icon: const Icon(Icons.add_rounded, size: 16),
+                label: const Text('+ 새 교재 노트 추가', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+              ),
+            ],
+          ),
+        1 => Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '활성 모델: ${c.settings.ollamaModel}'
+                '${gpu != null && gpu.detected ? " · ${gpu.gpuName} (${gpu.vramDisplayGb})" : ""}',
+                style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: AppTheme.textPrimary),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                c.ollamaStatus.isReady
+                    ? '✓ think=false 고속 추론 모드 활성 · 배치 완료 직후 keep_alive=0으로 VRAM 0 MB 즉시 반환'
+                    : 'Ollama 서버 또는 모델이 준비되지 않았습니다. 아래 버튼으로 GPU 맞춤 모델을 설치·실행하세요.',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: c.ollamaStatus.isReady ? const Color(0xFF047857) : AppTheme.warningDark,
+                  height: 1.4,
+                ),
+              ),
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                onPressed: () => showOllamaGpuRecommenderDialog(context, c),
+                style: OutlinedButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  foregroundColor: AppTheme.primary,
+                  backgroundColor: Colors.white,
+                  side: const BorderSide(color: Color(0xFF93C5FD)),
+                ),
+                icon: const Icon(Icons.memory_rounded, size: 15),
+                label: const Text('GPU 맞춤 모델 변경', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+              ),
+            ],
+          ),
+        2 => Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '${subjectLabel(_genSubject)} 독립 출처 교차 검증 API',
+                style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: AppTheme.textPrimary),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                sourcesForSubject,
+                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppTheme.primary, height: 1.4),
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                '규칙: 모든 언어판 Wikipedia는 1곳으로 통합 집계하며, 최소 3곳 이상의 독립 출처가 일치하는 문항만 통과합니다.',
+                style: TextStyle(fontSize: 12, color: AppTheme.textSecondary, height: 1.4),
+              ),
+            ],
+          ),
+        _ => Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                '할루시네이션 차단 · 자동 폐기 게이트',
+                style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: AppTheme.textPrimary),
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                '독립 출처 3곳 미달 또는 정답/선지 불일치 문항은 DB에 저장하지 않고 즉시 폐기하며, 폐기 사유 리포트를 아래에 투명하게 기록합니다.',
+                style: TextStyle(fontSize: 12, color: AppTheme.textSecondary, height: 1.4),
+              ),
+              const SizedBox(height: 10),
+              ElevatedButton.icon(
+                onPressed: c.generatingBatch ? null : _triggerGenerate,
+                style: ElevatedButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  backgroundColor: AppTheme.primary,
+                  foregroundColor: Colors.white,
+                ),
+                icon: const Icon(Icons.bolt_rounded, size: 16, color: Colors.white),
+                label: Text(
+                  '지금 $_genCount문항 검증 생성 실행',
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+                ),
+              ),
+            ],
+          ),
+      },
+    );
+
+    final pipelineBar = Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (var i = 0; i < 4; i++)
+          _PipelineStep(
+            key: Key('pipeline_step_$i'),
+            num: '${i + 1}',
+            label: const [
+              '교재 청크 추출',
+              'Ollama 후보 생성',
+              '독립 출처 3곳+ 교차 검증',
+              '미달 문항 자동 폐기',
+            ][i],
+            active: _selectedPipelineStep == i,
+            onTap: () => setState(() => _selectedPipelineStep = i),
+          ),
+      ],
+    );
+
     if (res == null) {
+      final waitingContent = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisAlignment: MainAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(13),
+            decoration: BoxDecoration(
+              color: const Color(0xFFECFDF5),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: const Color(0xFFA7F3D0)),
+            ),
+            child: const Row(
+              children: [
+                Icon(Icons.verified_rounded, color: AppTheme.success, size: 20),
+                SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    '할루시네이션 차단 검증 대기 중: [검증 생성 실행]을 누르면 후보 생성 → 독립 출처(3곳+) 교차 대조 → 통과/폐기 리포트가 이곳에 표시됩니다.',
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF065F46), height: 1.4),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          pipelineBar,
+          const SizedBox(height: 12),
+          stepInspector,
+        ],
+      );
+
       return Container(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: AppTheme.surface,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: AppTheme.hairline),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(13),
-              decoration: BoxDecoration(
-                color: const Color(0xFFECFDF5),
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: const Color(0xFFA7F3D0)),
-              ),
-              child: const Row(
-                children: [
-                  Icon(Icons.verified_rounded, color: AppTheme.success, size: 20),
-                  SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      '할루시네이션 차단 검증 대기 중: [검증 생성 실행]을 누르면 후보 생성 → 독립 출처(3곳+) 교차 대조 → 통과/폐기 리포트가 이곳에 표시됩니다.',
-                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF065F46), height: 1.4),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 14),
-            const Wrap(
-              spacing: 10,
-              runSpacing: 8,
-              children: [
-                _PipelineStep('1', '교재 청크 추출'),
-                _PipelineStep('2', 'Ollama 후보 생성'),
-                _PipelineStep('3', '독립 출처 3곳+ 교차 검증'),
-                _PipelineStep('4', '미달 문항 자동 폐기'),
-              ],
-            ),
-          ],
-        ),
+        child: isPc
+            ? Align(
+                alignment: Alignment.topLeft,
+                child: SingleChildScrollView(child: waitingContent),
+              )
+            : waitingContent,
       );
     }
 
@@ -797,27 +976,36 @@ class _MaterialsTabState extends State<MaterialsTab> {
 
     final reportContent = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisAlignment: MainAxisAlignment.start,
       children: [
-        Container(
+        pipelineBar,
+        const SizedBox(height: 10),
+        stepInspector,
+        const SizedBox(height: 12),
+        ClipRRect(
           key: const Key('batch_verification_report'),
-          padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
-          decoration: BoxDecoration(
-            color: isOk ? const Color(0xFFECFDF5) : const Color(0xFFFEF2F2),
-            borderRadius: BorderRadius.circular(10),
-            border: Border(
-              left: BorderSide(color: isOk ? AppTheme.success : AppTheme.danger, width: 4),
-              top: BorderSide(color: isOk ? const Color(0xFFA7F3D0) : const Color(0xFFFECACA)),
-              right: BorderSide(color: isOk ? const Color(0xFFA7F3D0) : const Color(0xFFFECACA)),
-              bottom: BorderSide(color: isOk ? const Color(0xFFA7F3D0) : const Color(0xFFFECACA)),
+          borderRadius: BorderRadius.circular(10),
+          child: Container(
+            decoration: BoxDecoration(
+              color: isOk ? const Color(0xFFECFDF5) : const Color(0xFFFEF2F2),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: isOk ? const Color(0xFFA7F3D0) : const Color(0xFFFECACA)),
             ),
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Container(width: 4, color: isOk ? AppTheme.success : AppTheme.danger),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
                       isOk
                           ? '할루시네이션 차단 검증 결과: 후보 ${res.candidatesChecked}문항 → 복수 출처 일치 통과 ${res.inserted}문항 등록 · 출처 미확인 ${res.rejectedCount}문항 자동 폐기'
                           : (res.errorMessage ?? '문제 생성 실패'),
@@ -859,6 +1047,12 @@ class _MaterialsTabState extends State<MaterialsTab> {
                 ),
               ],
             ],
+          ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
         const SizedBox(height: 10),
@@ -1053,40 +1247,66 @@ class _FormatTile extends StatelessWidget {
 class _PipelineStep extends StatelessWidget {
   final String num;
   final String label;
+  final bool active;
+  final VoidCallback onTap;
 
-  const _PipelineStep(this.num, this.label);
+  const _PipelineStep({
+    super.key,
+    required this.num,
+    required this.label,
+    required this.active,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: AppTheme.surfaceElevated,
+    return Material(
+      color: active ? const Color(0xFFEFF6FF) : AppTheme.surfaceElevated,
+      borderRadius: BorderRadius.circular(8),
+      child: InkWell(
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: AppTheme.hairline),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 20,
-            height: 20,
-            alignment: Alignment.center,
-            decoration: const BoxDecoration(
-              color: Color(0xFFEFF6FF),
-              shape: BoxShape.circle,
-            ),
-            child: Text(
-              num,
-              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: AppTheme.primary),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(
+              color: active ? AppTheme.primary : AppTheme.hairline,
+              width: active ? 1.4 : 1.0,
             ),
           ),
-          const SizedBox(width: 7),
-          Text(
-            label,
-            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppTheme.textPrimary),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 20,
+                height: 20,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: active ? AppTheme.primary : const Color(0xFFEFF6FF),
+                  shape: BoxShape.circle,
+                ),
+                child: Text(
+                  num,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    color: active ? Colors.white : AppTheme.primary,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 7),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: active ? AppTheme.primary : AppTheme.textPrimary,
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
