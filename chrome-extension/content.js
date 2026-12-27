@@ -1168,12 +1168,19 @@
     const inputEl = mount.querySelector("#sg-text-input");
     const submitBtn = mount.querySelector("#sg-submit-btn");
     if (inputEl) {
+      let lastCompositionEndAt = 0;
+      inputEl.addEventListener("compositionend", () => {
+        lastCompositionEndAt = Date.now();
+      });
       inputEl.addEventListener("input", () => {
         state.textDraft = inputEl.value;
         if (submitBtn) submitBtn.disabled = !state.textDraft.trim();
       });
       inputEl.addEventListener("keydown", (e) => {
         e.stopPropagation();
+        if (e.isComposing || e.keyCode === 229 || (Date.now() - lastCompositionEndAt < 100)) {
+          return;
+        }
         if (e.key === "Enter" && state.textDraft.trim()) {
           e.preventDefault();
           if (q.question_type === "speaking") {

@@ -3,6 +3,7 @@ import '../models/api_models.dart';
 import '../services/stt_service.dart';
 import '../services/tts_service.dart';
 import '../theme/app_theme.dart';
+import 'ime_safe_text_field.dart';
 import 'references_card.dart';
 import 'subject_visuals.dart';
 
@@ -62,6 +63,8 @@ class _QuizPlayerCardState extends State<QuizPlayerCard> {
   }
 
   void _onTextChanged() {
+    final comp = _textController.value.composing;
+    if (comp.isValid && !comp.isCollapsed) return;
     if (widget.question.subjectCode == 'English' && widget.question.questionType == 'speaking') {
       setState(() {});
     }
@@ -802,12 +805,24 @@ class _QuizPlayerCardState extends State<QuizPlayerCard> {
               Text(_sttHint!, style: const TextStyle(fontSize: 12.5, color: AppTheme.textSecondary)),
             ],
             const SizedBox(height: 10),
-            TextField(
+            ImeSafeTextField(
               controller: _textController,
-              decoration: const InputDecoration(
+              isJapaneseMode: q.subjectCode == 'Japanese',
+              onTap: () {
+                if (_listeningMic) _toggleMic();
+              },
+              decoration: InputDecoration(
                 labelText: '인식된 문장 (또는 직접 입력)',
-                hintText: '마이크가 없으면 여기에 직접 입력하세요',
+                hintText: q.subjectCode == 'Japanese'
+                    ? 'Enter는 히라가나 확정용 · 제출은 버튼 또는 Ctrl+Enter'
+                    : '마이크가 없으면 여기에 직접 입력하세요',
               ),
+              onSubmitted: (val) {
+                final text = val.replaceAll(RegExp(r'[\r\n]+'), ' ').trim();
+                if (text.isNotEmpty && !widget.submitting) {
+                  widget.onSubmit(userAnswer: text, spokenTranscript: text);
+                }
+              },
             ),
             if (q.subjectCode == 'English' && _textController.text.trim().isNotEmpty) ...[
               const SizedBox(height: 8),
@@ -818,7 +833,7 @@ class _QuizPlayerCardState extends State<QuizPlayerCard> {
               onPressed: widget.submitting
                   ? null
                   : () {
-                      final text = _textController.text.trim();
+                      final text = _textController.text.replaceAll(RegExp(r'[\r\n]+'), ' ').trim();
                       if (text.isEmpty) return;
                       widget.onSubmit(userAnswer: text, spokenTranscript: text);
                     },
@@ -835,9 +850,10 @@ class _QuizPlayerCardState extends State<QuizPlayerCard> {
             if (q.subjectCode == 'Physics') ...[
               MathSymbolPalette(onInsert: _insertSymbol),
               const SizedBox(height: 10),
-              TextField(
+              ImeSafeTextField(
                 controller: _textController,
-                maxLines: 2,
+                minLines: 2,
+                maxLines: 3,
                 decoration: const InputDecoration(
                   labelText: '손풀이/수식 메모 (선택 사항)',
                   hintText: '위 기호 버튼으로 |0⟩, |1⟩, ⊗ 등을 바로 입력할 수 있습니다.',
@@ -932,15 +948,22 @@ class _QuizPlayerCardState extends State<QuizPlayerCard> {
           MathSymbolPalette(onInsert: _insertSymbol),
           const SizedBox(height: 10),
         ],
-        TextField(
+        ImeSafeTextField(
           controller: _textController,
-          decoration: const InputDecoration(
+          isJapaneseMode: widget.question.subjectCode == 'Japanese',
+          onTap: () {
+            if (_listeningMic) _toggleMic();
+          },
+          decoration: InputDecoration(
             labelText: '정답 입력',
-            hintText: '여기에 답을 입력하세요',
+            hintText: widget.question.subjectCode == 'Japanese'
+                ? 'Enter는 히라가나 확정용 · 제출은 버튼 또는 Ctrl+Enter'
+                : '여기에 답을 입력하세요',
           ),
           onSubmitted: (val) {
-            if (val.trim().isNotEmpty && !widget.submitting) {
-              widget.onSubmit(userAnswer: val.trim());
+            final text = val.replaceAll(RegExp(r'[\r\n]+'), ' ').trim();
+            if (text.isNotEmpty && !widget.submitting) {
+              widget.onSubmit(userAnswer: text);
             }
           },
         ),
@@ -949,7 +972,7 @@ class _QuizPlayerCardState extends State<QuizPlayerCard> {
           onPressed: widget.submitting
               ? null
               : () {
-                  final text = _textController.text.trim();
+                  final text = _textController.text.replaceAll(RegExp(r'[\r\n]+'), ' ').trim();
                   if (text.isEmpty) return;
                   widget.onSubmit(userAnswer: text);
                 },

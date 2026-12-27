@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/api_models.dart';
 import '../services/app_controller.dart';
 import '../theme/app_theme.dart';
+import '../widgets/ime_safe_text_field.dart';
 
 class SettingsTab extends StatefulWidget {
   final AppController controller;
@@ -56,7 +57,7 @@ class _SettingsTabState extends State<SettingsTab> {
                 style: TextStyle(fontSize: 12.5, color: AppTheme.textSecondary, height: 1.45),
               ),
               const SizedBox(height: 12),
-              TextField(
+              ImeSafeTextField(
                 controller: ctrl,
                 decoration: const InputDecoration(labelText: 'Server URL'),
               ),
@@ -95,7 +96,7 @@ class _SettingsTabState extends State<SettingsTab> {
         title: Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
         content: SizedBox(
           width: 380,
-          child: TextField(
+          child: ImeSafeTextField(
             controller: ctrl,
             autofocus: true,
             decoration: InputDecoration(labelText: label, hintText: hint),
@@ -125,7 +126,7 @@ class _SettingsTabState extends State<SettingsTab> {
         title: const Text('집 Wi-Fi SSID 설정', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
         content: SizedBox(
           width: 360,
-          child: TextField(
+          child: ImeSafeTextField(
             controller: ctrl,
             autofocus: true,
             decoration: const InputDecoration(

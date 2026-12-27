@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/api_models.dart';
 import '../services/app_controller.dart';
 import '../theme/app_theme.dart';
+import '../widgets/ime_safe_text_field.dart';
 
 class MaterialsTab extends StatefulWidget {
   final AppController controller;
@@ -116,7 +117,7 @@ class _MaterialsTabState extends State<MaterialsTab> {
                     }).toList(),
                   ),
                   const SizedBox(height: 14),
-                  TextField(
+                  ImeSafeTextField(
                     controller: titleCtrl,
                     decoration: const InputDecoration(
                       labelText: '제목 (예: 양자컴퓨팅 노트 Ch.3 — 큐비트와 양자 게이트.md)',

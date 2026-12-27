@@ -448,4 +448,102 @@ void main() {
     expect(find.byKey(const Key('physics_quantum_diagram')), findsOneWidget);
     expect(find.byKey(const Key('math_symbol_palette')), findsOneWidget);
   });
+
+  testWidgets('ImeSafeTextField avoids maxLines: 1 singleLineFormatter and preserves Japanese Hiragana IME composition', (tester) async {
+    var submitCount = 0;
+    const jpShort = QuizQuestion(
+      id: 30,
+      subjectCode: 'Japanese',
+      subjectName: '일본어',
+      questionType: 'short_answer',
+      prompt: '일본어로 입력하세요: 이 굿즈',
+    );
+
+    await tester.pumpWidget(
+      _wrap(
+        QuizPlayerCard(
+          question: jpShort,
+          position: 1,
+          total: 1,
+          result: null,
+          submitting: false,
+          isOfflineMode: false,
+          ttsService: NoopTtsService(),
+          sttService: NoopSttService(),
+          onSubmit: ({userAnswer, selfGrade, spokenTranscript}) async {
+            submitCount++;
+          },
+          onNext: () async {},
+          onSkip: () {},
+        ),
+      ),
+    );
+
+    final fieldFinder = find.byType(TextField);
+    expect(fieldFinder, findsOneWidget);
+    final field = tester.widget<TextField>(fieldFinder);
+    expect(field.maxLines, isNot(1));
+    expect(field.maxLines, greaterThanOrEqualTo(2));
+    expect(field.inputFormatters, isEmpty);
+
+    // Simulate progressive MS-IME Hiragana composition without duplication or premature submit
+    final controller = field.controller!;
+    controller.value = const TextEditingValue(
+      text: 'こ',
+      selection: TextSelection.collapsed(offset: 1),
+      composing: TextRange(start: 0, end: 1),
+    );
+    await tester.pump();
+    expect(controller.text, 'こ');
+    expect(submitCount, 0);
+
+    controller.value = const TextEditingValue(
+      text: 'この',
+      selection: TextSelection.collapsed(offset: 2),
+      composing: TextRange(start: 0, end: 2),
+    );
+    await tester.pump();
+    expect(controller.text, 'この');
+    expect(submitCount, 0);
+
+    controller.value = const TextEditingValue(
+      text: 'このぐっず',
+      selection: TextSelection.collapsed(offset: 5),
+      composing: TextRange(start: 0, end: 5),
+    );
+    await tester.pump();
+    expect(controller.text, 'このぐっず');
+    expect(submitCount, 0);
+
+    // Verify speaking TextField also avoids maxLines: 1
+    const jpSpeaking = QuizQuestion(
+      id: 31,
+      subjectCode: 'Japanese',
+      subjectName: '일본어',
+      questionType: 'speaking',
+      prompt: '말해보세요: このグッズ',
+      ttsText: 'このグッズ',
+      ttsLang: 'ja-JP',
+    );
+    await tester.pumpWidget(
+      _wrap(
+        QuizPlayerCard(
+          question: jpSpeaking,
+          position: 1,
+          total: 1,
+          result: null,
+          submitting: false,
+          isOfflineMode: false,
+          ttsService: NoopTtsService(),
+          sttService: NoopSttService(),
+          onSubmit: ({userAnswer, selfGrade, spokenTranscript}) async {},
+          onNext: () async {},
+          onSkip: () {},
+        ),
+      ),
+    );
+    final speakingField = tester.widget<TextField>(find.byType(TextField));
+    expect(speakingField.maxLines, isNot(1));
+    expect(speakingField.inputFormatters, isEmpty);
+  });
 }
