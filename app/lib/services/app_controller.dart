@@ -240,23 +240,7 @@ class AppController extends ChangeNotifier {
   }
 
   void launchReviewFromWrongNote(WrongNoteItem item) {
-    final q = QuizQuestion(
-      id: item.questionId,
-      subjectCode: item.subjectCode,
-      subjectName: item.subjectName.isEmpty ? subjectLabel(item.subjectCode) : item.subjectName,
-      questionType: item.questionType == 'self_grade' ? 'self_grade' : 'short_answer',
-      prompt: item.prompt,
-      furiganaPrompt: item.furiganaPrompt,
-      selfGradeSolution: item.questionType == 'self_grade' ? '${item.correctAnswer}\n\n${item.explanation}' : null,
-      isSelfGraded: item.questionType == 'self_grade',
-      offlineAnswer: item.correctAnswer,
-      offlineExplanation: item.explanation,
-      offlineReferences: item.references,
-      offlineConsensusNote: item.consensusNote,
-      sourceCount: item.references.length,
-      sourceProviders: item.references.map((r) => r.provider).toList(),
-    );
-    _sessionQueue = [q];
+    _sessionQueue = [item.toReplayQuestion()];
     _sessionIndex = 0;
     _lastResult = null;
     _sessionError = null;
@@ -264,6 +248,24 @@ class AppController extends ChangeNotifier {
     _questionStartedAt = DateTime.now();
     _offlineModeActive = !_online;
     notifyListeners();
+    _prefetchQueueTts();
+  }
+
+  void launchWrongNotesBattle(List<WrongNoteItem> items, {WrongNoteItem? startWith}) {
+    if (items.isEmpty) return;
+    final ordered = <WrongNoteItem>[
+      ?startWith,
+      ...items.where((e) => startWith == null || e.questionId != startWith.questionId),
+    ].take(10).toList();
+    _sessionQueue = ordered.map((e) => e.toReplayQuestion()).toList();
+    _sessionIndex = 0;
+    _lastResult = null;
+    _sessionError = null;
+    _sessionSolvedIds.clear();
+    _questionStartedAt = DateTime.now();
+    _offlineModeActive = !_online;
+    notifyListeners();
+    _prefetchQueueTts();
   }
 
   List<QuizQuestion> _pickOfflineQuestions({required int count, required String subjectCode}) {
@@ -291,6 +293,7 @@ class AppController extends ChangeNotifier {
     String? userAnswer,
     String? selfGrade,
     String? spokenTranscript,
+    bool dontKnow = false,
   }) async {
     final q = currentQuestion;
     if (q == null || _submitting) return null;
@@ -306,14 +309,19 @@ class AppController extends ChangeNotifier {
       if (!_offlineModeActive) {
         final result = await api.submitQuiz(
           questionId: q.id,
-          userAnswer: userAnswer,
-          selfGrade: selfGrade,
-          spokenTranscript: spokenTranscript,
+          userAnswer: dontKnow ? null : userAnswer,
+          selfGrade: dontKnow ? null : selfGrade,
+          spokenTranscript: dontKnow ? null : spokenTranscript,
           elapsedMs: elapsedMs,
+          dontKnow: dontKnow,
         );
         _lastResult = result;
         _sessionSolvedIds.add(q.id);
         _online = true;
+        if (!result.isCorrect || result.isDontKnow) {
+          loadWrongNotes();
+          loadStats();
+        }
         return result;
       }
     } catch (_) {
@@ -325,8 +333,42 @@ class AppController extends ChangeNotifier {
     }
 
     // Offline local grading fallback
-    final input = (spokenTranscript?.isNotEmpty == true ? spokenTranscript : userAnswer) ?? '';
     final expected = q.offlineAnswer ?? q.selfGradeSolution ?? '';
+    final reminder = store.getLocalHistoryReminder(q.id);
+    final nowIso = DateTime.now().toIso8601String();
+
+    if (dontKnow) {
+      await store.addQueuedAttempt(
+        QueuedAttempt(
+          questionId: q.id,
+          elapsedMs: elapsedMs,
+          isCorrect: false,
+          isDontKnow: true,
+          attemptedAt: nowIso,
+        ),
+      );
+      _refreshLocalPackMeta();
+      final offlineResult = QuizSubmitResult(
+        questionId: q.id,
+        isCorrect: false,
+        isDontKnow: true,
+        similarityScore: 0.0,
+        correctAnswer: expected,
+        explanation: q.offlineExplanation ?? 'PC 백엔드 연결 시 상세 해설과 오답 복습 스케줄이 동기화됩니다.',
+        historyReminder: reminder,
+        nextReviewAt: DateTime.now().add(const Duration(hours: 12)).toIso8601String(),
+        gradedOffline: true,
+        references: q.offlineReferences,
+        consensusNote: q.offlineConsensusNote,
+      );
+      _lastResult = offlineResult;
+      _sessionSolvedIds.add(q.id);
+      _submitting = false;
+      notifyListeners();
+      return offlineResult;
+    }
+
+    final input = (spokenTranscript?.isNotEmpty == true ? spokenTranscript : userAnswer) ?? '';
     final graded = TextNormalizer.gradeOffline(
       questionType: q.questionType,
       answer: expected,
@@ -334,8 +376,6 @@ class AppController extends ChangeNotifier {
       furiganaPrompt: q.furiganaPrompt,
       selfGrade: selfGrade,
     );
-    final reminder = store.getLocalHistoryReminder(q.id);
-    final nowIso = DateTime.now().toIso8601String();
     await store.addQueuedAttempt(
       QueuedAttempt(
         questionId: q.id,

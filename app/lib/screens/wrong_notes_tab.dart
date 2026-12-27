@@ -39,6 +39,7 @@ class _WrongNotesTabState extends State<WrongNotesTab> {
       return item.subjectCode == _filter;
     }).toList();
     final criticalCount = items.where((e) => e.wrongCount >= 3).length;
+    final dontKnowItemCount = items.where((e) => e.dontKnowCount > 0).length;
     final totalSolved = widget.controller.stats?.weekSolved ?? 0;
 
     WrongNoteItem? selectedItem;
@@ -59,9 +60,9 @@ class _WrongNotesTabState extends State<WrongNotesTab> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _buildMobileHeader(selectedItem),
+                _buildMobileHeader(items, selectedItem),
                 const SizedBox(height: 12),
-                _buildSm2SummaryRow(items.length, criticalCount, totalSolved, isPc: false),
+                _buildSm2SummaryRow(items.length, criticalCount, dontKnowItemCount, totalSolved, isPc: false),
                 const SizedBox(height: 12),
                 _buildFilterPills(),
                 const SizedBox(height: 12),
@@ -91,14 +92,14 @@ class _WrongNotesTabState extends State<WrongNotesTab> {
           clipBehavior: Clip.antiAlias,
           child: Column(
             children: [
-              _buildPcHeader(selectedItem),
+              _buildPcHeader(items, selectedItem),
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      _buildSm2SummaryRow(items.length, criticalCount, totalSolved, isPc: true),
+                      _buildSm2SummaryRow(items.length, criticalCount, dontKnowItemCount, totalSolved, isPc: true),
                       const SizedBox(height: 16),
                       Expanded(
                         child: widget.controller.loadingWrongNotes
@@ -145,7 +146,7 @@ class _WrongNotesTabState extends State<WrongNotesTab> {
     );
   }
 
-  Widget _buildPcHeader(WrongNoteItem? selectedItem) {
+  Widget _buildPcHeader(List<WrongNoteItem> items, WrongNoteItem? selectedItem) {
     return Container(
       padding: const EdgeInsets.fromLTRB(24, 20, 24, 16),
       decoration: const BoxDecoration(
@@ -176,10 +177,10 @@ class _WrongNotesTabState extends State<WrongNotesTab> {
           ),
           const SizedBox(width: 8),
           ElevatedButton.icon(
-            onPressed: selectedItem == null
+            onPressed: items.isEmpty
                 ? null
                 : () {
-                    widget.controller.launchReviewFromWrongNote(selectedItem);
+                    widget.controller.launchWrongNotesBattle(items, startWith: selectedItem);
                     widget.onJumpToCommander();
                   },
             style: ElevatedButton.styleFrom(
@@ -196,7 +197,7 @@ class _WrongNotesTabState extends State<WrongNotesTab> {
     );
   }
 
-  Widget _buildMobileHeader(WrongNoteItem? selectedItem) {
+  Widget _buildMobileHeader(List<WrongNoteItem> items, WrongNoteItem? selectedItem) {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -222,14 +223,14 @@ class _WrongNotesTabState extends State<WrongNotesTab> {
             'SM-2 간격 반복 · 틀린 이유와 검증된 복수 출처 대조',
             style: TextStyle(fontSize: 12.5, color: AppTheme.textSecondary),
           ),
-          if (selectedItem != null) ...[
+          if (items.isNotEmpty) ...[
             const SizedBox(height: 10),
             SizedBox(
               width: double.infinity,
               height: 52,
               child: ElevatedButton.icon(
                 onPressed: () {
-                  widget.controller.launchReviewFromWrongNote(selectedItem);
+                  widget.controller.launchWrongNotesBattle(items, startWith: selectedItem);
                   widget.onJumpToCommander();
                 },
                 style: ElevatedButton.styleFrom(
@@ -246,7 +247,7 @@ class _WrongNotesTabState extends State<WrongNotesTab> {
     );
   }
 
-  Widget _buildSm2SummaryRow(int dueCount, int criticalCount, int totalSolved, {required bool isPc}) {
+  Widget _buildSm2SummaryRow(int dueCount, int criticalCount, int dontKnowItemCount, int totalSolved, {required bool isPc}) {
     final tiles = [
       _Sm2Tile(
         value: '$dueCount문항',
@@ -263,6 +264,13 @@ class _WrongNotesTabState extends State<WrongNotesTab> {
         valueColor: AppTheme.danger,
       ),
       _Sm2Tile(
+        value: '$dontKnowItemCount문항',
+        label: '모르겠음 복습',
+        bg: const Color(0xFFEEF2FF),
+        border: const Color(0xFFC7D2FE),
+        valueColor: const Color(0xFF4338CA),
+      ),
+      _Sm2Tile(
         value: '$totalSolved문항',
         label: '누적 학습 완료',
         bg: const Color(0xFFECFDF5),
@@ -272,30 +280,39 @@ class _WrongNotesTabState extends State<WrongNotesTab> {
     ];
 
     if (!isPc) {
-      return Row(
+      return Column(
         children: [
-          for (var i = 0; i < tiles.length; i++) ...[
-            Expanded(child: tiles[i]),
-            if (i < tiles.length - 1) const SizedBox(width: 8),
-          ],
+          Row(
+            children: [
+              Expanded(child: tiles[0]),
+              const SizedBox(width: 8),
+              Expanded(child: tiles[1]),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(child: tiles[2]),
+              const SizedBox(width: 8),
+              Expanded(child: tiles[3]),
+            ],
+          ),
         ],
       );
     }
 
-    return Row(
+    return Wrap(
+      spacing: 10,
+      runSpacing: 10,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      alignment: WrapAlignment.spaceBetween,
       children: [
-        SizedBox(width: 185, child: tiles[0]),
-        const SizedBox(width: 10),
-        SizedBox(width: 185, child: tiles[1]),
-        const SizedBox(width: 10),
-        SizedBox(width: 185, child: tiles[2]),
-        const SizedBox(width: 14),
-        Expanded(
-          child: Align(
-            alignment: Alignment.centerRight,
-            child: _buildFilterPills(),
-          ),
+        Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          children: tiles.map((t) => SizedBox(width: 158, child: t)).toList(),
         ),
+        _buildFilterPills(),
       ],
     );
   }
@@ -357,10 +374,22 @@ class _WrongNotesTabState extends State<WrongNotesTab> {
   }
 
   Widget _buildMasterCard(WrongNoteItem item, bool isSelected) {
+    final isDontKnowOnly = item.wrongCount == 0 && item.dontKnowCount > 0;
     final isCritical = item.wrongCount >= 3;
-    final badgeBg = isCritical ? const Color(0xFFFEF2F2) : const Color(0xFFFFFBEB);
-    final badgeBorder = isCritical ? const Color(0xFFFECACA) : const Color(0xFFFDE68A);
-    final badgeFg = isCritical ? AppTheme.danger : const Color(0xFFB45309);
+    final badgeBg = isDontKnowOnly
+        ? const Color(0xFFEEF2FF)
+        : (isCritical ? const Color(0xFFFEF2F2) : const Color(0xFFFFFBEB));
+    final badgeBorder = isDontKnowOnly
+        ? const Color(0xFFC7D2FE)
+        : (isCritical ? const Color(0xFFFECACA) : const Color(0xFFFDE68A));
+    final badgeFg = isDontKnowOnly
+        ? const Color(0xFF4338CA)
+        : (isCritical ? AppTheme.danger : const Color(0xFFB45309));
+    final badgeText = isDontKnowOnly
+        ? '모르겠음 ${item.dontKnowCount}회'
+        : (item.dontKnowCount > 0
+            ? '오답 ${item.wrongCount} · 모르겠음 ${item.dontKnowCount}'
+            : '${item.wrongCount}회 오답');
     final nextStr = (item.nextReviewAt != null && item.nextReviewAt!.isNotEmpty)
         ? item.nextReviewAt!.split('T').first
         : '오늘 복습 도래';
@@ -410,7 +439,7 @@ class _WrongNotesTabState extends State<WrongNotesTab> {
                       border: Border.all(color: badgeBorder),
                     ),
                     child: Text(
-                      '${item.wrongCount}회 오답',
+                      badgeText,
                       style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: badgeFg),
                     ),
                   ),
@@ -462,7 +491,9 @@ class _WrongNotesTabState extends State<WrongNotesTab> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '${subjectLabel(item.subjectCode)} · ${item.wrongCount}회 오답${item.references.isNotEmpty ? ' · 출처 ${item.references.length}곳 교차 검증됨' : ''}',
+                    (item.wrongCount == 0 && item.dontKnowCount > 0)
+                        ? '${subjectLabel(item.subjectCode)} · 모르겠음 ${item.dontKnowCount}회${item.references.isNotEmpty ? ' · 출처 ${item.references.length}곳 교차 검증됨' : ''}'
+                        : '${subjectLabel(item.subjectCode)} · ${item.wrongCount}회 오답${item.dontKnowCount > 0 ? ' · 모르겠음 ${item.dontKnowCount}회' : ''}${item.references.isNotEmpty ? ' · 출처 ${item.references.length}곳 교차 검증됨' : ''}',
                     style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppTheme.textSecondary),
                   ),
                 ],
@@ -496,30 +527,39 @@ class _WrongNotesTabState extends State<WrongNotesTab> {
         // Side-by-side comparison boxes
         LayoutBuilder(
           builder: (context, c) {
+            final isDontKnowOnly = item.wrongCount == 0 && item.dontKnowCount > 0;
             final wrongBox = Container(
               padding: const EdgeInsets.all(13),
               decoration: BoxDecoration(
-                color: const Color(0xFFFEF2F2),
+                color: isDontKnowOnly ? const Color(0xFFEEF2FF) : const Color(0xFFFEF2F2),
                 borderRadius: BorderRadius.circular(10),
-                border: const Border(
-                  left: BorderSide(color: AppTheme.danger, width: 4),
-                  top: BorderSide(color: Color(0xFFFECACA)),
-                  right: BorderSide(color: Color(0xFFFECACA)),
-                  bottom: BorderSide(color: Color(0xFFFECACA)),
+                border: Border(
+                  left: BorderSide(color: isDontKnowOnly ? const Color(0xFF4338CA) : AppTheme.danger, width: 4),
+                  top: BorderSide(color: isDontKnowOnly ? const Color(0xFFC7D2FE) : const Color(0xFFFECACA)),
+                  right: BorderSide(color: isDontKnowOnly ? const Color(0xFFC7D2FE) : const Color(0xFFFECACA)),
+                  bottom: BorderSide(color: isDontKnowOnly ? const Color(0xFFC7D2FE) : const Color(0xFFFECACA)),
                 ),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '오답 주의 포인트 (${item.wrongCount}회 누적 오답)',
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppTheme.danger),
+                    isDontKnowOnly
+                        ? '모르겠음 복습 포인트 (${item.dontKnowCount}회 모르겠음)'
+                        : '오답 주의 포인트 (${item.wrongCount}회 누적 오답)',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                      color: isDontKnowOnly ? const Color(0xFF4338CA) : AppTheme.danger,
+                    ),
                   ),
                   const SizedBox(height: 5),
                   Text(
-                    item.wrongCount >= 3
-                        ? '반복 혼동 구간입니다. 아래 핵심 해설과 근거 출처를 확인하고 즉시 재도전하세요.'
-                        : '지난 복습($lastDate)에서 정답과 혼동했습니다. 원리를 한 줄로 떠올려 보세요.',
+                    isDontKnowOnly
+                        ? '오답 통계에는 포함되지 않고 모르겠음으로 별도 등록된 문항입니다. 아래 해설을 보고 복수전에 도전하세요.'
+                        : (item.wrongCount >= 3
+                            ? '반복 혼동 구간입니다. 아래 핵심 해설과 근거 출처를 확인하고 즉시 재도전하세요.'
+                            : '지난 복습($lastDate)에서 정답과 혼동했습니다. 원리를 한 줄로 떠올려 보세요.'),
                     style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppTheme.textPrimary, height: 1.4),
                   ),
                 ],

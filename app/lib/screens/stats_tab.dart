@@ -409,7 +409,9 @@ class _StatsTabState extends State<StatsTab> {
                       ),
                     ),
                     Text(
-                      '취약: ${s.$3}',
+                      (stat != null && (stat.wrong > 0 || stat.dontKnow > 0))
+                          ? '오답 ${stat.wrong} · 모르겠음 ${stat.dontKnow}'
+                          : '취약: ${s.$3}',
                       style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF64748B)),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -427,6 +429,8 @@ class _StatsTabState extends State<StatsTab> {
               Expanded(child: _MiniKpi('${stats.weekSolved}문제', '주간 풀이')),
               const SizedBox(width: 8),
               Expanded(child: _MiniKpi('${stats.todaySkipCount}회', '오늘 도망')),
+              const SizedBox(width: 8),
+              Expanded(child: _MiniKpi('${stats.weekDontKnow}문제', '모르겠음 (복습행)')),
             ],
           ),
           const SizedBox(height: 10),
@@ -602,6 +606,8 @@ class _StatsTabState extends State<StatsTab> {
 
   (String, Color, Color, Color) _logBadge(String kind) {
     switch (kind) {
+      case 'dont_know':
+        return ('모르겠음 → 복습장', const Color(0xFF4338CA), const Color(0xFFEEF2FF), const Color(0xFFC7D2FE));
       case 'skipped':
         return ('무시하기 도망', const Color(0xFFB45309), const Color(0xFFFFFBEB), const Color(0xFFFDE68A));
       case 'game_proceeded':

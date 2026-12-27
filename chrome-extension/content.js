@@ -661,7 +661,7 @@
     startWebSpeechFallback(q, targetLang);
   }
 
-  async function submitAnswer({ user_answer = null, self_grade = null, spoken_transcript = null }) {
+  async function submitAnswer({ user_answer = null, self_grade = null, spoken_transcript = null, dont_know = false }) {
     const q = currentQuestion();
     if (!q || state.isLoading) return;
     stopPlaybackAndMic();
@@ -677,6 +677,7 @@
         user_answer,
         self_grade,
         spoken_transcript,
+        dont_know: Boolean(dont_know),
         elapsed_ms
       }
     });
@@ -1080,6 +1081,13 @@
     const r = state.submitResult || {};
     const q = currentQuestion() || {};
     const isCorrect = Boolean(r.is_correct);
+    const isDontKnow = Boolean(r.is_dont_know);
+    const bannerClass = isDontKnow ? "dont-know" : isCorrect ? "correct" : "wrong";
+    const bannerText = isDontKnow
+      ? "🤔 모르겠음 · 오답 집계 없이 복습장에 등록됨"
+      : isCorrect
+        ? "✅ 정답입니다!"
+        : "❌ 아쉽습니다!";
     const required = state.gate?.required_questions || state.questions.length || 1;
     const isLast = state.currentIndex + 1 >= required || state.currentIndex + 1 >= state.questions.length;
     const duration = state.gate?.unlock_duration_minutes || 15;
@@ -1117,9 +1125,9 @@
 
     return `
       <div class="sg-result-box">
-        <div class="sg-result-banner ${isCorrect ? "correct" : "wrong"}">
-          <span>${isCorrect ? "✅ 정답입니다!" : "❌ 아쉽습니다!"}</span>
-          ${simPct && (q.question_type === "speaking" || q.question_type === "short_answer")
+        <div class="sg-result-banner ${bannerClass}">
+          <span>${bannerText}</span>
+          ${simPct && !isDontKnow && (q.question_type === "speaking" || q.question_type === "short_answer")
             ? `<span style="font-size:13px;opacity:0.9;">유사도 ${simPct}</span>`
             : ""}
         </div>
@@ -1244,7 +1252,10 @@
           ${state.errorMsg ? `<div class="sg-error">${escapeHtml(state.errorMsg)}</div>` : ""}
           ${buildInteractionHtml(q)}
           <div class="sg-footer">
-            <button type="button" id="sg-skip-btn" class="sg-btn-skip">오늘은 무시하기 (건너뛰기)</button>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <button type="button" id="sg-skip-btn" class="sg-btn-skip">오늘은 무시하기 (건너뛰기)</button>
+              <button type="button" id="sg-dont-know-btn" class="sg-btn-dont-know">🤔 모르겠습니다</button>
+            </div>
             <div class="sg-footer-right">
               <span style="font-size:12px;color:#64748b;">정답 제출 후 해설 & 과거 이력 확인</span>
             </div>
@@ -1267,6 +1278,9 @@
     });
     mount.querySelector("#sg-silent-btn")?.addEventListener("click", handleToggleSilentMode);
     mount.querySelector("#sg-skip-btn")?.addEventListener("click", handleSkip);
+    mount.querySelector("#sg-dont-know-btn")?.addEventListener("click", () => {
+      submitAnswer({ dont_know: true });
+    });
 
     mount.querySelectorAll(".sg-choice-btn").forEach((btn) => {
       btn.addEventListener("click", () => {

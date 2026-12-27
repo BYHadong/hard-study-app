@@ -106,11 +106,12 @@ class CommanderTab extends StatelessWidget {
         isOfflineMode: controller.offlineModeActive,
         ttsService: controller.tts,
         sttService: controller.stt,
-        onSubmit: ({userAnswer, selfGrade, spokenTranscript}) async {
+        onSubmit: ({userAnswer, selfGrade, spokenTranscript, dontKnow = false}) async {
           await controller.submitAnswer(
             userAnswer: userAnswer,
             selfGrade: selfGrade,
             spokenTranscript: spokenTranscript,
+            dontKnow: dontKnow,
           );
         },
         onNext: () async {
@@ -271,6 +272,21 @@ class CommanderTab extends StatelessWidget {
             Expanded(child: _statCell('${stats?.todaySkipCount ?? 0}', '오늘 도망', AppTheme.warningDark)),
           ],
         ),
+        if ((stats?.todayDontKnow ?? 0) > 0 || (stats?.weekDontKnow ?? 0) > 0) ...[
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+            decoration: BoxDecoration(
+              color: const Color(0xFFEEF2FF),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: const Color(0xFFC7D2FE)),
+            ),
+            child: Text(
+              '모르겠음 복습행 · 오늘 ${stats?.todayDontKnow ?? 0}건 / 이번 주 ${stats?.weekDontKnow ?? 0}건',
+              style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF4338CA)),
+            ),
+          ),
+        ],
         const SizedBox(height: 16),
 
         // Subject-specific reference card (Physics/Japanese) OR Mastery bars
@@ -371,8 +387,18 @@ class CommanderTab extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        '${subjectLabel(item.subjectCode)} · 오답 ${item.wrongCount}회',
-                        style: const TextStyle(fontSize: 11.5, color: AppTheme.dangerDark, fontWeight: FontWeight.w600),
+                        (item.wrongCount == 0 && item.dontKnowCount > 0)
+                            ? '${subjectLabel(item.subjectCode)} · 모르겠음 ${item.dontKnowCount}회'
+                            : (item.wrongCount > 0 && item.dontKnowCount > 0)
+                                ? '${subjectLabel(item.subjectCode)} · 오답 ${item.wrongCount}회 · 모르겠음 ${item.dontKnowCount}회'
+                                : '${subjectLabel(item.subjectCode)} · 오답 ${item.wrongCount}회',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          color: (item.wrongCount == 0 && item.dontKnowCount > 0)
+                              ? const Color(0xFF4338CA)
+                              : AppTheme.dangerDark,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ],
                   ),

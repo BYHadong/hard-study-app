@@ -598,6 +598,7 @@ async function handleSubmitQuiz(payload) {
           user_answer: payload.user_answer ?? null,
           self_grade: payload.self_grade ?? null,
           spoken_transcript: payload.spoken_transcript ?? null,
+          dont_know: Boolean(payload.dont_know),
           elapsed_ms: Number(payload.elapsed_ms || 0)
         })
       },
@@ -617,9 +618,13 @@ async function handleSubmitQuiz(payload) {
     const lastAttempt = prior.length > 0 ? prior[prior.length - 1].created_at : null;
 
     let isCorrect = false;
+    let isDontKnow = Boolean(payload.dont_know);
     let similarity = 0.0;
     const answerStr = String(q.answer || q.self_grade_solution || "");
-    if (payload.self_grade) {
+    if (isDontKnow) {
+      isCorrect = false;
+      similarity = 0.0;
+    } else if (payload.self_grade) {
       isCorrect = payload.self_grade === "good" || payload.self_grade === "hard";
       similarity = payload.self_grade === "good" ? 1.0 : payload.self_grade === "hard" ? 0.7 : 0.0;
     } else {
@@ -651,6 +656,7 @@ async function handleSubmitQuiz(payload) {
     return {
       question_id: payload.question_id,
       is_correct: isCorrect,
+      is_dont_know: isDontKnow,
       similarity_score: Number(similarity.toFixed(2)),
       correct_answer: answerStr,
       explanation: q.explanation || "오프라인 캐시 해설입니다. 서버 연결 시 상세 기록이 동기화됩니다.",

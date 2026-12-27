@@ -249,6 +249,7 @@ class QuizQuestion {
 class HistoryReminder {
   final int previousAttempts;
   final int previousWrongCount;
+  final int previousDontKnowCount;
   final String? lastAttemptedAt;
   final int? daysSinceLast;
   final String message;
@@ -256,6 +257,7 @@ class HistoryReminder {
   const HistoryReminder({
     required this.previousAttempts,
     required this.previousWrongCount,
+    this.previousDontKnowCount = 0,
     this.lastAttemptedAt,
     this.daysSinceLast,
     required this.message,
@@ -264,6 +266,7 @@ class HistoryReminder {
   factory HistoryReminder.fromJson(Map<String, dynamic> json) => HistoryReminder(
         previousAttempts: (json['previous_attempts'] as num?)?.toInt() ?? 0,
         previousWrongCount: (json['previous_wrong_count'] as num?)?.toInt() ?? 0,
+        previousDontKnowCount: (json['previous_dont_know_count'] as num?)?.toInt() ?? 0,
         lastAttemptedAt: json['last_attempted_at'] as String?,
         daysSinceLast: (json['days_since_last'] as num?)?.toInt(),
         message: json['message'] as String? ?? '처음 풀어본 문제입니다.',
@@ -273,6 +276,7 @@ class HistoryReminder {
 class QuizSubmitResult {
   final int questionId;
   final bool isCorrect;
+  final bool isDontKnow;
   final double similarityScore;
   final String correctAnswer;
   final String explanation;
@@ -285,6 +289,7 @@ class QuizSubmitResult {
   const QuizSubmitResult({
     required this.questionId,
     required this.isCorrect,
+    this.isDontKnow = false,
     required this.similarityScore,
     required this.correctAnswer,
     required this.explanation,
@@ -300,6 +305,7 @@ class QuizSubmitResult {
     return QuizSubmitResult(
       questionId: (json['question_id'] as num?)?.toInt() ?? 0,
       isCorrect: json['is_correct'] as bool? ?? false,
+      isDontKnow: json['is_dont_know'] as bool? ?? false,
       similarityScore: (json['similarity_score'] as num?)?.toDouble() ?? 0.0,
       correctAnswer: json['correct_answer'] as String? ?? '',
       explanation: json['explanation'] as String? ?? '',
@@ -379,9 +385,18 @@ class WrongNoteItem {
   final String questionType;
   final String prompt;
   final String? furiganaPrompt;
+  final String? hint;
+  final String? ttsText;
+  final String? ttsLang;
+  final List<String>? choices;
+  final List<String>? wordBlocks;
+  final Map<String, String>? wordBlockReadings;
+  final bool isSelfGraded;
+  final String? selfGradeSolution;
   final String correctAnswer;
   final String explanation;
   final int wrongCount;
+  final int dontKnowCount;
   final String? lastAttemptedAt;
   final String? nextReviewAt;
   final List<SourceReference> references;
@@ -394,9 +409,18 @@ class WrongNoteItem {
     required this.questionType,
     required this.prompt,
     this.furiganaPrompt,
+    this.hint,
+    this.ttsText,
+    this.ttsLang,
+    this.choices,
+    this.wordBlocks,
+    this.wordBlockReadings,
+    this.isSelfGraded = false,
+    this.selfGradeSolution,
     required this.correctAnswer,
     required this.explanation,
     required this.wrongCount,
+    this.dontKnowCount = 0,
     this.lastAttemptedAt,
     this.nextReviewAt,
     this.references = const [],
@@ -405,6 +429,19 @@ class WrongNoteItem {
 
   factory WrongNoteItem.fromJson(Map<String, dynamic> json) {
     final rawRefs = json['references'];
+    final rawChoices = json['choices'];
+    final rawBlocks = json['word_blocks'];
+    final rawReadings = json['word_block_readings'];
+    Map<String, String>? readings;
+    if (rawReadings is Map) {
+      readings = {};
+      rawReadings.forEach((k, v) {
+        if (k != null && v != null && k.toString().isNotEmpty && v.toString().trim().isNotEmpty) {
+          readings![k.toString()] = v.toString().trim();
+        }
+      });
+      if (readings.isEmpty) readings = null;
+    }
     return WrongNoteItem(
       questionId: (json['question_id'] as num?)?.toInt() ?? 0,
       subjectCode: json['subject_code'] as String? ?? 'Japanese',
@@ -412,9 +449,18 @@ class WrongNoteItem {
       questionType: json['question_type'] as String? ?? 'mcq',
       prompt: json['prompt'] as String? ?? '',
       furiganaPrompt: json['furigana_prompt'] as String?,
+      hint: json['hint'] as String?,
+      ttsText: json['tts_text'] as String?,
+      ttsLang: json['tts_lang'] as String?,
+      choices: rawChoices is List ? rawChoices.map((e) => e.toString()).toList() : null,
+      wordBlocks: rawBlocks is List ? rawBlocks.map((e) => e.toString()).toList() : null,
+      wordBlockReadings: readings,
+      isSelfGraded: json['is_self_graded'] as bool? ?? (json['question_type'] == 'self_grade'),
+      selfGradeSolution: json['self_grade_solution'] as String?,
       correctAnswer: json['correct_answer'] as String? ?? '',
       explanation: json['explanation'] as String? ?? '',
       wrongCount: (json['wrong_count'] as num?)?.toInt() ?? 0,
+      dontKnowCount: (json['dont_know_count'] as num?)?.toInt() ?? 0,
       lastAttemptedAt: json['last_attempted_at'] as String?,
       nextReviewAt: json['next_review_at'] as String?,
       references: rawRefs is List
@@ -423,16 +469,44 @@ class WrongNoteItem {
       consensusNote: json['consensus_note'] as String?,
     );
   }
+
+  QuizQuestion toReplayQuestion() => QuizQuestion(
+        id: questionId,
+        subjectCode: subjectCode,
+        subjectName: subjectName.isEmpty ? subjectLabel(subjectCode) : subjectName,
+        questionType: questionType,
+        prompt: prompt,
+        furiganaPrompt: furiganaPrompt,
+        hint: hint,
+        ttsText: ttsText,
+        ttsLang: ttsLang,
+        choices: choices,
+        wordBlocks: wordBlocks,
+        wordBlockReadings: wordBlockReadings,
+        isSelfGraded: isSelfGraded || questionType == 'self_grade',
+        selfGradeSolution: selfGradeSolution ??
+            (questionType == 'self_grade' ? '$correctAnswer\n\n$explanation' : null),
+        offlineAnswer: correctAnswer,
+        offlineExplanation: explanation,
+        offlineReferences: references,
+        offlineConsensusNote: consensusNote,
+        sourceCount: references.length,
+        sourceProviders: references.map((r) => r.provider).toList(),
+      );
 }
 
 class SubjectStat {
   final int solved;
   final int correct;
+  final int wrong;
+  final int dontKnow;
   final double accuracy;
 
   const SubjectStat({
     required this.solved,
     required this.correct,
+    this.wrong = 0,
+    this.dontKnow = 0,
     required this.accuracy,
   });
 
@@ -440,9 +514,17 @@ class SubjectStat {
     if (json is Map<String, dynamic>) {
       final solved = (json['solved'] as num?)?.toInt() ?? (json['total'] as num?)?.toInt() ?? 0;
       final correct = (json['correct'] as num?)?.toInt() ?? 0;
+      final wrong = (json['wrong'] as num?)?.toInt() ?? (solved - correct).clamp(0, solved);
+      final dontKnow = (json['dont_know'] as num?)?.toInt() ?? 0;
       final accRaw = (json['accuracy'] as num?)?.toDouble();
       final accuracy = accRaw ?? (solved > 0 ? correct / solved : 0.0);
-      return SubjectStat(solved: solved, correct: correct, accuracy: accuracy);
+      return SubjectStat(
+        solved: solved,
+        correct: correct,
+        wrong: wrong,
+        dontKnow: dontKnow,
+        accuracy: accuracy,
+      );
     }
     return const SubjectStat(solved: 0, correct: 0, accuracy: 0.0);
   }
@@ -453,12 +535,14 @@ class DailyStat {
   final String dayLabel;
   final int solved;
   final int skipped;
+  final int dontKnow;
 
   const DailyStat({
     required this.date,
     required this.dayLabel,
     required this.solved,
     required this.skipped,
+    this.dontKnow = 0,
   });
 
   factory DailyStat.fromJson(Map<String, dynamic> json) => DailyStat(
@@ -466,6 +550,7 @@ class DailyStat {
         dayLabel: json['day_label'] as String? ?? '',
         solved: (json['solved'] as num?)?.toInt() ?? 0,
         skipped: (json['skipped'] as num?)?.toInt() ?? 0,
+        dontKnow: (json['dont_know'] as num?)?.toInt() ?? 0,
       );
 }
 
@@ -493,7 +578,12 @@ class RecentActivityLog {
 class StatsSummary {
   final int todaySolved;
   final int todayCorrect;
+  final int todayWrong;
+  final int todayDontKnow;
   final int weekSolved;
+  final int weekWrong;
+  final int weekDontKnow;
+  final int totalDontKnow;
   final double weekAccuracy;
   final int defendedCount;
   final int todaySkipCount;
@@ -511,7 +601,12 @@ class StatsSummary {
   const StatsSummary({
     required this.todaySolved,
     required this.todayCorrect,
+    this.todayWrong = 0,
+    this.todayDontKnow = 0,
     required this.weekSolved,
+    this.weekWrong = 0,
+    this.weekDontKnow = 0,
+    this.totalDontKnow = 0,
     required this.weekAccuracy,
     required this.defendedCount,
     required this.todaySkipCount,
@@ -550,7 +645,12 @@ class StatsSummary {
     return StatsSummary(
       todaySolved: (json['today_solved'] as num?)?.toInt() ?? 0,
       todayCorrect: (json['today_correct'] as num?)?.toInt() ?? 0,
+      todayWrong: (json['today_wrong'] as num?)?.toInt() ?? 0,
+      todayDontKnow: (json['today_dont_know'] as num?)?.toInt() ?? 0,
       weekSolved: (json['week_solved'] as num?)?.toInt() ?? 0,
+      weekWrong: (json['week_wrong'] as num?)?.toInt() ?? 0,
+      weekDontKnow: (json['week_dont_know'] as num?)?.toInt() ?? 0,
+      totalDontKnow: (json['total_dont_know'] as num?)?.toInt() ?? 0,
       weekAccuracy: (json['week_accuracy'] as num?)?.toDouble() ?? 0.0,
       defendedCount: (json['defended_count'] as num?)?.toInt() ?? 0,
       todaySkipCount: (json['today_skip_count'] as num?)?.toInt() ?? 0,
@@ -628,6 +728,7 @@ class QueuedAttempt {
   final String? spokenTranscript;
   final int elapsedMs;
   final bool isCorrect;
+  final bool isDontKnow;
   final String attemptedAt;
 
   const QueuedAttempt({
@@ -637,6 +738,7 @@ class QueuedAttempt {
     this.spokenTranscript,
     required this.elapsedMs,
     required this.isCorrect,
+    this.isDontKnow = false,
     required this.attemptedAt,
   });
 
@@ -647,6 +749,7 @@ class QueuedAttempt {
         'spoken_transcript': spokenTranscript,
         'elapsed_ms': elapsedMs,
         'is_correct': isCorrect,
+        'is_dont_know': isDontKnow,
         'attempted_at': attemptedAt,
       };
 
@@ -657,6 +760,7 @@ class QueuedAttempt {
         spokenTranscript: json['spoken_transcript'] as String?,
         elapsedMs: (json['elapsed_ms'] as num?)?.toInt() ?? 0,
         isCorrect: json['is_correct'] as bool? ?? false,
+        isDontKnow: json['is_dont_know'] as bool? ?? false,
         attemptedAt: json['attempted_at'] as String? ?? '',
       );
 }

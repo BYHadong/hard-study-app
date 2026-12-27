@@ -69,6 +69,7 @@ class ApiClient {
     String? selfGrade,
     String? spokenTranscript,
     int elapsedMs = 0,
+    bool dontKnow = false,
   }) async {
     final body = jsonEncode({
       'question_id': questionId,
@@ -76,6 +77,7 @@ class ApiClient {
       'self_grade': selfGrade,
       'spoken_transcript': spokenTranscript,
       'elapsed_ms': elapsedMs,
+      'dont_know': dontKnow,
     });
     final res = await _client
         .post(_uri('/api/quiz/submit'), headers: _jsonHeaders, body: body)

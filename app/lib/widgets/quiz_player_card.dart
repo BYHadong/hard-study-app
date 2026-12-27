@@ -59,6 +59,7 @@ class QuizPlayerCard extends StatefulWidget {
     String? userAnswer,
     String? selfGrade,
     String? spokenTranscript,
+    bool dontKnow,
   }) onSubmit;
   final Future<void> Function() onNext;
   final VoidCallback onSkip;
@@ -643,6 +644,20 @@ class _QuizPlayerCardState extends State<QuizPlayerCard> {
                           ),
                         if (!hasResult)
                           OutlinedButton.icon(
+                            key: const Key('dont_know_button'),
+                            onPressed: widget.submitting ? null : () => widget.onSubmit(dontKnow: true),
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(0, 44),
+                              backgroundColor: const Color(0xFFEEF2FF),
+                              foregroundColor: const Color(0xFF4338CA),
+                              iconColor: const Color(0xFF4338CA),
+                              side: const BorderSide(color: Color(0xFFC7D2FE)),
+                            ),
+                            icon: const Icon(Icons.help_outline_rounded, size: 17),
+                            label: const Text('모르겠습니다'),
+                          ),
+                        if (!hasResult)
+                          OutlinedButton.icon(
                             onPressed: widget.submitting ? null : widget.onSkip,
                             style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
                             icon: const Icon(Icons.directions_run_rounded, size: 16),
@@ -1123,9 +1138,15 @@ class _QuizPlayerCardState extends State<QuizPlayerCard> {
   }
 
   Widget _buildResultPanel(QuizSubmitResult res) {
-    final color = res.isCorrect ? AppTheme.successDark : AppTheme.dangerDark;
-    final bg = res.isCorrect ? AppTheme.successSoft : AppTheme.dangerSoft;
-    final border = res.isCorrect ? AppTheme.successBorder : AppTheme.dangerBorder;
+    final color = res.isDontKnow
+        ? const Color(0xFF4338CA)
+        : (res.isCorrect ? AppTheme.successDark : AppTheme.dangerDark);
+    final bg = res.isDontKnow
+        ? const Color(0xFFEEF2FF)
+        : (res.isCorrect ? AppTheme.successSoft : AppTheme.dangerSoft);
+    final border = res.isDontKnow
+        ? const Color(0xFFC7D2FE)
+        : (res.isCorrect ? AppTheme.successBorder : AppTheme.dangerBorder);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1143,13 +1164,32 @@ class _QuizPlayerCardState extends State<QuizPlayerCard> {
             children: [
               Row(
                 children: [
-                  Icon(res.isCorrect ? Icons.check_circle_rounded : Icons.cancel_rounded, color: color),
+                  Icon(
+                    res.isDontKnow
+                        ? Icons.help_outline_rounded
+                        : (res.isCorrect ? Icons.check_circle_rounded : Icons.cancel_rounded),
+                    color: color,
+                  ),
                   const SizedBox(width: 8),
-                  Text(res.isCorrect ? '정답입니다!' : '아쉽네요, 오답입니다.', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: color)),
-                  const Spacer(),
-                  Text('일치도 ${(res.similarityScore * 100).round()}%', style: const TextStyle(fontSize: 12.5, color: AppTheme.textSecondary)),
+                  Expanded(
+                    child: Text(
+                      res.isDontKnow
+                          ? '모르겠음 · 정답 확인 및 복습장 등록'
+                          : (res.isCorrect ? '정답입니다!' : '아쉽네요, 오답입니다.'),
+                      style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: color),
+                    ),
+                  ),
+                  if (!res.isDontKnow)
+                    Text('일치도 ${(res.similarityScore * 100).round()}%', style: const TextStyle(fontSize: 12.5, color: AppTheme.textSecondary)),
                 ],
               ),
+              if (res.isDontKnow) ...[
+                const SizedBox(height: 6),
+                const Text(
+                  '오답 통계에는 잡히지 않으며, 모르겠음 항목으로 별도 집계되어 오답 복습장에 추가되었습니다.',
+                  style: TextStyle(fontSize: 12.5, height: 1.4, color: Color(0xFF3730A3), fontWeight: FontWeight.w600),
+                ),
+              ],
               const SizedBox(height: 8),
               Text('정답: ${res.correctAnswer}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: AppTheme.textPrimary)),
               if (res.explanation.isNotEmpty) ...[

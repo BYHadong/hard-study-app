@@ -514,6 +514,64 @@ def test_word_blocks_and_choices_shuffled_without_order_leak(client: TestClient)
     assert sub.json()["is_correct"] is True
 
 
+def test_dont_know_queues_review_without_wrong_stat_penalty(client: TestClient):
+    pack = client.get("/api/sync/pack?limit=150").json()["questions"]
+    cs_mcqs = [q for q in pack if q["subject_code"] == "CS" and q["question_type"] == "mcq"]
+    q1, q2 = cs_mcqs[0], cs_mcqs[1]
+
+    # Q1: answered correctly
+    r1 = client.post(
+        "/api/quiz/submit",
+        json={"question_id": q1["id"], "user_answer": q1["answer"], "elapsed_ms": 800},
+    )
+    assert r1.status_code == 200
+    assert r1.json()["is_correct"] is True
+    assert r1.json()["is_dont_know"] is False
+
+    # Q2: pressed "모르겠습니다" (dont_know=True)
+    r2 = client.post(
+        "/api/quiz/submit",
+        json={"question_id": q2["id"], "dont_know": True, "elapsed_ms": 300},
+    )
+    assert r2.status_code == 200
+    d2 = r2.json()
+    assert d2["is_dont_know"] is True
+    assert d2["is_correct"] is False
+    assert d2["correct_answer"] == q2["answer"]
+    assert len(d2["references"]) >= 3
+
+    # Stats must isolate dont_know from wrong and accuracy!
+    st = client.get("/api/stats/summary").json()
+    assert st["week_accuracy"] == 100.0
+    assert st["today_wrong"] == 0
+    assert st["today_dont_know"] == 1
+    assert st["today_solved"] == 1
+    assert st["by_subject"]["CS"]["dont_know"] == 1
+    assert st["by_subject"]["CS"]["wrong"] == 0
+    assert st["by_subject"]["CS"]["accuracy"] == 1.0
+    assert st["weekly_daily"][-1]["dont_know"] == 1
+    assert st["recent_logs"][0]["kind"] == "dont_know"
+
+    # Q2 must appear in /api/wrong-notes with wrong_count=0, dont_know_count=1 and full replay fields
+    wn = client.get("/api/wrong-notes?subject=CS").json()["items"]
+    matched = next(i for i in wn if i["question_id"] == q2["id"])
+    assert matched["wrong_count"] == 0
+    assert matched["dont_know_count"] == 1
+    assert matched["choices"] is not None
+    assert matched["hint"]
+
+    # 2nd attempt on Q2 reports previous_dont_know_count == 1 in history_reminder
+    r2_again = client.post(
+        "/api/quiz/submit",
+        json={"question_id": q2["id"], "user_answer": q2["answer"], "elapsed_ms": 700},
+    )
+    assert r2_again.status_code == 200
+    hr = r2_again.json()["history_reminder"]
+    assert hr["previous_dont_know_count"] == 1
+    assert hr["previous_wrong_count"] == 0
+    assert "모르겠음" in hr["message"]
+
+
 def test_hints_and_non_spoiler_furigana(client: TestClient):
     pack = client.get("/api/sync/pack?limit=150").json()["questions"]
     assert len(pack) >= 44

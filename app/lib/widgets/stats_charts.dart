@@ -23,6 +23,7 @@ class WeeklyStackedBarChart extends StatelessWidget {
           ];
 
     final solvedSum = data.fold<int>(0, (acc, e) => acc + e.solved);
+    final dontKnowSum = data.fold<int>(0, (acc, e) => acc + e.dontKnow);
     final skipSum = data.fold<int>(0, (acc, e) => acc + e.skipped);
 
     return Container(
@@ -36,17 +37,25 @@ class WeeklyStackedBarChart extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          Wrap(
+            spacing: 10,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            alignment: WrapAlignment.spaceBetween,
             children: [
-              const Expanded(
-                child: Text(
-                  '주간 요일별 방어 성공 vs 무시하기 도망',
-                  style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: AppTheme.textPrimary),
-                ),
+              const Text(
+                '주간 요일별 방어 성공 vs 무시하기 도망',
+                style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: AppTheme.textPrimary),
               ),
-              _LegendDot(color: AppTheme.primary, label: '방어 성공 ($solvedSum)'),
-              const SizedBox(width: 12),
-              _LegendDot(color: AppTheme.warning, label: '무시 도망 ($skipSum)'),
+              Wrap(
+                spacing: 10,
+                runSpacing: 4,
+                children: [
+                  _LegendDot(color: AppTheme.primary, label: '방어 성공 ($solvedSum)'),
+                  _LegendDot(color: const Color(0xFF6366F1), label: '모르겠음 ($dontKnowSum)'),
+                  _LegendDot(color: AppTheme.warning, label: '무시 도망 ($skipSum)'),
+                ],
+              ),
             ],
           ),
           const SizedBox(height: 10),
@@ -91,7 +100,7 @@ class _StackedBarPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final maxTotal = items.fold<int>(6, (acc, e) => max(acc, e.solved + e.skipped));
+    final maxTotal = items.fold<int>(6, (acc, e) => max(acc, e.solved + e.dontKnow + e.skipped));
     const leftPad = 26.0;
     const labelH = 22.0;
     const topPad = 16.0;
@@ -130,6 +139,7 @@ class _StackedBarPainter extends CustomPainter {
       final item = items[i];
       final x = leftPad + i * colW + (colW - barW) / 2;
       final solvedH = (item.solved / maxTotal) * chartH;
+      final dkH = (item.dontKnow / maxTotal) * chartH;
       final skipH = (item.skipped / maxTotal) * chartH;
 
       if (solvedH > 0) {
@@ -152,8 +162,20 @@ class _StackedBarPainter extends CustomPainter {
         }
       }
 
+      if (dkH > 0) {
+        final dy = baseLineY - solvedH - dkH - (solvedH > 0 ? 1.5 : 0);
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTWH(x, dy, barW, dkH),
+            const Radius.circular(4),
+          ),
+          Paint()..color = const Color(0xFF6366F1),
+        );
+      }
+
       if (skipH > 0) {
-        final sy = baseLineY - solvedH - skipH - (solvedH > 0 ? 2 : 0);
+        final stackBase = solvedH + dkH + (solvedH > 0 && dkH > 0 ? 1.5 : 0);
+        final sy = baseLineY - stackBase - skipH - (stackBase > 0 ? 2 : 0);
         canvas.drawRRect(
           RRect.fromRectAndRadius(
             Rect.fromLTWH(x, sy, barW, skipH),
@@ -171,7 +193,7 @@ class _StackedBarPainter extends CustomPainter {
         etp.paint(canvas, Offset(x + (barW - etp.width) / 2, sy - etp.height - 2));
       }
 
-      if (solvedH == 0 && skipH == 0) {
+      if (solvedH == 0 && dkH == 0 && skipH == 0) {
         canvas.drawRRect(
           RRect.fromRectAndRadius(Rect.fromLTWH(x, baseLineY - 3, barW, 3), const Radius.circular(2)),
           Paint()..color = AppTheme.hairline,

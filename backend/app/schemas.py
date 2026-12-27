@@ -9,6 +9,7 @@ class QuizSubmitRequest(BaseModel):
     user_answer: Optional[str] = None
     self_grade: Optional[Literal["good", "hard", "again"]] = None
     spoken_transcript: Optional[str] = None
+    dont_know: bool = False
     elapsed_ms: int = Field(default=0, ge=0)
 
 
@@ -47,6 +48,7 @@ class GenerateBatchRequest(BaseModel):
 class SyncAttemptItem(BaseModel):
     question_id: int
     is_correct: bool
+    is_dont_know: bool = False
     user_answer: Optional[str] = None
     self_grade: Optional[str] = None
     elapsed_ms: int = 0

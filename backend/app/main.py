@@ -183,7 +183,14 @@ def _is_blocked_target(conn, target: str, target_type: str) -> bool:
 def _today_summary(conn) -> dict[str, int]:
     start = _today_start_utc()
     row = conn.execute(
-        "SELECT COUNT(*) AS cnt, COALESCE(SUM(is_correct), 0) AS cor FROM attempts WHERE attempted_at >= ?",
+        """
+        SELECT
+            COALESCE(SUM(CASE WHEN COALESCE(is_dont_know, 0) = 0 THEN 1 ELSE 0 END), 0) AS graded_cnt,
+            COALESCE(SUM(CASE WHEN COALESCE(is_dont_know, 0) = 0 AND is_correct = 1 THEN 1 ELSE 0 END), 0) AS cor,
+            COALESCE(SUM(CASE WHEN COALESCE(is_dont_know, 0) = 1 THEN 1 ELSE 0 END), 0) AS dk_cnt
+        FROM attempts
+        WHERE attempted_at >= ?
+        """,
         (start,),
     ).fetchone()
     skip_cnt = conn.execute(
@@ -191,8 +198,9 @@ def _today_summary(conn) -> dict[str, int]:
         (start,),
     ).fetchone()["cnt"]
     return {
-        "solved_count": int(row["cnt"] or 0),
+        "solved_count": int(row["graded_cnt"] or 0),
         "correct_count": int(row["cor"] or 0),
+        "dont_know_count": int(row["dk_cnt"] or 0),
         "skip_count": int(skip_cnt or 0),
     }
 
@@ -495,7 +503,8 @@ def quiz_submit(payload: QuizSubmitRequest):
             """
             SELECT
                 COUNT(*) AS total_attempts,
-                COALESCE(SUM(CASE WHEN is_correct = 0 THEN 1 ELSE 0 END), 0) AS wrong_attempts,
+                COALESCE(SUM(CASE WHEN COALESCE(is_dont_know, 0) = 0 AND is_correct = 0 THEN 1 ELSE 0 END), 0) AS wrong_attempts,
+                COALESCE(SUM(CASE WHEN COALESCE(is_dont_know, 0) = 1 THEN 1 ELSE 0 END), 0) AS dont_know_attempts,
                 MAX(attempted_at) AS last_attempted_at
             FROM attempts
             WHERE question_id = ?
@@ -505,39 +514,52 @@ def quiz_submit(payload: QuizSubmitRequest):
 
         prev_attempts = int(prev_row["total_attempts"] or 0)
         prev_wrong = int(prev_row["wrong_attempts"] or 0)
+        prev_dk = int(prev_row["dont_know_attempts"] or 0)
         last_at = prev_row["last_attempted_at"]
-        history_reminder = format_history_reminder(prev_attempts, prev_wrong, last_at, now=now)
-
-        # Grade current submission
-        is_correct, similarity_score = grade_answer(
-            question_type=q_row["question_type"],
-            answer=q_row["answer"],
-            furigana_prompt=q_row["furigana_prompt"],
-            user_answer=payload.user_answer,
-            self_grade=payload.self_grade,
-            spoken_transcript=payload.spoken_transcript,
+        history_reminder = format_history_reminder(
+            prev_attempts,
+            prev_wrong,
+            last_at,
+            now=now,
+            previous_dont_know_count=prev_dk,
         )
 
-        recorded_answer = (
-            payload.spoken_transcript
-            if q_row["question_type"] == "speaking" and payload.spoken_transcript is not None
-            else payload.user_answer
-        )
+        # Grade current submission (or handle dont_know without penalizing wrong_count)
+        is_dont_know = bool(payload.dont_know)
+        if is_dont_know:
+            is_correct = False
+            similarity_score = 0.0
+            recorded_answer = None
+        else:
+            is_correct, similarity_score = grade_answer(
+                question_type=q_row["question_type"],
+                answer=q_row["answer"],
+                furigana_prompt=q_row["furigana_prompt"],
+                user_answer=payload.user_answer,
+                self_grade=payload.self_grade,
+                spoken_transcript=payload.spoken_transcript,
+            )
+            recorded_answer = (
+                payload.spoken_transcript
+                if q_row["question_type"] == "speaking" and payload.spoken_transcript is not None
+                else payload.user_answer
+            )
 
         # Save attempt
         conn.execute(
             """
             INSERT INTO attempts (
-                question_id, is_correct, similarity_score, user_answer,
+                question_id, is_correct, is_dont_know, similarity_score, user_answer,
                 self_grade, elapsed_ms, attempted_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 payload.question_id,
                 1 if is_correct else 0,
+                1 if is_dont_know else 0,
                 similarity_score,
                 recorded_answer,
-                payload.self_grade,
+                None if is_dont_know else payload.self_grade,
                 payload.elapsed_ms,
                 now_iso,
             ),
@@ -545,42 +567,50 @@ def quiz_submit(payload: QuizSubmitRequest):
 
         # Update SM-2 review schedule
         rs_row = conn.execute(
-            "SELECT ease_factor, interval_days, repetitions, wrong_count FROM review_schedule WHERE question_id = ?",
+            "SELECT ease_factor, interval_days, repetitions, wrong_count, COALESCE(dont_know_count, 0) AS dont_know_count FROM review_schedule WHERE question_id = ?",
             (payload.question_id,),
         ).fetchone()
         ef = float(rs_row["ease_factor"]) if rs_row else 2.5
         interval = float(rs_row["interval_days"]) if rs_row else 0.0
         reps = int(rs_row["repetitions"]) if rs_row else 0
         wrong_cnt = int(rs_row["wrong_count"]) if rs_row else 0
+        dk_cnt = int(rs_row["dont_know_count"]) if rs_row else 0
 
-        new_ef, new_interval, new_reps, new_wrong, next_review_at = update_sm2(
+        new_ef, new_interval, new_reps, new_wrong, new_dk, next_review_at = update_sm2(
             ease_factor=ef,
             interval_days=interval,
             repetitions=reps,
             wrong_count=wrong_cnt,
             is_correct=is_correct,
-            self_grade=payload.self_grade,
+            self_grade=None if is_dont_know else payload.self_grade,
             now=now,
+            dont_know_count=dk_cnt,
+            is_dont_know=is_dont_know,
         )
 
         conn.execute(
             """
-            INSERT INTO review_schedule (question_id, ease_factor, interval_days, repetitions, wrong_count, next_review_at)
-            VALUES (?, ?, ?, ?, ?, ?)
+            INSERT INTO review_schedule (
+                question_id, ease_factor, interval_days, repetitions,
+                wrong_count, dont_know_count, next_review_at
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(question_id) DO UPDATE SET
                 ease_factor=excluded.ease_factor,
                 interval_days=excluded.interval_days,
                 repetitions=excluded.repetitions,
                 wrong_count=excluded.wrong_count,
+                dont_know_count=excluded.dont_know_count,
                 next_review_at=excluded.next_review_at
             """,
-            (payload.question_id, new_ef, new_interval, new_reps, new_wrong, next_review_at),
+            (payload.question_id, new_ef, new_interval, new_reps, new_wrong, new_dk, next_review_at),
         )
         conn.commit()
 
         return {
             "question_id": payload.question_id,
             "is_correct": is_correct,
+            "is_dont_know": is_dont_know,
             "similarity_score": similarity_score,
             "correct_answer": q_row["answer"],
             "explanation": q_row["explanation"],
@@ -1096,7 +1126,7 @@ async def generate_batch(payload: GenerateBatchRequest):
 def wrong_notes(subject: Optional[str] = Query(None)):
     conn = get_connection()
     try:
-        where_sql = "WHERE rs.wrong_count > 0"
+        where_sql = "WHERE (rs.wrong_count > 0 OR COALESCE(rs.dont_know_count, 0) > 0)"
         params: list[Any] = []
         if subject:
             where_sql += " AND s.code = ?"
@@ -1111,19 +1141,28 @@ def wrong_notes(subject: Optional[str] = Query(None)):
                 q.question_type,
                 q.prompt,
                 q.furigana_prompt,
+                q.hint,
+                q.tts_text,
+                q.tts_lang,
+                q.choices_json,
+                q.word_blocks_json,
+                q.word_block_readings_json,
+                q.is_self_graded,
+                q.self_grade_solution,
                 q.answer AS correct_answer,
                 q.explanation,
                 q.references_json,
                 q.consensus_note,
                 q.verification_status,
                 rs.wrong_count,
+                COALESCE(rs.dont_know_count, 0) AS dont_know_count,
                 (SELECT MAX(a.attempted_at) FROM attempts a WHERE a.question_id = q.id) AS last_attempted_at,
                 rs.next_review_at
             FROM review_schedule rs
             JOIN questions q ON q.id = rs.question_id
             JOIN subjects s ON s.id = q.subject_id
             {where_sql}
-            ORDER BY rs.wrong_count DESC, rs.next_review_at ASC
+            ORDER BY (rs.wrong_count + COALESCE(rs.dont_know_count, 0)) DESC, rs.next_review_at ASC
             """,
             params,
         ).fetchall()
@@ -1131,9 +1170,26 @@ def wrong_notes(subject: Optional[str] = Query(None)):
         for r in rows:
             d = dict(r)
             refs_raw = d.pop("references_json", None)
+            raw_choices = json.loads(d.pop("choices_json")) if d.get("choices_json") else None
+            raw_blocks = json.loads(d.pop("word_blocks_json")) if d.get("word_blocks_json") else None
+            shuffled_blocks, shuffled_choices = shuffle_question_options(
+                word_blocks=raw_blocks,
+                choices=raw_choices,
+                answer=d["correct_answer"],
+            )
+            d["choices"] = shuffled_choices
+            d["word_blocks"] = shuffled_blocks
+            d["word_block_readings"] = (
+                json.loads(d.pop("word_block_readings_json"))
+                if d.get("word_block_readings_json")
+                else None
+            )
+            d["is_self_graded"] = bool(d.get("is_self_graded"))
             d["references"] = _parse_references(refs_raw)
             d["consensus_note"] = d.get("consensus_note") or ""
             d["verification_status"] = d.get("verification_status") or "verified"
+            d["wrong_count"] = int(d.get("wrong_count") or 0)
+            d["dont_know_count"] = int(d.get("dont_know_count") or 0)
             items.append(d)
         return {"items": items}
     finally:
@@ -1148,19 +1204,45 @@ def stats_summary():
         week_start = _week_start_utc()
 
         t_row = conn.execute(
-            "SELECT COUNT(*) AS cnt, COALESCE(SUM(is_correct), 0) AS cor FROM attempts WHERE attempted_at >= ?",
+            """
+            SELECT
+                COALESCE(SUM(CASE WHEN COALESCE(is_dont_know, 0) = 0 THEN 1 ELSE 0 END), 0) AS graded,
+                COALESCE(SUM(CASE WHEN COALESCE(is_dont_know, 0) = 0 AND is_correct = 1 THEN 1 ELSE 0 END), 0) AS cor,
+                COALESCE(SUM(CASE WHEN COALESCE(is_dont_know, 0) = 0 AND is_correct = 0 THEN 1 ELSE 0 END), 0) AS wrg,
+                COALESCE(SUM(CASE WHEN COALESCE(is_dont_know, 0) = 1 THEN 1 ELSE 0 END), 0) AS dk
+            FROM attempts
+            WHERE attempted_at >= ?
+            """,
             (today_start,),
         ).fetchone()
-        today_solved = int(t_row["cnt"] or 0)
+        today_solved = int(t_row["graded"] or 0)
         today_correct = int(t_row["cor"] or 0)
+        today_wrong = int(t_row["wrg"] or 0)
+        today_dont_know = int(t_row["dk"] or 0)
 
         w_row = conn.execute(
-            "SELECT COUNT(*) AS cnt, COALESCE(SUM(is_correct), 0) AS cor FROM attempts WHERE attempted_at >= ?",
+            """
+            SELECT
+                COALESCE(SUM(CASE WHEN COALESCE(is_dont_know, 0) = 0 THEN 1 ELSE 0 END), 0) AS graded,
+                COALESCE(SUM(CASE WHEN COALESCE(is_dont_know, 0) = 0 AND is_correct = 1 THEN 1 ELSE 0 END), 0) AS cor,
+                COALESCE(SUM(CASE WHEN COALESCE(is_dont_know, 0) = 0 AND is_correct = 0 THEN 1 ELSE 0 END), 0) AS wrg,
+                COALESCE(SUM(CASE WHEN COALESCE(is_dont_know, 0) = 1 THEN 1 ELSE 0 END), 0) AS dk
+            FROM attempts
+            WHERE attempted_at >= ?
+            """,
             (week_start,),
         ).fetchone()
-        week_solved = int(w_row["cnt"] or 0)
+        week_solved = int(w_row["graded"] or 0)
         week_correct = int(w_row["cor"] or 0)
+        week_wrong = int(w_row["wrg"] or 0)
+        week_dont_know = int(w_row["dk"] or 0)
         week_accuracy = round((week_correct / week_solved) * 100.0, 1) if week_solved > 0 else 0.0
+
+        total_dont_know = int(
+            conn.execute(
+                "SELECT COUNT(*) FROM attempts WHERE COALESCE(is_dont_know, 0) = 1"
+            ).fetchone()[0]
+        )
 
         today_skip = int(
             conn.execute("SELECT COUNT(*) FROM skip_logs WHERE skipped_at >= ?", (today_start,)).fetchone()[0]
@@ -1191,8 +1273,10 @@ def stats_summary():
             SELECT
                 s.code,
                 s.name,
-                COUNT(a.id) AS solved,
-                COALESCE(SUM(a.is_correct), 0) AS correct
+                COALESCE(SUM(CASE WHEN a.id IS NOT NULL AND COALESCE(a.is_dont_know, 0) = 0 THEN 1 ELSE 0 END), 0) AS solved,
+                COALESCE(SUM(CASE WHEN a.id IS NOT NULL AND COALESCE(a.is_dont_know, 0) = 0 AND a.is_correct = 1 THEN 1 ELSE 0 END), 0) AS correct,
+                COALESCE(SUM(CASE WHEN a.id IS NOT NULL AND COALESCE(a.is_dont_know, 0) = 0 AND a.is_correct = 0 THEN 1 ELSE 0 END), 0) AS wrong,
+                COALESCE(SUM(CASE WHEN a.id IS NOT NULL AND COALESCE(a.is_dont_know, 0) = 1 THEN 1 ELSE 0 END), 0) AS dont_know
             FROM subjects s
             LEFT JOIN questions q ON q.subject_id = s.id
             LEFT JOIN attempts a ON a.question_id = q.id AND a.attempted_at >= ?
@@ -1201,14 +1285,18 @@ def stats_summary():
             """,
             (week_start,),
         ).fetchall()
-        by_subject = {
-            r["code"]: {
+        by_subject = {}
+        for r in subj_rows:
+            s_solved = int(r["solved"] or 0)
+            s_correct = int(r["correct"] or 0)
+            by_subject[r["code"]] = {
                 "name": r["name"],
-                "solved": int(r["solved"] or 0),
-                "correct": int(r["correct"] or 0),
+                "solved": s_solved,
+                "correct": s_correct,
+                "wrong": int(r["wrong"] or 0),
+                "dont_know": int(r["dont_know"] or 0),
+                "accuracy": round(s_correct / s_solved, 4) if s_solved > 0 else 0.0,
             }
-            for r in subj_rows
-        }
 
         roast_level, roast_message = build_stats_roast(
             today_solved=today_solved,
@@ -1224,13 +1312,13 @@ def stats_summary():
         weekly_map: dict[str, dict[str, int]] = {}
         for offset in range(6, -1, -1):
             d = (now_dt - timedelta(days=offset)).date()
-            weekly_map[d.isoformat()] = {"solved": 0, "skipped": 0, "weekday": d.weekday()}
+            weekly_map[d.isoformat()] = {"solved": 0, "skipped": 0, "dont_know": 0, "weekday": d.weekday()}
 
         hourly_activity = [0] * 24
 
         attempt_rows = conn.execute(
             """
-            SELECT a.attempted_at, a.is_correct, s.name AS subject_name
+            SELECT a.attempted_at, a.is_correct, COALESCE(a.is_dont_know, 0) AS is_dont_know, s.name AS subject_name
             FROM attempts a
             JOIN questions q ON q.id = a.question_id
             JOIN subjects s ON s.id = q.subject_id
@@ -1245,7 +1333,10 @@ def stats_summary():
                 continue
             key = dt.date().isoformat()
             if key in weekly_map:
-                weekly_map[key]["solved"] += 1
+                if ar["is_dont_know"]:
+                    weekly_map[key]["dont_know"] += 1
+                else:
+                    weekly_map[key]["solved"] += 1
             hourly_activity[dt.hour] += 1
 
         skip_rows = conn.execute(
@@ -1276,6 +1367,7 @@ def stats_summary():
                 "day_label": day_labels[vals["weekday"]],
                 "solved": vals["solved"],
                 "skipped": vals["skipped"],
+                "dont_know": vals["dont_know"],
             }
             for date_str, vals in weekly_map.items()
         ]
@@ -1283,18 +1375,31 @@ def stats_summary():
         # Build recent_logs (up to 8 most recent events across attempts, skips, game events)
         combined_logs: list[tuple[str, dict[str, str]]] = []
         for ar in attempt_rows[:8]:
-            status = "정답" if ar["is_correct"] else "오답"
-            combined_logs.append(
-                (
-                    ar["attempted_at"],
-                    {
-                        "time": ar["attempted_at"],
-                        "target": ar["subject_name"],
-                        "kind": "solved",
-                        "detail": f"{ar['subject_name']} 퀴즈 풀이 ({status})",
-                    },
+            if ar["is_dont_know"]:
+                combined_logs.append(
+                    (
+                        ar["attempted_at"],
+                        {
+                            "time": ar["attempted_at"],
+                            "target": ar["subject_name"],
+                            "kind": "dont_know",
+                            "detail": f"{ar['subject_name']} 모르겠음 → 복습장 등록",
+                        },
+                    )
                 )
-            )
+            else:
+                status = "정답" if ar["is_correct"] else "오답"
+                combined_logs.append(
+                    (
+                        ar["attempted_at"],
+                        {
+                            "time": ar["attempted_at"],
+                            "target": ar["subject_name"],
+                            "kind": "solved",
+                            "detail": f"{ar['subject_name']} 퀴즈 풀이 ({status})",
+                        },
+                    )
+                )
         for sr in skip_rows[:8]:
             combined_logs.append(
                 (
@@ -1330,7 +1435,12 @@ def stats_summary():
         return {
             "today_solved": today_solved,
             "today_correct": today_correct,
+            "today_wrong": today_wrong,
+            "today_dont_know": today_dont_know,
             "week_solved": week_solved,
+            "week_wrong": week_wrong,
+            "week_dont_know": week_dont_know,
+            "total_dont_know": total_dont_know,
             "week_accuracy": week_accuracy,
             "defended_count": defended_count,
             "today_skip_count": today_skip,
@@ -1424,46 +1534,61 @@ def sync_upload(payload: SyncUploadRequest):
             if not exists:
                 continue
             attempted_at = item.attempted_at or now.isoformat()
+            is_dk = bool(item.is_dont_know)
             conn.execute(
                 """
                 INSERT INTO attempts (
-                    question_id, is_correct, similarity_score, user_answer,
+                    question_id, is_correct, is_dont_know, similarity_score, user_answer,
                     self_grade, elapsed_ms, attempted_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     item.question_id,
-                    1 if item.is_correct else 0,
-                    1.0 if item.is_correct else 0.0,
-                    item.user_answer,
-                    item.self_grade,
+                    0 if is_dk else (1 if item.is_correct else 0),
+                    1 if is_dk else 0,
+                    0.0 if is_dk else (1.0 if item.is_correct else 0.0),
+                    None if is_dk else item.user_answer,
+                    None if is_dk else item.self_grade,
                     item.elapsed_ms,
                     attempted_at,
                 ),
             )
             rs_row = conn.execute(
-                "SELECT ease_factor, interval_days, repetitions, wrong_count FROM review_schedule WHERE question_id = ?",
+                "SELECT ease_factor, interval_days, repetitions, wrong_count, COALESCE(dont_know_count, 0) AS dont_know_count FROM review_schedule WHERE question_id = ?",
                 (item.question_id,),
             ).fetchone()
             ef = float(rs_row["ease_factor"]) if rs_row else 2.5
             interval = float(rs_row["interval_days"]) if rs_row else 0.0
             reps = int(rs_row["repetitions"]) if rs_row else 0
             wrong_cnt = int(rs_row["wrong_count"]) if rs_row else 0
-            new_ef, new_interval, new_reps, new_wrong, next_review_at = update_sm2(
-                ef, interval, reps, wrong_cnt, item.is_correct, item.self_grade, now=now
+            dk_cnt = int(rs_row["dont_know_count"]) if rs_row else 0
+            new_ef, new_interval, new_reps, new_wrong, new_dk, next_review_at = update_sm2(
+                ef,
+                interval,
+                reps,
+                wrong_cnt,
+                False if is_dk else item.is_correct,
+                None if is_dk else item.self_grade,
+                now=now,
+                dont_know_count=dk_cnt,
+                is_dont_know=is_dk,
             )
             conn.execute(
                 """
-                INSERT INTO review_schedule (question_id, ease_factor, interval_days, repetitions, wrong_count, next_review_at)
-                VALUES (?, ?, ?, ?, ?, ?)
+                INSERT INTO review_schedule (
+                    question_id, ease_factor, interval_days, repetitions,
+                    wrong_count, dont_know_count, next_review_at
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(question_id) DO UPDATE SET
                     ease_factor=excluded.ease_factor,
                     interval_days=excluded.interval_days,
                     repetitions=excluded.repetitions,
                     wrong_count=excluded.wrong_count,
+                    dont_know_count=excluded.dont_know_count,
                     next_review_at=excluded.next_review_at
                 """,
-                (item.question_id, new_ef, new_interval, new_reps, new_wrong, next_review_at),
+                (item.question_id, new_ef, new_interval, new_reps, new_wrong, new_dk, next_review_at),
             )
             synced_attempts += 1
 

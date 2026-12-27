@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hard_study_app/main.dart';
 import 'package:hard_study_app/models/api_models.dart';
+import 'package:hard_study_app/screens/wrong_notes_tab.dart';
 import 'package:hard_study_app/services/android_gate_bridge.dart';
 import 'package:hard_study_app/services/api_client.dart';
 import 'package:hard_study_app/services/app_controller.dart';
@@ -184,7 +185,7 @@ void main() {
             isOfflineMode: false,
             ttsService: tts,
             sttService: NoopSttService(),
-            onSubmit: ({userAnswer, selfGrade, spokenTranscript}) async {},
+            onSubmit: ({userAnswer, selfGrade, spokenTranscript, dontKnow = false}) async {},
             onNext: () async {},
             onSkip: () {},
           ),
@@ -242,7 +243,7 @@ void main() {
               isOfflineMode: false,
               ttsService: NoopTtsService(),
               sttService: NoopSttService(),
-              onSubmit: ({userAnswer, selfGrade, spokenTranscript}) async {
+              onSubmit: ({userAnswer, selfGrade, spokenTranscript, dontKnow = false}) async {
                 submitted = userAnswer;
               },
               onNext: () async {},
@@ -304,7 +305,7 @@ void main() {
               isOfflineMode: false,
               ttsService: NoopTtsService(),
               sttService: NoopSttService(),
-              onSubmit: ({userAnswer, selfGrade, spokenTranscript}) async {},
+              onSubmit: ({userAnswer, selfGrade, spokenTranscript, dontKnow = false}) async {},
               onNext: () async {},
               onSkip: () {},
             ),
@@ -361,5 +362,137 @@ void main() {
     }
     tester.view.resetPhysicalSize();
     tester.view.resetDevicePixelRatio();
+  });
+
+  testWidgets('dont_know_button submits dontKnow: true, renders Indigo banner, and WrongNotesTab displays 모르겠음 + replays battle', (tester) async {
+    bool? receivedDontKnow;
+    const sampleQ = QuizQuestion(
+      id: 301,
+      subjectCode: 'CS',
+      subjectName: '컴퓨터공학',
+      questionType: 'mcq',
+      prompt: '데드락의 4가지 필요조건 중 아닌 것은?',
+      choices: ['상호 배제', '선점'],
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: QuizPlayerCard(
+              question: sampleQ,
+              position: 1,
+              total: 1,
+              result: null,
+              submitting: false,
+              isOfflineMode: false,
+              ttsService: NoopTtsService(),
+              sttService: NoopSttService(),
+              onSubmit: ({userAnswer, selfGrade, spokenTranscript, dontKnow = false}) async {
+                receivedDontKnow = dontKnow;
+              },
+              onNext: () async {},
+              onSkip: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.byKey(const Key('dont_know_button')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('dont_know_button')));
+    await tester.pump();
+    expect(receivedDontKnow, isTrue);
+
+    const dkResult = QuizSubmitResult(
+      questionId: 301,
+      isCorrect: false,
+      isDontKnow: true,
+      similarityScore: 0.0,
+      correctAnswer: '선점',
+      explanation: '비선점(No Preemption)이 필요조건입니다.',
+      historyReminder: HistoryReminder(
+        previousAttempts: 1,
+        previousWrongCount: 0,
+        previousDontKnowCount: 1,
+        message: "오늘에 '모르겠음'(1회)으로 복습장에 등록했던 문제입니다!",
+      ),
+      nextReviewAt: '2026-12-28T00:00:00Z',
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: QuizPlayerCard(
+              question: sampleQ,
+              position: 1,
+              total: 1,
+              result: dkResult,
+              submitting: false,
+              isOfflineMode: false,
+              ttsService: NoopTtsService(),
+              sttService: NoopSttService(),
+              onSubmit: ({userAnswer, selfGrade, spokenTranscript, dontKnow = false}) async {},
+              onNext: () async {},
+              onSkip: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(find.text('모르겠음 · 정답 확인 및 복습장 등록'), findsOneWidget);
+    expect(find.textContaining('오답 통계에는 잡히지 않으며'), findsOneWidget);
+
+    // WrongNotesTab shows 모르겠음 복습 tile and replays battle items
+    SharedPreferences.setMockInitialValues({});
+    final store = await OfflineStore.create();
+    final controller = AppController(
+      store: store,
+      api: ApiClient(baseUrl: 'http://127.0.0.1:8765'),
+      tts: NoopTtsService(),
+      stt: NoopSttService(),
+      gateBridge: AndroidGateBridge(),
+    );
+    final dkItem = WrongNoteItem.fromJson({
+      'question_id': 301,
+      'subject_code': 'CS',
+      'subject_name': '컴퓨터공학',
+      'question_type': 'mcq',
+      'prompt': '데드락의 4가지 필요조건 중 아닌 것은?',
+      'choices': ['상호 배제', '선점'],
+      'correct_answer': '선점',
+      'explanation': '비선점이 필요조건입니다.',
+      'wrong_count': 0,
+      'dont_know_count': 1,
+    });
+    var jumped = false;
+    controller.launchWrongNotesBattle([dkItem]);
+    expect(controller.sessionTotal, 1);
+    expect(controller.currentQuestion?.questionType, 'mcq');
+    expect(controller.currentQuestion?.choices, ['상호 배제', '선점']);
+
+    tester.view.physicalSize = const Size(1280, 860);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: Scaffold(
+          body: WrongNotesTab(
+            controller: controller,
+            onJumpToCommander: () => jumped = true,
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('모르겠음 복습'), findsOneWidget);
+    expect(jumped, isFalse);
   });
 }

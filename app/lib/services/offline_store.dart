@@ -82,7 +82,12 @@ class OfflineStore {
   Future<void> addQueuedAttempt(QueuedAttempt attempt) async {
     final list = List<QueuedAttempt>.from(loadQueuedAttempts())..add(attempt);
     await _prefs.setString(_keyQueuedAttempts, jsonEncode(list.map((e) => e.toJson()).toList()));
-    await _recordLocalHistory(attempt.questionId, attempt.isCorrect, attempt.attemptedAt);
+    await _recordLocalHistory(
+      attempt.questionId,
+      attempt.isCorrect,
+      attempt.attemptedAt,
+      isDontKnow: attempt.isDontKnow,
+    );
   }
 
   Future<void> clearQueuedAttempts() => _prefs.remove(_keyQueuedAttempts);
@@ -117,6 +122,7 @@ class OfflineStore {
     }
     final attempts = (entry['attempts'] as num?)?.toInt() ?? 0;
     final wrongs = (entry['wrongs'] as num?)?.toInt() ?? 0;
+    final dontKnows = (entry['dont_knows'] as num?)?.toInt() ?? 0;
     final lastAt = entry['last_at'] as String?;
     int? days;
     if (lastAt != null) {
@@ -125,12 +131,21 @@ class OfflineStore {
         days = DateTime.now().difference(parsed).inDays;
       }
     }
-    final msg = wrongs > 0
-        ? '${days != null && days > 0 ? "$days일 전" : "최근"}에도 풀었고, 오프라인 기록 기준 이전 $wrongs번 틀렸습니다!'
-        : '이전에 $attempts번 풀었던 문제입니다. (오프라인 채점)';
+    final whenStr = days != null && days > 0 ? '$days일 전' : '최근';
+    final String msg;
+    if (wrongs > 0 && dontKnows > 0) {
+      msg = '$whenStr에도 봤고, 이전 $wrongs번 오답 · $dontKnows번 모르겠음으로 넘겼던 문제입니다!';
+    } else if (dontKnows > 0) {
+      msg = '$whenStr에 모르겠음($dontKnows회)으로 복습장에 등록했던 문제입니다!';
+    } else if (wrongs > 0) {
+      msg = '$whenStr에도 풀었고, 오프라인 기록 기준 이전 $wrongs번 틀렸습니다!';
+    } else {
+      msg = '이전에 $attempts번 풀었던 문제입니다. (오프라인 채점)';
+    }
     return HistoryReminder(
       previousAttempts: attempts,
       previousWrongCount: wrongs,
+      previousDontKnowCount: dontKnows,
       lastAttemptedAt: lastAt,
       daysSinceLast: days,
       message: msg,
@@ -147,13 +162,19 @@ class OfflineStore {
     }
   }
 
-  Future<void> _recordLocalHistory(int questionId, bool isCorrect, String atIso) async {
+  Future<void> _recordLocalHistory(
+    int questionId,
+    bool isCorrect,
+    String atIso, {
+    bool isDontKnow = false,
+  }) async {
     final map = _loadHistoryMap();
     final key = questionId.toString();
     final prev = (map[key] as Map<String, dynamic>?) ?? {};
     final attempts = ((prev['attempts'] as num?)?.toInt() ?? 0) + 1;
-    final wrongs = ((prev['wrongs'] as num?)?.toInt() ?? 0) + (isCorrect ? 0 : 1);
-    map[key] = {'attempts': attempts, 'wrongs': wrongs, 'last_at': atIso};
+    final wrongs = ((prev['wrongs'] as num?)?.toInt() ?? 0) + (!isCorrect && !isDontKnow ? 1 : 0);
+    final dontKnows = ((prev['dont_knows'] as num?)?.toInt() ?? 0) + (isDontKnow ? 1 : 0);
+    map[key] = {'attempts': attempts, 'wrongs': wrongs, 'dont_knows': dontKnows, 'last_at': atIso};
     await _prefs.setString(_keyHistoryMap, jsonEncode(map));
   }
 }

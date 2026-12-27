@@ -60,6 +60,7 @@ CREATE TABLE IF NOT EXISTS attempts (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     question_id INTEGER NOT NULL,
     is_correct INTEGER NOT NULL,
+    is_dont_know INTEGER NOT NULL DEFAULT 0,
     similarity_score REAL NOT NULL DEFAULT 0.0,
     user_answer TEXT,
     self_grade TEXT,
@@ -74,6 +75,7 @@ CREATE TABLE IF NOT EXISTS review_schedule (
     interval_days REAL NOT NULL DEFAULT 0.0,
     repetitions INTEGER NOT NULL DEFAULT 0,
     wrong_count INTEGER NOT NULL DEFAULT 0,
+    dont_know_count INTEGER NOT NULL DEFAULT 0,
     next_review_at TEXT,
     FOREIGN KEY (question_id) REFERENCES questions(id)
 );
@@ -189,6 +191,18 @@ def init_db(db_path: Path | None = None) -> None:
             conn.execute(
                 "ALTER TABLE questions ADD COLUMN verification_status TEXT NOT NULL DEFAULT 'verified';"
             )
+
+        attempt_cols = {
+            row["name"] for row in conn.execute("PRAGMA table_info(attempts)").fetchall()
+        }
+        if "is_dont_know" not in attempt_cols:
+            conn.execute("ALTER TABLE attempts ADD COLUMN is_dont_know INTEGER NOT NULL DEFAULT 0;")
+
+        rs_cols = {
+            row["name"] for row in conn.execute("PRAGMA table_info(review_schedule)").fetchall()
+        }
+        if "dont_know_count" not in rs_cols:
+            conn.execute("ALTER TABLE review_schedule ADD COLUMN dont_know_count INTEGER NOT NULL DEFAULT 0;")
 
         # Seed questions if empty, otherwise idempotently sync seed hints/furigana/citations in-place
         q_count = conn.execute("SELECT COUNT(*) FROM questions").fetchone()[0]
