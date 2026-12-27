@@ -1,0 +1,723 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
+import 'package:flutter/services.dart' show rootBundle;
+import 'package:http/http.dart' as http;
+import '../models/api_models.dart';
+import '../models/presets.dart';
+import 'text_normalizer.dart';
+
+class EmbeddedLocalServer {
+  final String? storagePath;
+  final List<Map<String, dynamic>>? initialQuestions;
+  HttpServer? _server;
+  int _port = 0;
+
+  Map<String, dynamic> _state = {};
+  final Random _rng = Random();
+
+  EmbeddedLocalServer({
+    this.storagePath,
+    this.initialQuestions,
+  });
+
+  bool get isRunning => _server != null;
+  int get port => _port;
+  String get baseUrl => 'http://127.0.0.1:$_port';
+
+  String _resolveStoragePath() {
+    if (storagePath != null && storagePath!.isNotEmpty) return storagePath!;
+    final localAppData = Platform.environment['LOCALAPPDATA'] ?? Directory.systemTemp.path;
+    return '$localAppData${Platform.pathSeparator}HardStudyApp${Platform.pathSeparator}local_study_state_v1.json';
+  }
+
+  Future<bool> start({int preferredPort = 8765}) async {
+    if (_server != null) return true;
+    await _loadOrSeedState();
+
+    // Try 0.0.0.0:preferredPort first (so Chrome extension & LAN Android can connect too),
+    // then fall back to 127.0.0.1:0 if occupied.
+    try {
+      _server = await HttpServer.bind(InternetAddress.anyIPv4, preferredPort, shared: false);
+    } catch (_) {
+      try {
+        _server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0, shared: false);
+      } catch (_) {
+        return false;
+      }
+    }
+    _port = _server!.port;
+    _server!.listen(_handleRequest, onError: (_) {});
+    return true;
+  }
+
+  Future<void> stop() async {
+    final s = _server;
+    _server = null;
+    _port = 0;
+    if (s != null) {
+      await s.close(force: true);
+    }
+  }
+
+  Future<void> _loadOrSeedState() async {
+    final file = File(_resolveStoragePath());
+    if (await file.exists()) {
+      try {
+        final raw = await file.readAsString();
+        final decoded = jsonDecode(raw) as Map<String, dynamic>;
+        if (decoded['questions'] is List && (decoded['questions'] as List).isNotEmpty) {
+          _state = decoded;
+          _ensureDefaultKeys();
+          return;
+        }
+      } catch (_) {}
+    }
+
+    var questions = initialQuestions ?? <Map<String, dynamic>>[];
+    if (questions.isEmpty) {
+      try {
+        final raw = await rootBundle.loadString('assets/seed_pack.json');
+        final decoded = jsonDecode(raw) as Map<String, dynamic>;
+        final list = decoded['questions'] as List? ?? const [];
+        questions = list.whereType<Map<String, dynamic>>().toList();
+      } catch (_) {}
+    }
+
+    _state = {
+      'version': '1.0.1',
+      'questions': questions,
+      'materials': _defaultMaterials(),
+      'attempts': <Map<String, dynamic>>[],
+      'skips': <Map<String, dynamic>>[],
+      'game_events': <Map<String, dynamic>>[],
+      'unlocks': <String, dynamic>{},
+      'sm2': <String, dynamic>{},
+      'settings': const AppSettingsModel().toJson(),
+      'next_material_id': 5,
+      'next_question_id': questions.isEmpty
+          ? 100
+          : (questions.map((q) => (q['id'] as num?)?.toInt() ?? 0).reduce(max) + 1),
+    };
+    await _persist();
+  }
+
+  void _ensureDefaultKeys() {
+    _state.putIfAbsent('questions', () => <Map<String, dynamic>>[]);
+    _state.putIfAbsent('materials', () => _defaultMaterials());
+    _state.putIfAbsent('attempts', () => <Map<String, dynamic>>[]);
+    _state.putIfAbsent('skips', () => <Map<String, dynamic>>[]);
+    _state.putIfAbsent('game_events', () => <Map<String, dynamic>>[]);
+    _state.putIfAbsent('unlocks', () => <String, dynamic>{});
+    _state.putIfAbsent('sm2', () => <String, dynamic>{});
+    _state.putIfAbsent('settings', () => const AppSettingsModel().toJson());
+  }
+
+  List<Map<String, dynamic>> _defaultMaterials() => [
+        {
+          'id': 1,
+          'subject_code': 'CS',
+          'title': '운영체제 핵심 정리 — 프로세스·스레드·데드락',
+          'source_type': 'note',
+          'content': '교착상태 4대 조건: 상호배제, 점유대기, 비선점, 환형대기. 가상 메모리 페이지 교체 알고리즘과 TLB 히트율.',
+          'created_at': DateTime.now().toIso8601String(),
+        },
+        {
+          'id': 2,
+          'subject_code': 'Physics',
+          'title': '양자역학 & 양자컴퓨팅 기초 노트',
+          'source_type': 'note',
+          'content': '큐비트 중첩 |ψ⟩ = α|0⟩ + β|1⟩, Hadamard 게이트, CNOT과 벨 상태 얽힘, 하이젠베르크 불확정성 원리.',
+          'created_at': DateTime.now().toIso8601String(),
+        },
+        {
+          'id': 3,
+          'subject_code': 'Japanese',
+          'title': '버튜버 · 굿즈 통판 실전 표현 모음',
+          'source_type': 'note',
+          'content': '受注生産(수주생산), 再販(재판), 推し活(최애 활동), 配信お疲れ様(방송 수고했어), 切り抜き(클립).',
+          'created_at': DateTime.now().toIso8601String(),
+        },
+        {
+          'id': 4,
+          'subject_code': 'English',
+          'title': '글로벌 개발 협업 · 일상 스피킹 표현',
+          'source_type': 'note',
+          'content': 'Could you drop the repro steps? / I pushed a hotfix to main. / Let me double-check the edge case.',
+          'created_at': DateTime.now().toIso8601String(),
+        },
+      ];
+
+  Future<void> _persist() async {
+    try {
+      final file = File(_resolveStoragePath());
+      if (!await file.parent.exists()) {
+        await file.parent.create(recursive: true);
+      }
+      await file.writeAsString(jsonEncode(_state), flush: true);
+    } catch (_) {}
+  }
+
+  void _setCors(HttpResponse res) {
+    res.headers.set('Access-Control-Allow-Origin', '*');
+    res.headers.set('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+    res.headers.set('Access-Control-Allow-Headers', 'Content-Type, Accept, Authorization');
+  }
+
+  Future<void> _sendJson(HttpResponse res, int statusCode, Object body) async {
+    _setCors(res);
+    res.statusCode = statusCode;
+    res.headers.contentType = ContentType.json;
+    res.write(jsonEncode(body));
+    await res.close();
+  }
+
+  Future<Map<String, dynamic>> _readJsonBody(HttpRequest req) async {
+    final text = await utf8.decoder.bind(req).join();
+    if (text.trim().isEmpty) return {};
+    return jsonDecode(text) as Map<String, dynamic>;
+  }
+
+  Future<OllamaStatus> _probeOllama() async {
+    final settings = _state['settings'] as Map<String, dynamic>? ?? const {};
+    final model = settings['ollama_model'] as String? ?? 'gemma4:e4b';
+    var installed = false;
+    try {
+      final localAppData = Platform.environment['LOCALAPPDATA'] ?? '';
+      if (localAppData.isNotEmpty) {
+        final exe = File('$localAppData\\Programs\\Ollama\\ollama.exe');
+        installed = await exe.exists();
+      }
+      if (!installed) {
+        final res = await Process.run('where.exe', ['ollama']);
+        installed = res.exitCode == 0;
+      }
+    } catch (_) {}
+
+    try {
+      final resp = await http
+          .get(Uri.parse('http://127.0.0.1:11434/api/tags'))
+          .timeout(const Duration(seconds: 2));
+      if (resp.statusCode == 200) {
+        final data = jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
+        final rawModels = data['models'] as List? ?? const [];
+        final models = rawModels
+            .whereType<Map<String, dynamic>>()
+            .map((m) => m['name'] as String? ?? '')
+            .where((s) => s.isNotEmpty)
+            .toList();
+        return OllamaStatus.fromJson({
+          'ollama_installed': true,
+          'ollama_available': true,
+          'ollama_model': model,
+          'installed_models': models,
+        });
+      }
+    } catch (_) {}
+
+    return OllamaStatus(
+      ollamaInstalled: installed,
+      ollamaAvailable: false,
+      ollamaModel: model,
+      installedModels: const [],
+      ollamaModelPulled: false,
+    );
+  }
+
+  Future<void> _handleRequest(HttpRequest req) async {
+    _setCors(req.response);
+    if (req.method == 'OPTIONS') {
+      req.response.statusCode = HttpStatus.noContent;
+      await req.response.close();
+      return;
+    }
+
+    final path = req.uri.path;
+    final method = req.method;
+
+    try {
+      if (path == '/api/health' && method == 'GET') {
+        final ollama = await _probeOllama();
+        final questions = (_state['questions'] as List? ?? const []);
+        await _sendJson(req.response, 200, {
+          'status': 'ok',
+          'mode': 'embedded_dart',
+          'version': '1.0.1',
+          'ollama_installed': ollama.ollamaInstalled,
+          'ollama_available': ollama.ollamaAvailable,
+          'ollama_model': ollama.ollamaModel,
+          'installed_models': ollama.installedModels,
+          'ollama_model_pulled': ollama.ollamaModelPulled,
+          'question_count': questions.length,
+        });
+        return;
+      }
+
+      if (path == '/api/ollama/status' && method == 'GET') {
+        final ollama = await _probeOllama();
+        await _sendJson(req.response, 200, {
+          'ollama_installed': ollama.ollamaInstalled,
+          'ollama_available': ollama.ollamaAvailable,
+          'ollama_model': ollama.ollamaModel,
+          'installed_models': ollama.installedModels,
+          'ollama_model_pulled': ollama.ollamaModelPulled,
+        });
+        return;
+      }
+
+      if (path == '/api/subjects' && method == 'GET') {
+        await _sendJson(req.response, 200, [
+          {'code': 'Japanese', 'name': '일본어'},
+          {'code': 'English', 'name': '영어'},
+          {'code': 'CS', 'name': '컴퓨터공학'},
+          {'code': 'Physics', 'name': '물리학'},
+        ]);
+        return;
+      }
+
+      if (path == '/api/settings' && method == 'GET') {
+        await _sendJson(req.response, 200, _state['settings']);
+        return;
+      }
+
+      if (path == '/api/settings' && method == 'PUT') {
+        final body = await _readJsonBody(req);
+        final current = Map<String, dynamic>.from(_state['settings'] as Map<String, dynamic>);
+        current.addAll(body);
+        _state['settings'] = current;
+        await _persist();
+        await _sendJson(req.response, 200, {'ok': true, 'settings': current});
+        return;
+      }
+
+      if (path == '/api/gate/check' && method == 'GET') {
+        final target = req.uri.queryParameters['target'] ?? '';
+        final unlocks = _state['unlocks'] as Map<String, dynamic>;
+        final entry = unlocks[target] as String?;
+        var unlocked = false;
+        var remaining = 0;
+        if (entry != null) {
+          final until = DateTime.tryParse(entry);
+          if (until != null && until.isAfter(DateTime.now())) {
+            unlocked = true;
+            remaining = until.difference(DateTime.now()).inSeconds;
+          }
+        }
+        await _sendJson(req.response, 200, {
+          'target': target,
+          'unlocked': unlocked,
+          'remaining_seconds': remaining,
+          'required_questions': 1,
+        });
+        return;
+      }
+
+      if (path == '/api/gate/unlock' && method == 'POST') {
+        final body = await _readJsonBody(req);
+        final target = body['target'] as String? ?? 'app';
+        final mins = (body['duration_minutes'] as num?)?.toInt() ?? 15;
+        final until = DateTime.now().add(Duration(minutes: mins));
+        (_state['unlocks'] as Map<String, dynamic>)[target] = until.toIso8601String();
+        await _persist();
+        await _sendJson(req.response, 200, {
+          'target': target,
+          'unlocked': true,
+          'unlocked_until': until.toIso8601String(),
+          'remaining_seconds': mins * 60,
+        });
+        return;
+      }
+
+      if (path == '/api/gate/skip' && method == 'POST') {
+        final body = await _readJsonBody(req);
+        final target = body['target'] as String? ?? 'app';
+        final skips = (_state['skips'] as List).cast<Map<String, dynamic>>();
+        skips.add({
+          'target': target,
+          'target_type': body['target_type'] as String? ?? 'app',
+          'reason': body['reason'] as String? ?? 'user_skip',
+          'skipped_at': DateTime.now().toIso8601String(),
+        });
+        final until = DateTime.now().add(const Duration(minutes: 15));
+        (_state['unlocks'] as Map<String, dynamic>)[target] = until.toIso8601String();
+        await _persist();
+        await _sendJson(req.response, 200, {
+          'target': target,
+          'unlocked': true,
+          'unlocked_until': until.toIso8601String(),
+          'remaining_seconds': 900,
+          'today_skip_count': _countToday(skips, 'skipped_at'),
+          'week_skip_count': _countDays(skips, 'skipped_at', 7),
+          'roast_message': '오늘 한 번은 봐주지만, 도망친 횟수는 통계에 영구 박제됩니다.',
+        });
+        return;
+      }
+
+      if (path == '/api/game/event' && method == 'POST') {
+        final body = await _readJsonBody(req);
+        final events = (_state['game_events'] as List).cast<Map<String, dynamic>>();
+        events.add({
+          'exe': body['exe'] as String? ?? '',
+          'action': body['action'] as String? ?? 'cancelled',
+          'created_at': DateTime.now().toIso8601String(),
+        });
+        await _persist();
+        await _sendJson(req.response, 200, {'ok': true});
+        return;
+      }
+
+      if (path == '/api/quiz/next' && method == 'GET') {
+        final count = int.tryParse(req.uri.queryParameters['count'] ?? '1') ?? 1;
+        final subject = req.uri.queryParameters['subject'] ?? '';
+        final silent = req.uri.queryParameters['silent_mode'] == 'true';
+        final rawQuestions = (_state['questions'] as List).cast<Map<String, dynamic>>();
+        var pool = rawQuestions.where((q) {
+          if (subject.isNotEmpty && q['subject_code'] != subject) return false;
+          if (silent && q['question_type'] == 'speaking') return false;
+          return true;
+        }).toList();
+        if (pool.isEmpty) pool = List<Map<String, dynamic>>.from(rawQuestions);
+
+        final sm2 = _state['sm2'] as Map<String, dynamic>;
+        final now = DateTime.now();
+        pool.shuffle(_rng);
+        pool.sort((a, b) {
+          final sa = sm2['${a['id']}'] as Map<String, dynamic>?;
+          final sb = sm2['${b['id']}'] as Map<String, dynamic>?;
+          final da = sa?['next_review_at'] != null ? DateTime.tryParse(sa!['next_review_at'] as String) : null;
+          final db = sb?['next_review_at'] != null ? DateTime.tryParse(sb!['next_review_at'] as String) : null;
+          final dueA = da != null && da.isBefore(now) ? 0 : 1;
+          final dueB = db != null && db.isBefore(now) ? 0 : 1;
+          return dueA.compareTo(dueB);
+        });
+
+        final picked = pool.take(count.clamp(1, 50)).map((q) {
+          final copy = Map<String, dynamic>.from(q);
+          copy.remove('answer');
+          copy.remove('explanation');
+          copy.remove('references');
+          copy.remove('consensus_note');
+          return copy;
+        }).toList();
+
+        await _sendJson(req.response, 200, {'questions': picked});
+        return;
+      }
+
+      if (path == '/api/quiz/submit' && method == 'POST') {
+        final body = await _readJsonBody(req);
+        final qId = (body['question_id'] as num?)?.toInt() ?? 0;
+        final userAnswer = body['user_answer'] as String?;
+        final selfGrade = body['self_grade'] as String?;
+        final spoken = body['spoken_transcript'] as String?;
+        final dontKnow = body['dont_know'] as bool? ?? false;
+        final elapsedMs = (body['elapsed_ms'] as num?)?.toInt() ?? 0;
+
+        final rawQuestions = (_state['questions'] as List).cast<Map<String, dynamic>>();
+        final qMap = rawQuestions.firstWhere(
+          (q) => (q['id'] as num?)?.toInt() == qId,
+          orElse: () => <String, dynamic>{},
+        );
+        if (qMap.isEmpty) {
+          await _sendJson(req.response, 404, {'error': 'question_not_found'});
+          return;
+        }
+        final q = QuizQuestion.fromJson(qMap);
+        final effectiveInput = (q.questionType == 'speaking' && (spoken?.trim().isNotEmpty ?? false))
+            ? spoken!.trim()
+            : (userAnswer ?? spoken ?? '');
+        final grade = dontKnow
+            ? (isCorrect: false, score: 0.0)
+            : TextNormalizer.gradeOffline(
+                questionType: q.questionType,
+                answer: qMap['answer'] as String? ?? '',
+                userInput: effectiveInput,
+                furiganaPrompt: q.furiganaPrompt,
+                selfGrade: selfGrade,
+              );
+
+        final attempts = (_state['attempts'] as List).cast<Map<String, dynamic>>();
+        final prev = attempts.where((a) => (a['question_id'] as num?)?.toInt() == qId).toList();
+        final prevWrong = prev.where((a) => a['is_correct'] != true && a['is_dont_know'] != true).length;
+        final prevDk = prev.where((a) => a['is_dont_know'] == true).length;
+
+        final nowIso = DateTime.now().toIso8601String();
+        attempts.add({
+          'question_id': qId,
+          'subject_code': q.subjectCode,
+          'user_answer': userAnswer,
+          'self_grade': selfGrade,
+          'spoken_transcript': spoken,
+          'elapsed_ms': elapsedMs,
+          'is_correct': grade.isCorrect,
+          'is_dont_know': dontKnow,
+          'attempted_at': nowIso,
+        });
+
+        final nextReview = grade.isCorrect
+            ? DateTime.now().add(const Duration(days: 3)).toIso8601String()
+            : DateTime.now().add(const Duration(days: 1)).toIso8601String();
+        (_state['sm2'] as Map<String, dynamic>)['$qId'] = {
+          'next_review_at': nextReview,
+          'last_attempted_at': nowIso,
+        };
+        await _persist();
+
+        final reminderMsg = prev.isEmpty
+            ? '처음 풀어본 문제입니다. (로컬 내장 서버)'
+            : (dontKnow
+                ? "이전에 '모르겠음'($prevDk회)으로 복습장에 등록했던 문제입니다!"
+                : '이전에 $prevWrong회 틀렸던 문제입니다! (누적 ${prev.length}회)');
+
+        await _sendJson(req.response, 200, {
+          'question_id': qId,
+          'is_correct': grade.isCorrect,
+          'is_dont_know': dontKnow,
+          'similarity_score': grade.score,
+          'correct_answer': qMap['answer'] ?? '',
+          'explanation': qMap['explanation'] ?? '',
+          'history_reminder': {
+            'previous_attempts': prev.length,
+            'previous_wrong_count': prevWrong,
+            'previous_dont_know_count': prevDk,
+            'last_attempted_at': prev.isNotEmpty ? prev.last['attempted_at'] : null,
+            'message': reminderMsg,
+          },
+          'next_review_at': nextReview,
+          'references': qMap['references'] ?? const [],
+          'consensus_note': qMap['consensus_note'],
+        });
+        return;
+      }
+
+      if (path == '/api/materials' && method == 'GET') {
+        await _sendJson(req.response, 200, _state['materials']);
+        return;
+      }
+
+      if (path == '/api/materials' && method == 'POST') {
+        final body = await _readJsonBody(req);
+        final materials = (_state['materials'] as List).cast<Map<String, dynamic>>();
+        final id = (_state['next_material_id'] as num?)?.toInt() ?? (materials.length + 1);
+        _state['next_material_id'] = id + 1;
+        final item = {
+          'id': id,
+          'subject_code': body['subject_code'] as String? ?? 'CS',
+          'title': body['title'] as String? ?? '새 교재',
+          'source_type': body['source_type'] as String? ?? 'note',
+          'content': body['content'] as String? ?? '',
+          'created_at': DateTime.now().toIso8601String(),
+        };
+        materials.insert(0, item);
+        await _persist();
+        await _sendJson(req.response, 200, item);
+        return;
+      }
+
+      if (path == '/api/generate/batch' && method == 'POST') {
+        final ollama = await _probeOllama();
+        if (!ollama.isReady) {
+          await _sendJson(req.response, 503, {
+            'ok': false,
+            'error': ollama.ollamaAvailable
+                ? '대상 모델(${ollama.ollamaModel})이 아직 다운로드되지 않았습니다.'
+                : '로컬 Ollama 서버가 실행 중이 아닙니다. 설치/실행 가이드를 확인하세요.',
+          });
+          return;
+        }
+        await _sendJson(req.response, 200, {
+          'ok': true,
+          'model': ollama.ollamaModel,
+          'candidates_checked': 0,
+          'inserted': 0,
+          'rejected_count': 0,
+          'rejected_items': const [],
+        });
+        return;
+      }
+
+      if (path == '/api/wrong-notes' && method == 'GET') {
+        final subject = req.uri.queryParameters['subject'] ?? '';
+        final attempts = (_state['attempts'] as List).cast<Map<String, dynamic>>();
+        final questions = (_state['questions'] as List).cast<Map<String, dynamic>>();
+        final sm2 = _state['sm2'] as Map<String, dynamic>;
+        final wrongMap = <int, int>{};
+        final dkMap = <int, int>{};
+        final lastMap = <int, String>{};
+
+        for (final a in attempts) {
+          final qId = (a['question_id'] as num?)?.toInt() ?? 0;
+          if (a['is_dont_know'] == true) {
+            dkMap[qId] = (dkMap[qId] ?? 0) + 1;
+            lastMap[qId] = a['attempted_at'] as String? ?? '';
+          } else if (a['is_correct'] != true) {
+            wrongMap[qId] = (wrongMap[qId] ?? 0) + 1;
+            lastMap[qId] = a['attempted_at'] as String? ?? '';
+          }
+        }
+
+        final items = <Map<String, dynamic>>[];
+        final ids = {...wrongMap.keys, ...dkMap.keys};
+        for (final qId in ids) {
+          final qMap = questions.firstWhere(
+            (q) => (q['id'] as num?)?.toInt() == qId,
+            orElse: () => <String, dynamic>{},
+          );
+          if (qMap.isEmpty) continue;
+          if (subject.isNotEmpty && qMap['subject_code'] != subject) continue;
+          items.add({
+            'question_id': qId,
+            'subject_code': qMap['subject_code'],
+            'subject_name': qMap['subject_name'],
+            'question_type': qMap['question_type'],
+            'prompt': qMap['prompt'],
+            'furigana_prompt': qMap['furigana_prompt'],
+            'hint': qMap['hint'],
+            'tts_text': qMap['tts_text'],
+            'tts_lang': qMap['tts_lang'],
+            'choices': qMap['choices'],
+            'word_blocks': qMap['word_blocks'],
+            'word_block_readings': qMap['word_block_readings'],
+            'is_self_graded': qMap['is_self_graded'],
+            'self_grade_solution': qMap['self_grade_solution'],
+            'correct_answer': qMap['answer'] ?? '',
+            'explanation': qMap['explanation'] ?? '',
+            'wrong_count': wrongMap[qId] ?? 0,
+            'dont_know_count': dkMap[qId] ?? 0,
+            'last_attempted_at': lastMap[qId],
+            'next_review_at': (sm2['$qId'] as Map<String, dynamic>?)?['next_review_at'],
+            'references': qMap['references'] ?? const [],
+          });
+        }
+        await _sendJson(req.response, 200, {'items': items});
+        return;
+      }
+
+      if (path == '/api/stats/summary' && method == 'GET') {
+        final attempts = (_state['attempts'] as List).cast<Map<String, dynamic>>();
+        final skips = (_state['skips'] as List).cast<Map<String, dynamic>>();
+        final gameEvents = (_state['game_events'] as List).cast<Map<String, dynamic>>();
+
+        final todayAtt = _filterToday(attempts, 'attempted_at');
+        final todayNonDk = todayAtt.where((a) => a['is_dont_know'] != true).toList();
+        final todayCorrect = todayNonDk.where((a) => a['is_correct'] == true).length;
+        final todayWrong = todayNonDk.where((a) => a['is_correct'] != true).length;
+        final todayDk = todayAtt.where((a) => a['is_dont_know'] == true).length;
+
+        final weekAtt = _filterDays(attempts, 'attempted_at', 7);
+        final weekNonDk = weekAtt.where((a) => a['is_dont_know'] != true).toList();
+        final weekCorrect = weekNonDk.where((a) => a['is_correct'] == true).length;
+        final weekWrong = weekNonDk.where((a) => a['is_correct'] != true).length;
+        final weekDk = weekAtt.where((a) => a['is_dont_know'] == true).length;
+        final weekAcc = weekNonDk.isEmpty ? 0.0 : (weekCorrect * 100.0 / weekNonDk.length);
+
+        final bySub = <String, Map<String, dynamic>>{};
+        for (final code in ['Japanese', 'English', 'CS', 'Physics']) {
+          final sub = weekAtt.where((a) => a['subject_code'] == code).toList();
+          final subNonDk = sub.where((a) => a['is_dont_know'] != true).toList();
+          final subOk = subNonDk.where((a) => a['is_correct'] == true).length;
+          final subErr = subNonDk.where((a) => a['is_correct'] != true).length;
+          final subDk = sub.where((a) => a['is_dont_know'] == true).length;
+          bySub[code] = {
+            'solved': subNonDk.length,
+            'correct': subOk,
+            'wrong': subErr,
+            'dont_know': subDk,
+            'accuracy': subNonDk.isEmpty ? 0.0 : subOk / subNonDk.length,
+          };
+        }
+
+        final todayGames = _filterToday(gameEvents, 'created_at');
+        final proceeded = todayGames.where((g) => g['action'] == 'proceeded').length;
+        final cancelled = todayGames.where((g) => g['action'] == 'cancelled').length;
+
+        await _sendJson(req.response, 200, {
+          'today_solved': todayNonDk.length,
+          'today_correct': todayCorrect,
+          'today_wrong': todayWrong,
+          'today_dont_know': todayDk,
+          'week_solved': weekNonDk.length,
+          'week_wrong': weekWrong,
+          'week_dont_know': weekDk,
+          'total_dont_know': attempts.where((a) => a['is_dont_know'] == true).length,
+          'week_accuracy': weekAcc,
+          'defended_count': cancelled,
+          'today_skip_count': _countToday(skips, 'skipped_at'),
+          'week_skip_count': _countDays(skips, 'skipped_at', 7),
+          'total_skip_count': skips.length,
+          'today_game_proceeded': proceeded,
+          'today_game_cancelled': cancelled,
+          'by_subject': bySub,
+          'roast_level': todayNonDk.isEmpty ? 1 : 0,
+          'roast_message': todayNonDk.isEmpty
+              ? '로컬 단독 모드로 켜졌습니다. 핑계 대지 말고 지금 바로 1세트 시작하세요!'
+              : '좋습니다! 오늘 $todayCorrect문제 정답, $todayWrong문제 오답입니다.',
+          'weekly_daily': const [],
+          'hourly_activity': List<int>.filled(24, 0),
+          'recent_logs': const [],
+        });
+        return;
+      }
+
+      if (path == '/api/sync/pack' && method == 'GET') {
+        final limit = int.tryParse(req.uri.queryParameters['limit'] ?? '150') ?? 150;
+        final questions = (_state['questions'] as List).cast<Map<String, dynamic>>();
+        await _sendJson(req.response, 200, {
+          'generated_at': DateTime.now().toIso8601String(),
+          'count': questions.take(limit).length,
+          'questions': questions.take(limit).toList(),
+        });
+        return;
+      }
+
+      if (path == '/api/sync/upload' && method == 'POST') {
+        final body = await _readJsonBody(req);
+        final attempts = (_state['attempts'] as List).cast<Map<String, dynamic>>();
+        final skips = (_state['skips'] as List).cast<Map<String, dynamic>>();
+        final inAtt = (body['attempts'] as List? ?? const []).whereType<Map<String, dynamic>>().toList();
+        final inSkips = (body['skips'] as List? ?? const []).whereType<Map<String, dynamic>>().toList();
+        attempts.addAll(inAtt);
+        skips.addAll(inSkips);
+        await _persist();
+        await _sendJson(req.response, 200, {
+          'ok': true,
+          'attempts_inserted': inAtt.length,
+          'skips_inserted': inSkips.length,
+        });
+        return;
+      }
+
+      if (path == '/api/tts' || path.startsWith('/api/stt/')) {
+        await _sendJson(req.response, 503, {
+          'error': 'tts_unavailable',
+          'fallback': 'client_native_tts',
+        });
+        return;
+      }
+
+      await _sendJson(req.response, 404, {'error': 'not_found', 'path': path});
+    } catch (e) {
+      await _sendJson(req.response, 500, {'error': e.toString()});
+    }
+  }
+
+  List<Map<String, dynamic>> _filterToday(List<Map<String, dynamic>> list, String key) {
+    final now = DateTime.now();
+    return list.where((e) {
+      final dt = DateTime.tryParse(e[key] as String? ?? '');
+      return dt != null && dt.year == now.year && dt.month == now.month && dt.day == now.day;
+    }).toList();
+  }
+
+  List<Map<String, dynamic>> _filterDays(List<Map<String, dynamic>> list, String key, int days) {
+    final cutoff = DateTime.now().subtract(Duration(days: days));
+    return list.where((e) {
+      final dt = DateTime.tryParse(e[key] as String? ?? '');
+      return dt != null && dt.isAfter(cutoff);
+    }).toList();
+  }
+
+  int _countToday(List<Map<String, dynamic>> list, String key) => _filterToday(list, key).length;
+  int _countDays(List<Map<String, dynamic>> list, String key, int days) => _filterDays(list, key, days).length;
+}

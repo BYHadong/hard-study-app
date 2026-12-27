@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io' show SocketException;
 import 'package:http/http.dart' as http;
 import '../models/api_models.dart';
+import '../models/presets.dart';
 
 class ApiClient {
   final http.Client _client;
@@ -39,6 +40,23 @@ class ApiClient {
   Future<HealthStatus> getHealth() async {
     final res = await _client.get(_uri('/api/health')).timeout(const Duration(seconds: 4));
     return HealthStatus.fromJson(_decodeBody(res) as Map<String, dynamic>);
+  }
+
+  Future<OllamaStatus> getOllamaStatus() async {
+    final res = await _client.get(_uri('/api/ollama/status')).timeout(const Duration(seconds: 4));
+    return OllamaStatus.fromJson(_decodeBody(res) as Map<String, dynamic>);
+  }
+
+  Future<void> recordGameEvent({required String exe, required String action}) async {
+    try {
+      await _client
+          .post(
+            _uri('/api/game/event'),
+            headers: _jsonHeaders,
+            body: jsonEncode({'exe': exe, 'action': action}),
+          )
+          .timeout(const Duration(seconds: 4));
+    } catch (_) {}
   }
 
   Future<List<QuizQuestion>> getNextQuiz({
@@ -242,6 +260,9 @@ class ApiClient {
       final res = await _client.get(uri).timeout(const Duration(seconds: 12));
       if (res.statusCode == 200 && res.bodyBytes.isNotEmpty) {
         return (bytes: res.bodyBytes, networkError: false);
+      }
+      if (res.statusCode == 503) {
+        return (bytes: null, networkError: true);
       }
       return (bytes: null, networkError: false);
     } on SocketException {

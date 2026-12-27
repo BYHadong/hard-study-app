@@ -3,6 +3,7 @@ import '../models/api_models.dart';
 import '../services/app_controller.dart';
 import '../theme/app_theme.dart';
 import '../widgets/ime_safe_text_field.dart';
+import '../widgets/ollama_setup_card.dart';
 
 class MaterialsTab extends StatefulWidget {
   final AppController controller;
@@ -548,6 +549,7 @@ class _MaterialsTabState extends State<MaterialsTab> {
 
   Widget _buildGeneratorCard(StudyMaterial? selectedMaterial, {required bool isPc}) {
     final model = widget.controller.settings.ollamaModel;
+    final ollamaReady = widget.controller.ollamaStatus.isReady;
 
     return Container(
       padding: const EdgeInsets.all(15),
@@ -572,7 +574,9 @@ class _MaterialsTabState extends State<MaterialsTab> {
                   const SizedBox(width: 7),
                   Flexible(
                     child: Text(
-                      'Ollama ($model, keep_alive=0) + 복수 출처 교차 검증 생성기',
+                      ollamaReady
+                          ? 'Ollama ($model, keep_alive=0) + 복수 출처 교차 검증 생성기'
+                          : 'Ollama ($model) + 복수 출처 교차 검증 생성기',
                       style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: AppTheme.textPrimary),
                     ),
                   ),
@@ -581,17 +585,27 @@ class _MaterialsTabState extends State<MaterialsTab> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFECFDF5),
+                  color: ollamaReady ? const Color(0xFFECFDF5) : const Color(0xFFFFFBEB),
                   borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: const Color(0xFFA7F3D0)),
+                  border: Border.all(
+                    color: ollamaReady ? const Color(0xFFA7F3D0) : const Color(0xFFFDE68A),
+                  ),
                 ),
-                child: const Text(
-                  'VRAM 즉시 반환 활성',
-                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppTheme.success),
+                child: Text(
+                  ollamaReady ? 'VRAM 즉시 반환 활성' : 'Ollama 준비 필요',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    color: ollamaReady ? AppTheme.success : AppTheme.warningDark,
+                  ),
                 ),
               ),
             ],
           ),
+          if (!ollamaReady) ...[
+            const SizedBox(height: 10),
+            OllamaSetupCard(controller: widget.controller, compact: true),
+          ],
           const SizedBox(height: 12),
           if (isPc)
             Row(
@@ -947,8 +961,16 @@ class _MaterialsTabState extends State<MaterialsTab> {
             style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B), fontWeight: FontWeight.w600),
           ),
           Text(
-            c.generatingBatch ? '로컬 Ollama 생성 중...' : 'keep_alive=0 · VRAM 0 MB 점유',
-            style: const TextStyle(fontSize: 12.5, color: AppTheme.primary, fontWeight: FontWeight.w700),
+            c.generatingBatch
+                ? '로컬 Ollama 생성 중...'
+                : (c.ollamaStatus.isReady
+                    ? 'keep_alive=0 · VRAM 0 MB 점유'
+                    : 'Ollama 미연결 · 위 설치 가이드를 확인하세요'),
+            style: TextStyle(
+              fontSize: 12.5,
+              color: c.ollamaStatus.isReady ? AppTheme.primary : AppTheme.warningDark,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ],
       ),

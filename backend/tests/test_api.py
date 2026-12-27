@@ -24,13 +24,15 @@ def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
 
 
 def test_health_and_seed_counts(client: TestClient):
-    with patch.object(OllamaProvider, "is_available", new=AsyncMock(return_value=True)):
+    with patch.object(OllamaProvider, "list_models", new=AsyncMock(return_value=(True, ["gemma4:e4b"]))):
         resp = client.get("/api/health")
     assert resp.status_code == 200
     data = resp.json()
     assert data["status"] == "ok"
+    assert data["version"] == "1.0.1"
     assert data["ollama_available"] is True
     assert data["ollama_model"] == "gemma4:e4b"
+    assert data["ollama_model_pulled"] is True
     assert data["question_count"] >= 40
 
     subj_resp = client.get("/api/subjects")
@@ -570,6 +572,36 @@ def test_dont_know_queues_review_without_wrong_stat_penalty(client: TestClient):
     assert hr["previous_dont_know_count"] == 1
     assert hr["previous_wrong_count"] == 0
     assert "모르겠음" in hr["message"]
+
+
+def test_v101_defaults_and_ollama_status(client: TestClient):
+    settings = client.get("/api/settings").json()
+    for d in ("tving.com", "wavve.com", "coupangplay.com", "disneyplus.com", "watcha.com", "kone.gg"):
+        assert d in settings["blocked_domains"], f"Missing domain {d}"
+    for exe in ("fczf.exe", "LeagueClient.exe", "League of Legends.exe", "LOSTARK.exe", "steam.exe", "Lethal Company.exe"):
+        assert exe in settings["watched_game_exes"], f"Missing game exe {exe}"
+
+    with (
+        patch("app.main._is_ollama_installed", return_value=True),
+        patch.object(OllamaProvider, "list_models", new=AsyncMock(return_value=(True, ["gemma4:e4b", "llama3:latest"]))),
+    ):
+        ol = client.get("/api/ollama/status")
+    assert ol.status_code == 200
+    body = ol.json()
+    assert body["ollama_installed"] is True
+    assert body["ollama_available"] is True
+    assert body["ollama_model"] == "gemma4:e4b"
+    assert body["ollama_model_pulled"] is True
+    assert "gemma4:e4b" in body["installed_models"]
+
+    with (
+        patch("app.main._is_ollama_installed", return_value=False),
+        patch.object(OllamaProvider, "list_models", new=AsyncMock(return_value=(False, []))),
+    ):
+        ol_off = client.get("/api/ollama/status").json()
+    assert ol_off["ollama_installed"] is False
+    assert ol_off["ollama_available"] is False
+    assert ol_off["ollama_model_pulled"] is False
 
 
 def test_stt_2s_silence_endpoint_tracker_and_poll_autofinalize(client: TestClient):

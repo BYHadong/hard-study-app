@@ -4,8 +4,10 @@ import asyncio
 import json
 import os
 import random
+import shutil
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from typing import Any, Optional
 
 from fastapi import FastAPI, HTTPException, Query
@@ -127,7 +129,7 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(
     title="Hard Study Working Backend",
-    version="1.0.0",
+    version="1.0.1",
     lifespan=lifespan,
 )
 
@@ -389,22 +391,61 @@ def _get_ollama_model(conn) -> str:
     return str(settings.get("ollama_model") or DEFAULT_OLLAMA_MODEL)
 
 
+def _is_ollama_installed() -> bool:
+    if shutil.which("ollama") is not None:
+        return True
+    local_app = os.environ.get("LOCALAPPDATA", "")
+    if local_app and (Path(local_app) / "Programs" / "Ollama" / "ollama.exe").exists():
+        return True
+    return False
+
+
+def _is_model_pulled(target_model: str, installed_models: list[str]) -> bool:
+    def _norm(name: str) -> str:
+        n = name.strip().lower()
+        return n[:-7] if n.endswith(":latest") else n
+
+    t_norm = _norm(target_model)
+    return any(_norm(m) == t_norm for m in installed_models)
+
+
+async def _get_ollama_status_payload(conn) -> dict[str, Any]:
+    model = _get_ollama_model(conn)
+    provider = OllamaProvider(model=model)
+    installed = _is_ollama_installed()
+    available, models = await provider.list_models()
+    return {
+        "ollama_installed": installed,
+        "ollama_available": available,
+        "installed_models": models,
+        "ollama_model": model,
+        "ollama_model_pulled": _is_model_pulled(model, models) if available else False,
+    }
+
+
+@app.get("/api/ollama/status")
+async def ollama_status():
+    conn = get_connection()
+    try:
+        return await _get_ollama_status_payload(conn)
+    finally:
+        conn.close()
+
+
 @app.get("/api/health")
 async def health():
     conn = get_connection()
     try:
         q_count = int(conn.execute("SELECT COUNT(*) FROM questions").fetchone()[0])
-        model = _get_ollama_model(conn)
+        ol = await _get_ollama_status_payload(conn)
     finally:
         conn.close()
 
-    provider = OllamaProvider(model=model)
-    available = await provider.is_available()
     return {
         "status": "ok",
-        "ollama_available": available,
-        "ollama_model": model,
+        "version": "1.0.1",
         "question_count": q_count,
+        **ol,
     }
 
 

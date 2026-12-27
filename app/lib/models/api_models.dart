@@ -1,22 +1,36 @@
+import 'presets.dart';
+
 class HealthStatus {
   final String status;
+  final bool ollamaInstalled;
   final bool ollamaAvailable;
   final String ollamaModel;
+  final List<String> installedModels;
+  final bool ollamaModelPulled;
   final int questionCount;
 
   const HealthStatus({
     required this.status,
+    this.ollamaInstalled = false,
     required this.ollamaAvailable,
     required this.ollamaModel,
+    this.installedModels = const [],
+    this.ollamaModelPulled = false,
     required this.questionCount,
   });
 
-  factory HealthStatus.fromJson(Map<String, dynamic> json) => HealthStatus(
-        status: json['status'] as String? ?? 'unknown',
-        ollamaAvailable: json['ollama_available'] as bool? ?? false,
-        ollamaModel: json['ollama_model'] as String? ?? 'gemma4:e4b',
-        questionCount: (json['question_count'] as num?)?.toInt() ?? 0,
-      );
+  factory HealthStatus.fromJson(Map<String, dynamic> json) {
+    final ollama = OllamaStatus.fromJson(json);
+    return HealthStatus(
+      status: json['status'] as String? ?? 'unknown',
+      ollamaInstalled: ollama.ollamaInstalled,
+      ollamaAvailable: ollama.ollamaAvailable,
+      ollamaModel: ollama.ollamaModel,
+      installedModels: ollama.installedModels,
+      ollamaModelPulled: ollama.ollamaModelPulled,
+      questionCount: (json['question_count'] as num?)?.toInt() ?? 0,
+    );
+  }
 }
 
 class SourceReference {
@@ -679,12 +693,12 @@ class AppSettingsModel {
 
   const AppSettingsModel({
     this.homeWifiSsid = '',
-    this.blockedDomains = const [],
+    this.blockedDomains = kDefaultBlockedDomains,
     this.blockedAndroidPackages = const [
       'com.google.android.youtube',
       'net.laftel.android',
     ],
-    this.watchedGameExes = const [],
+    this.watchedGameExes = kDefaultWatchedGameExes,
     this.unlockMinutes = 15,
     this.ollamaModel = 'gemma4:e4b',
     this.interestTags = const ['hololive', 'vtuber', 'subculture_goods'],
@@ -698,12 +712,12 @@ class AppSettingsModel {
 
     return AppSettingsModel(
       homeWifiSsid: json['home_wifi_ssid'] as String? ?? '',
-      blockedDomains: toStrList(json['blocked_domains'], const []),
+      blockedDomains: toStrList(json['blocked_domains'], kDefaultBlockedDomains),
       blockedAndroidPackages: toStrList(
         json['blocked_android_packages'],
         const ['com.google.android.youtube', 'net.laftel.android'],
       ),
-      watchedGameExes: toStrList(json['watched_game_exes'], const []),
+      watchedGameExes: toStrList(json['watched_game_exes'], kDefaultWatchedGameExes),
       unlockMinutes: (json['unlock_minutes'] as num?)?.toInt() ?? 15,
       ollamaModel: json['ollama_model'] as String? ?? 'gemma4:e4b',
       interestTags: toStrList(json['interest_tags'], const ['hololive', 'vtuber', 'subculture_goods']),

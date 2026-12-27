@@ -69,6 +69,22 @@ class OllamaProvider(LLMProvider):
         except Exception:
             return False
 
+    async def list_models(self) -> tuple[bool, list[str]]:
+        try:
+            async with httpx.AsyncClient(timeout=2.0) as client:
+                resp = await client.get(f"{self.base_url}/api/tags")
+                if resp.status_code != 200:
+                    return False, []
+                data = resp.json()
+                models = [
+                    str(m.get("name"))
+                    for m in data.get("models", [])
+                    if isinstance(m, dict) and m.get("name")
+                ]
+                return True, models
+        except Exception:
+            return False, []
+
     async def generate_questions(
         self,
         subject_code: str,

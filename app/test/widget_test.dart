@@ -1,12 +1,17 @@
+import 'dart:io' show Directory, File, HttpOverrides;
 import 'dart:math';
 import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hard_study_app/main.dart';
 import 'package:hard_study_app/models/api_models.dart';
+import 'package:hard_study_app/models/presets.dart';
+import 'package:hard_study_app/screens/materials_tab.dart';
+import 'package:hard_study_app/screens/settings_tab.dart';
 import 'package:hard_study_app/screens/wrong_notes_tab.dart';
 import 'package:hard_study_app/services/android_gate_bridge.dart';
 import 'package:hard_study_app/services/api_client.dart';
 import 'package:hard_study_app/services/app_controller.dart';
+import 'package:hard_study_app/services/embedded_local_server.dart';
 import 'package:hard_study_app/services/offline_store.dart';
 import 'package:hard_study_app/services/stt_service.dart';
 import 'package:hard_study_app/services/tts_service.dart';
@@ -571,5 +576,129 @@ void main() {
     expect(controller.packCount, greaterThanOrEqualTo(46));
     expect(controller.currentQuestion, isNotNull);
     expect(controller.sessionError, isNull);
+  });
+
+  test('default AppSettingsModel includes v1.0.1 game, OTT, and kone.gg presets', () {
+    const s = AppSettingsModel();
+    expect(s.watchedGameExes, containsAll([
+      'fczf.exe',
+      'LeagueClient.exe',
+      'League of Legends.exe',
+      'LOSTARK.exe',
+      'steam.exe',
+      'Lethal Company.exe',
+    ]));
+    expect(s.blockedDomains, containsAll([
+      'kone.gg',
+      'laftel.net',
+      'netflix.com',
+      'youtube.com',
+    ]));
+    expect(gameDisplayName('fczf.exe'), contains('FC 온라인'));
+  });
+
+  test('EmbeddedLocalServer handles full local CRUD lifecycle on ephemeral port', () async {
+    final tmpDir = await Directory.systemTemp.createTemp('hard_study_srv_test_');
+    final storageFile = File('${tmpDir.path}${Directory.current.path.contains('\\') ? '\\' : '/'}state.json');
+    final server = EmbeddedLocalServer(
+      storagePath: storageFile.path,
+      initialQuestions: [
+        {
+          'id': 1,
+          'subject_code': 'CS',
+          'subject_name': '컴퓨터공학',
+          'question_type': 'mcq',
+          'prompt': '데드락 4대 조건이 아닌 것은?',
+          'choices': ['상호 배제', '선점'],
+          'answer': '선점',
+          'explanation': '비선점이 조건입니다.',
+        },
+      ],
+    );
+    final prevOverrides = HttpOverrides.current;
+    HttpOverrides.global = null;
+    try {
+      final started = await server.start(preferredPort: 0);
+      expect(started, isTrue);
+      final client = ApiClient(baseUrl: server.baseUrl);
+
+      final health = await client.getHealth();
+      expect(health.status, 'ok');
+      expect(health.questionCount, 1);
+
+      final qs = await client.getNextQuiz(count: 1);
+      expect(qs.length, 1);
+      expect(qs.first.id, 1);
+
+      final dk = await client.submitQuiz(questionId: 1, dontKnow: true);
+      expect(dk.isDontKnow, isTrue);
+      expect(dk.correctAnswer, '선점');
+
+      final matsBefore = await client.getMaterials();
+      expect(matsBefore, isNotEmpty);
+      final addedMat = await client.createMaterial(
+        subjectCode: 'Physics',
+        title: '테스트 노트',
+        content: 'E = mc^2',
+      );
+      expect(addedMat.title, '테스트 노트');
+
+      final wrong = await client.getWrongNotes();
+      expect(wrong.length, 1);
+      expect(wrong.first.dontKnowCount, 1);
+
+      final stats = await client.getStatsSummary();
+      expect(stats.todayDontKnow, 1);
+      expect(stats.todaySolved, 0);
+
+      final settings = await client.getSettings();
+      expect(settings.blockedDomains, contains('kone.gg'));
+    } finally {
+      HttpOverrides.global = prevOverrides;
+      await server.stop();
+      if (await tmpDir.exists()) {
+        await tmpDir.delete(recursive: true);
+      }
+    }
+  });
+
+  testWidgets('MaterialsTab and SettingsTab show Ollama install guide and hide VRAM badge when Ollama is not running', (tester) async {
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    SharedPreferences.setMockInitialValues({});
+    final store = await OfflineStore.create();
+    final controller = AppController(
+      store: store,
+      api: ApiClient(baseUrl: 'http://127.0.0.1:9'),
+      tts: NoopTtsService(),
+      stt: NoopSttService(),
+      gateBridge: AndroidGateBridge(),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: Scaffold(body: MaterialsTab(controller: controller)),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('Ollama 공식 설치'), findsOneWidget);
+    expect(find.text('VRAM 즉시 반환 활성'), findsNothing);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: Scaffold(body: SettingsTab(controller: controller)),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('Ollama 공식 설치'), findsOneWidget);
+    expect(find.text('VRAM 즉시 반환 활성'), findsNothing);
+    expect(find.text('코네 (kone.gg)'), findsOneWidget);
   });
 }

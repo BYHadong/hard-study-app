@@ -18,7 +18,7 @@ import webbrowser
 from pathlib import Path
 from typing import Any, Callable, Iterable
 
-from dialog import Action, show_confirmation_dialog
+from dialog import Action, get_game_display_name, show_confirmation_dialog
 
 try:
     import psutil  # type: ignore
@@ -37,13 +37,18 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "snooze_cooldown_seconds": 300.0,
     "study_url": "http://127.0.0.1:8765/docs",
     "watched_game_exes": [
-        "VALORANT-Win64-Shipping.exe",
+        "fczf.exe",
+        "fconline.exe",
         "LeagueClient.exe",
+        "League of Legends.exe",
+        "LOSTARK.exe",
+        "steam.exe",
+        "Lethal Company.exe",
+        "VALORANT-Win64-Shipping.exe",
         "Overwatch.exe",
+        "MapleStory.exe",
         "GenshinImpact.exe",
         "StarRail.exe",
-        "maple.exe",
-        "MapleStory.exe",
     ],
 }
 
@@ -307,6 +312,7 @@ class GameWatcher:
                 "mode": "dry_run",
                 "pid": pid,
                 "exe_name": exe_name,
+                "display_name": get_game_display_name(exe_name),
                 "action": action,
                 "payload": payload,
                 "stats_loaded": stats is not None,
@@ -319,6 +325,7 @@ class GameWatcher:
                 "mode": "live",
                 "pid": pid,
                 "exe_name": exe_name,
+                "display_name": get_game_display_name(exe_name),
                 "action": action,
                 "payload": payload,
                 "stats_loaded": stats is not None,

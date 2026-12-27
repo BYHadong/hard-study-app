@@ -7,9 +7,15 @@ const DEFAULT_BLOCKED_DOMAINS = [
   "youtube.com",
   "laftel.net",
   "netflix.com",
-  "twitch.tv",
+  "tving.com",
+  "wavve.com",
+  "coupangplay.com",
+  "disneyplus.com",
+  "watcha.com",
   "chzzk.naver.com",
-  "soop.co.kr"
+  "soop.co.kr",
+  "twitch.tv",
+  "kone.gg"
 ];
 
 const FALLBACK_ROASTS = [
@@ -299,14 +305,19 @@ async function getMergedBlockedDomains() {
   const customList = Array.isArray(data.custom_blocked_domains)
     ? data.custom_blocked_domains
     : [];
-  const merged = new Set();
-  for (const d of [...serverList, ...customList]) {
+  const serverMerged = new Set();
+  for (const d of [...DEFAULT_BLOCKED_DOMAINS, ...serverList]) {
+    const n = normalizeDomain(d);
+    if (n) serverMerged.add(n);
+  }
+  const merged = new Set(serverMerged);
+  for (const d of customList) {
     const n = normalizeDomain(d);
     if (n) merged.add(n);
   }
   return {
     merged: Array.from(merged),
-    serverList: serverList.map(normalizeDomain).filter(Boolean),
+    serverList: Array.from(serverMerged),
     customList: customList.map(normalizeDomain).filter(Boolean),
     settings: data.settings || null
   };
@@ -927,7 +938,22 @@ async function handleSetSilentMode({ enabled, duration_minutes = DEFAULT_SILENT_
   return state;
 }
 
-chrome.runtime.onInstalled.addListener(() => {
+chrome.runtime.onInstalled.addListener(async () => {
+  const data = await getStorage(["settings"]);
+  if (data.settings && typeof data.settings === "object") {
+    const existing = Array.isArray(data.settings.blocked_domains)
+      ? data.settings.blocked_domains
+      : [];
+    const mergedDefaults = Array.from(
+      new Set([...existing, ...DEFAULT_BLOCKED_DOMAINS].map(normalizeDomain).filter(Boolean))
+    );
+    await setStorage({
+      settings: {
+        ...data.settings,
+        blocked_domains: mergedDefaults
+      }
+    });
+  }
   chrome.alarms.create(SYNC_ALARM_NAME, { periodInMinutes: 10 });
   syncFromBackend();
 });

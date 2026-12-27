@@ -1,15 +1,20 @@
 import 'dart:convert';
-import 'dart:io' show Platform;
+import 'dart:io' show Platform, Process, ProcessStartMode;
 import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show rootBundle;
+import 'package:http/http.dart' as http;
 import '../models/api_models.dart';
+import '../models/presets.dart';
 import 'android_gate_bridge.dart';
 import 'api_client.dart';
+import 'embedded_game_watcher.dart';
+import 'embedded_local_server.dart';
 import 'offline_store.dart';
 import 'stt_service.dart';
 import 'text_normalizer.dart';
 import 'tts_service.dart';
+import 'win32_file_picker.dart';
 
 class AppController extends ChangeNotifier {
   final OfflineStore store;
@@ -29,6 +34,21 @@ class AppController extends ChangeNotifier {
 
   HealthStatus? _health;
   HealthStatus? get health => _health;
+
+  OllamaStatus _ollamaStatus = const OllamaStatus();
+  OllamaStatus get ollamaStatus => _ollamaStatus;
+  bool _checkingOllama = false;
+  bool get checkingOllama => _checkingOllama;
+  bool _pullingOllamaModel = false;
+  bool get pullingOllamaModel => _pullingOllamaModel;
+  double _ollamaPullProgress = 0.0;
+  double get ollamaPullProgress => _ollamaPullProgress;
+  String _ollamaPullStatus = '';
+  String get ollamaPullStatus => _ollamaPullStatus;
+
+  EmbeddedLocalServer? _embeddedServer;
+  EmbeddedGameWatcher? _embeddedWatcher;
+  bool get isEmbeddedServerActive => _embeddedServer?.isRunning ?? false;
 
   String _selectedSubject = '';
   String get selectedSubject => _selectedSubject;
@@ -132,12 +152,16 @@ class AppController extends ChangeNotifier {
     }
 
     await checkHealth();
+    if (!_online && !kIsWeb && Platform.isWindows && _shouldAutoStartEmbeddedServer(api.baseUrl)) {
+      await _startEmbeddedDesktopEngine();
+    }
     if (_online) {
       await Future.wait([
         loadStats(),
         loadSettings(),
         loadMaterials(),
         loadWrongNotes(),
+        checkOllamaStatus(),
       ]);
       if (_pendingSyncCount > 0) {
         await uploadPendingSync();
@@ -179,14 +203,162 @@ class AppController extends ChangeNotifier {
     _pendingSyncCount = store.loadQueuedAttempts().length + store.loadQueuedSkips().length;
   }
 
+  bool _shouldAutoStartEmbeddedServer(String url) {
+    final trimmed = url.trim().toLowerCase();
+    return trimmed.contains('127.0.0.1:8765') || trimmed.contains('localhost:8765');
+  }
+
+  Future<void> _startEmbeddedDesktopEngine() async {
+    _embeddedServer ??= EmbeddedLocalServer();
+    final ok = await _embeddedServer!.start(preferredPort: 8765);
+    if (!ok) return;
+    api.baseUrl = _embeddedServer!.baseUrl;
+    await checkHealth();
+
+    _embeddedWatcher ??= EmbeddedGameWatcher(
+      getWatchedExes: () => _settings.watchedGameExes,
+      isSilentMode: () => silentMode,
+      onGameEvent: (exe, action) => api.recordGameEvent(exe: exe, action: action),
+    );
+    _embeddedWatcher!.start();
+  }
+
   Future<void> checkHealth() async {
     try {
       _health = await api.getHealth();
       _online = _health?.status == 'ok';
+      if (_health != null) {
+        _ollamaStatus = OllamaStatus(
+          ollamaInstalled: _health!.ollamaInstalled,
+          ollamaAvailable: _health!.ollamaAvailable,
+          ollamaModel: _health!.ollamaModel,
+          installedModels: _health!.installedModels,
+          ollamaModelPulled: _health!.ollamaModelPulled,
+        );
+      }
     } catch (_) {
       _online = false;
     }
     notifyListeners();
+  }
+
+  Future<void> checkOllamaStatus() async {
+    _checkingOllama = true;
+    notifyListeners();
+    try {
+      _ollamaStatus = await api.getOllamaStatus();
+    } catch (_) {
+      // Fall back to direct probe of local Ollama API if backend unreachable
+      try {
+        final resp = await http
+            .get(Uri.parse('http://127.0.0.1:11434/api/tags'))
+            .timeout(const Duration(seconds: 2));
+        if (resp.statusCode == 200) {
+          final data = jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
+          final rawModels = data['models'] as List? ?? const [];
+          final models = rawModels
+              .whereType<Map<String, dynamic>>()
+              .map((m) => m['name'] as String? ?? '')
+              .where((s) => s.isNotEmpty)
+              .toList();
+          _ollamaStatus = OllamaStatus.fromJson({
+            'ollama_installed': true,
+            'ollama_available': true,
+            'ollama_model': _settings.ollamaModel,
+            'installed_models': models,
+          });
+        }
+      } catch (_) {}
+    } finally {
+      _checkingOllama = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> launchOllamaInstaller() async {
+    await openExternalUrlWindows('https://ollama.com/download/OllamaSetup.exe');
+  }
+
+  Future<String> runWingetInstallOllama() async {
+    if (kIsWeb || !Platform.isWindows) return 'Windows에서만 지원됩니다.';
+    try {
+      await Process.start(
+        'cmd.exe',
+        ['/c', 'start', 'cmd.exe', '/k', 'winget install -e --id Ollama.Ollama'],
+        mode: ProcessStartMode.detached,
+      );
+      return 'Ollama 설치 창(winget)을 열었습니다. 완료 후 상태 새로고침을 눌러주세요.';
+    } catch (e) {
+      return 'winget 실행 실패: $e';
+    }
+  }
+
+  Future<String> startLocalOllamaServe() async {
+    if (kIsWeb || !Platform.isWindows) return 'Windows에서만 지원됩니다.';
+    try {
+      await Process.start(
+        'ollama',
+        ['serve'],
+        mode: ProcessStartMode.detached,
+      );
+      await Future<void>.delayed(const Duration(seconds: 2));
+      await checkOllamaStatus();
+      return _ollamaStatus.ollamaAvailable
+          ? 'Ollama 서버가 실행되었습니다!'
+          : 'Ollama 실행을 시도했습니다. 잠시 후 상태 새로고침을 눌러주세요.';
+    } catch (_) {
+      return 'ollama 명령을 찾을 수 없습니다. 먼저 공식 설치를 진행하세요.';
+    }
+  }
+
+  Future<String> pullOllamaModel(String model) async {
+    if (_pullingOllamaModel) return '이미 모델을 다운로드 중입니다.';
+    _pullingOllamaModel = true;
+    _ollamaPullProgress = 0.0;
+    _ollamaPullStatus = '$model 다운로드 준비 중...';
+    notifyListeners();
+
+    final client = http.Client();
+    try {
+      final req = http.Request('POST', Uri.parse('http://127.0.0.1:11434/api/pull'));
+      req.headers['Content-Type'] = 'application/json';
+      req.body = jsonEncode({'name': model, 'stream': true});
+      final streamed = await client.send(req).timeout(const Duration(minutes: 15));
+      if (streamed.statusCode != 200) {
+        return '다운로드 실패 (HTTP ${streamed.statusCode})';
+      }
+      await for (final line in streamed.stream.transform(utf8.decoder).transform(const LineSplitter())) {
+        if (line.trim().isEmpty) continue;
+        try {
+          final json = jsonDecode(line) as Map<String, dynamic>;
+          final status = json['status'] as String? ?? '';
+          final completed = (json['completed'] as num?)?.toDouble() ?? 0.0;
+          final total = (json['total'] as num?)?.toDouble() ?? 0.0;
+          _ollamaPullStatus = status;
+          if (total > 0) {
+            _ollamaPullProgress = (completed / total).clamp(0.0, 1.0);
+          }
+          notifyListeners();
+        } catch (_) {}
+      }
+      await checkOllamaStatus();
+      return _ollamaStatus.ollamaModelPulled
+          ? '$model 모델 준비가 완료되었습니다!'
+          : '$model 다운로드가 끝났습니다. 상태를 확인해 주세요.';
+    } catch (e) {
+      return '모델 다운로드 실패: $e';
+    } finally {
+      client.close();
+      _pullingOllamaModel = false;
+      notifyListeners();
+    }
+  }
+
+  @override
+  void dispose() {
+    _embeddedWatcher?.stop();
+    _embeddedServer?.stop();
+    super.dispose();
   }
 
   void setSelectedSubject(String code) {

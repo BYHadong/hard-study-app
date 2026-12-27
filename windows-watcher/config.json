@@ -5,12 +5,17 @@
   "snooze_cooldown_seconds": 300.0,
   "study_url": "http://127.0.0.1:8765/docs",
   "watched_game_exes": [
-    "VALORANT-Win64-Shipping.exe",
+    "fczf.exe",
+    "fconline.exe",
     "LeagueClient.exe",
+    "League of Legends.exe",
+    "LOSTARK.exe",
+    "steam.exe",
+    "Lethal Company.exe",
+    "VALORANT-Win64-Shipping.exe",
     "Overwatch.exe",
+    "MapleStory.exe",
     "GenshinImpact.exe",
-    "StarRail.exe",
-    "maple.exe",
-    "MapleStory.exe"
+    "StarRail.exe"
   ]
 }

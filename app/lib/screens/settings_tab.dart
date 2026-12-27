@@ -1,8 +1,13 @@
+import 'dart:io' show Platform;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import '../models/api_models.dart';
+import '../models/presets.dart';
 import '../services/app_controller.dart';
+import '../services/win32_file_picker.dart';
 import '../theme/app_theme.dart';
 import '../widgets/ime_safe_text_field.dart';
+import '../widgets/ollama_setup_card.dart';
 
 class SettingsTab extends StatefulWidget {
   final AppController controller;
@@ -15,8 +20,180 @@ class SettingsTab extends StatefulWidget {
 
 class _SettingsTabState extends State<SettingsTab> {
   final Set<String> _disabledExes = {};
+  final Set<String> _detectedExesLower = {};
+  List<ScannedGame> _scannedGames = const [];
+  bool _scanningGames = false;
   bool _keepAliveZero = true;
   bool _enforceThreeSources = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _runBackgroundGameScan();
+  }
+
+  Future<void> _runBackgroundGameScan() async {
+    if (kIsWeb || !Platform.isWindows) return;
+    if (_scanningGames) return;
+    _scanningGames = true;
+    try {
+      final scanned = await scanInstalledAndRunningGames();
+      if (!mounted) return;
+      setState(() {
+        _scannedGames = scanned;
+        _detectedExesLower
+          ..clear()
+          ..addAll(extractExeNamesLower(scanned));
+      });
+    } finally {
+      _scanningGames = false;
+    }
+  }
+
+  Future<void> _pickExeFile() async {
+    final fullPath = await pickWindowsExeFile();
+    if (fullPath == null || fullPath.trim().isEmpty || !mounted) return;
+    final exe = fullPath.split(RegExp(r'[\\/]')).last.trim();
+    if (exe.isEmpty) return;
+    final current = widget.controller.settings.watchedGameExes;
+    if (current.any((e) => e.toLowerCase() == exe.toLowerCase())) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('$exe 는 이미 감시 목록에 있습니다.')),
+      );
+      return;
+    }
+    await _updateSettings(watchedGameExes: [...current, exe]);
+  }
+
+  Future<void> _openGamePresetAndScanModal() async {
+    if (kIsWeb || !Platform.isWindows) {
+      // Still allow choosing presets on Android/tests
+    } else if (_scannedGames.isEmpty && !_scanningGames) {
+      await _runBackgroundGameScan();
+    }
+    if (!mounted) return;
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) {
+          final current = widget.controller.settings.watchedGameExes;
+          final currentLower = current.map((e) => e.toLowerCase()).toSet();
+
+          Future<void> toggleExe(String exe) async {
+            final lower = exe.toLowerCase();
+            final next = List<String>.from(widget.controller.settings.watchedGameExes);
+            if (next.any((e) => e.toLowerCase() == lower)) {
+              next.removeWhere((e) => e.toLowerCase() == lower);
+            } else {
+              next.add(exe);
+            }
+            await _updateSettings(watchedGameExes: next);
+            setDialogState(() {});
+          }
+
+          return AlertDialog(
+            title: const Text(
+              '인기 게임 · 내 PC 스캔 추가',
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+            ),
+            content: SizedBox(
+              width: 560,
+              height: 460,
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      '인기 한국 게임 프리셋',
+                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppTheme.textPrimary),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: kPopularGamePresets.map((p) {
+                        final added = currentLower.contains(p.exe.toLowerCase());
+                        final detected = _detectedExesLower.contains(p.exe.toLowerCase());
+                        return FilterChip(
+                          selected: added,
+                          onSelected: (_) => toggleExe(p.exe),
+                          label: Text(
+                            detected ? '${p.label} (${p.exe}) ✓' : '${p.label} (${p.exe})',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: added ? AppTheme.primary : AppTheme.textPrimary,
+                            ),
+                          ),
+                          selectedColor: const Color(0xFFEFF6FF),
+                          checkmarkColor: AppTheme.primary,
+                        );
+                      }).toList(),
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            '내 PC 설치 · 실행 감지됨',
+                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppTheme.textPrimary),
+                          ),
+                        ),
+                        if (!kIsWeb && Platform.isWindows)
+                          TextButton.icon(
+                            onPressed: () async {
+                              await _runBackgroundGameScan();
+                              setDialogState(() {});
+                            },
+                            icon: const Icon(Icons.refresh_rounded, size: 15),
+                            label: const Text('다시 스캔', style: TextStyle(fontSize: 12)),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    if (_scannedGames.isEmpty)
+                      const Text(
+                        '감지된 게임 실행 파일이 없습니다. [파일 찾아보기 (.exe)]로 직접 추가할 수 있습니다.',
+                        style: TextStyle(fontSize: 12, color: AppTheme.textSecondary),
+                      )
+                    else
+                      ..._scannedGames.take(40).map((g) {
+                        final added = currentLower.contains(g.exe.toLowerCase());
+                        return ListTile(
+                          dense: true,
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 6),
+                          title: Text(
+                            g.exe,
+                            style: const TextStyle(fontFamily: 'Consolas', fontSize: 12.5, fontWeight: FontWeight.w700),
+                          ),
+                          subtitle: Text(
+                            g.source == 'running' ? '현재 실행 중' : g.label,
+                            style: const TextStyle(fontSize: 11.5),
+                          ),
+                          trailing: added
+                              ? const Chip(label: Text('추가됨', style: TextStyle(fontSize: 11)))
+                              : OutlinedButton(
+                                  onPressed: () => toggleExe(g.exe),
+                                  child: const Text('추가', style: TextStyle(fontSize: 12)),
+                                ),
+                        );
+                      }),
+                  ],
+                ),
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(),
+                child: const Text('닫기'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
 
   Future<void> _updateSettings({
     String? homeWifiSsid,
@@ -439,7 +616,54 @@ class _SettingsTabState extends State<SettingsTab> {
               ),
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
+          // Categorized 1-click toggle chips (영상·스트리밍, OTT·애니, 커뮤니티·SNS incl. kone.gg)
+          ...kPopularDomainCategories.map(
+            (cat) => Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    cat.title,
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppTheme.textSecondary),
+                  ),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: cat.domains.map((preset) {
+                      final active = domains.any((d) => d.toLowerCase() == preset.domain.toLowerCase());
+                      return FilterChip(
+                        selected: active,
+                        onSelected: (_) {
+                          final next = List<String>.from(domains);
+                          if (active) {
+                            next.removeWhere((d) => d.toLowerCase() == preset.domain.toLowerCase());
+                          } else {
+                            next.add(preset.domain);
+                          }
+                          _updateSettings(blockedDomains: next);
+                        },
+                        visualDensity: VisualDensity.compact,
+                        label: Text(
+                          preset.label,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            color: active ? AppTheme.primary : AppTheme.textPrimary,
+                          ),
+                        ),
+                        selectedColor: const Color(0xFFEFF6FF),
+                        checkmarkColor: AppTheme.primary,
+                      );
+                    }).toList(),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
           const Row(
             children: [
               Expanded(
@@ -526,6 +750,8 @@ class _SettingsTabState extends State<SettingsTab> {
           else
             ...exes.map((exe) {
               final enabled = !_disabledExes.contains(exe);
+              final friendly = gameDisplayName(exe);
+              final detected = _detectedExesLower.contains(exe.toLowerCase());
               return Container(
                 margin: const EdgeInsets.only(bottom: 8),
                 padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
@@ -540,9 +766,31 @@ class _SettingsTabState extends State<SettingsTab> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            exe,
-                            style: const TextStyle(fontFamily: 'Consolas', fontSize: 13, fontWeight: FontWeight.w700, color: AppTheme.textPrimary),
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 4,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              if (friendly != null)
+                                Text(
+                                  friendly,
+                                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppTheme.textPrimary),
+                                ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: AppTheme.surfaceElevated,
+                                  borderRadius: BorderRadius.circular(5),
+                                  border: Border.all(color: AppTheme.surfaceBorder),
+                                ),
+                                child: Text(
+                                  exe,
+                                  style: const TextStyle(fontFamily: 'Consolas', fontSize: 11.5, fontWeight: FontWeight.w700, color: AppTheme.textSecondary),
+                                ),
+                              ),
+                              if (detected)
+                                _miniPill('✓ 설치 감지됨', AppTheme.success, const Color(0xFFECFDF5), const Color(0xFFA7F3D0)),
+                            ],
                           ),
                           const SizedBox(height: 2),
                           Text(
@@ -563,6 +811,15 @@ class _SettingsTabState extends State<SettingsTab> {
                         }
                       }),
                     ),
+                    IconButton(
+                      tooltip: '목록에서 제거',
+                      visualDensity: VisualDensity.compact,
+                      onPressed: () {
+                        final next = List<String>.from(exes)..remove(exe);
+                        _updateSettings(watchedGameExes: next);
+                      },
+                      icon: const Icon(Icons.close_rounded, size: 17, color: Color(0xFF64748B)),
+                    ),
                   ],
                 ),
               );
@@ -573,12 +830,37 @@ class _SettingsTabState extends State<SettingsTab> {
             decoration: const BoxDecoration(
               border: Border(top: BorderSide(color: AppTheme.hairline)),
             ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                const Text(
-                  '무시하기 일일 경고 기준: 3회 이상',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF64748B)),
+                if (!kIsWeb && Platform.isWindows)
+                  OutlinedButton.icon(
+                    onPressed: _pickExeFile,
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppTheme.textPrimary,
+                      backgroundColor: AppTheme.surface,
+                      side: const BorderSide(color: AppTheme.surfaceBorder),
+                      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                    ),
+                    icon: const Icon(Icons.folder_open_rounded, size: 15, color: AppTheme.primary),
+                    label: const Text('파일 찾아보기 (.exe)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                  ),
+                ElevatedButton.icon(
+                  onPressed: _openGamePresetAndScanModal,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFFEFF6FF),
+                    foregroundColor: AppTheme.primary,
+                    elevation: 0,
+                    side: const BorderSide(color: Color(0xFF93C5FD)),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  ),
+                  icon: const Icon(Icons.sports_esports_rounded, size: 16, color: AppTheme.primary),
+                  label: const Text('인기 게임 · 내 PC 스캔 추가', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
                 ),
                 OutlinedButton(
                   onPressed: () => _openAddTextDialog(
@@ -597,7 +879,7 @@ class _SettingsTabState extends State<SettingsTab> {
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                   ),
-                  child: const Text('+ .exe 프로세스 추가', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+                  child: const Text('+ 직접 입력', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
                 ),
               ],
             ),
@@ -619,49 +901,59 @@ class _SettingsTabState extends State<SettingsTab> {
     final leftBox = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: const Color(0xFFECFDF5),
-            borderRadius: BorderRadius.circular(10),
-            border: const Border(
-              left: BorderSide(color: AppTheme.success, width: 4),
-              top: BorderSide(color: Color(0xFFA7F3D0)),
-              right: BorderSide(color: Color(0xFFA7F3D0)),
-              bottom: BorderSide(color: Color(0xFFA7F3D0)),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(10),
+          child: Container(
+            decoration: BoxDecoration(
+              color: const Color(0xFFECFDF5),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: const Color(0xFFA7F3D0)),
             ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Icon(Icons.wifi_rounded, size: 16, color: Color(0xFF065F46)),
-                  const SizedBox(width: 6),
+                  Container(width: 4, color: AppTheme.success),
                   Expanded(
-                    child: Text(
-                      isMatched
-                          ? '현재 Wi-Fi: ${gate.currentSsid} ✓ 일치'
-                          : '현재 설정 Wi-Fi: $configuredSsid',
-                      style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: Color(0xFF065F46)),
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              const Icon(Icons.wifi_rounded, size: 16, color: Color(0xFF065F46)),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  isMatched
+                                      ? '현재 Wi-Fi: ${gate.currentSsid} ✓ 일치'
+                                      : '현재 설정 Wi-Fi: $configuredSsid',
+                                  style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: Color(0xFF065F46)),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          const Text(
+                            '모바일 게이트 활성 · 외출 시(다른 Wi-Fi / LTE·5G) 자동으로 비활성화됩니다.',
+                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF047857), height: 1.4),
+                          ),
+                          const SizedBox(height: 8),
+                          InkWell(
+                            onTap: _openEditSsidDialog,
+                            child: const Text(
+                              'SSID 수정하기',
+                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppTheme.primary),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 4),
-              const Text(
-                '모바일 게이트 활성 · 외출 시(다른 Wi-Fi / LTE·5G) 자동으로 비활성화됩니다.',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF047857), height: 1.4),
-              ),
-              const SizedBox(height: 8),
-              InkWell(
-                onTap: _openEditSsidDialog,
-                child: const Text(
-                  'SSID 수정하기',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppTheme.primary),
-                ),
-              ),
-            ],
+            ),
           ),
         ),
         const SizedBox(height: 8),
@@ -938,6 +1230,7 @@ class _SettingsTabState extends State<SettingsTab> {
 
   Widget _buildAiPolicyCard() {
     final model = widget.controller.settings.ollamaModel;
+    final ollamaReady = widget.controller.ollamaStatus.isReady;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -956,44 +1249,54 @@ class _SettingsTabState extends State<SettingsTab> {
                   style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppTheme.textPrimary),
                 ),
               ),
-              _miniPill('보안 강제 ON', AppTheme.success, const Color(0xFFECFDF5), const Color(0xFFA7F3D0)),
+              _miniPill(
+                ollamaReady ? '로컬 AI 준비 완료' : '설치·실행 필요',
+                ollamaReady ? AppTheme.success : AppTheme.warningDark,
+                ollamaReady ? const Color(0xFFECFDF5) : const Color(0xFFFFFBEB),
+                ollamaReady ? const Color(0xFFA7F3D0) : const Color(0xFFFDE68A),
+              ),
             ],
           ),
           const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
-            decoration: BoxDecoration(
-              color: AppTheme.surface,
-              borderRadius: BorderRadius.circular(9),
-              border: Border.all(color: AppTheme.hairline),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Ollama $model · keep_alive=0',
-                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppTheme.textPrimary),
-                      ),
-                      const SizedBox(height: 2),
-                      const Text(
-                        '문제 생성 직후 VRAM을 즉시 반환하여 게임·작업 성능 저하 방지',
-                        style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B), fontWeight: FontWeight.w600),
-                      ),
-                    ],
+          if (!ollamaReady) ...[
+            OllamaSetupCard(controller: widget.controller, compact: true),
+            const SizedBox(height: 10),
+          ] else ...[
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
+              decoration: BoxDecoration(
+                color: AppTheme.surface,
+                borderRadius: BorderRadius.circular(9),
+                border: Border.all(color: AppTheme.hairline),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Ollama $model · keep_alive=0',
+                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppTheme.textPrimary),
+                        ),
+                        const SizedBox(height: 2),
+                        const Text(
+                          '문제 생성 직후 VRAM을 즉시 반환하여 게임·작업 성능 저하 방지',
+                          style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B), fontWeight: FontWeight.w600),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                Switch(
-                  value: _keepAliveZero,
-                  activeTrackColor: AppTheme.success,
-                  onChanged: (v) => setState(() => _keepAliveZero = v),
-                ),
-              ],
+                  Switch(
+                    value: _keepAliveZero,
+                    activeTrackColor: AppTheme.success,
+                    onChanged: (v) => setState(() => _keepAliveZero = v),
+                  ),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(height: 8),
+            const SizedBox(height: 8),
+          ],
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
             decoration: BoxDecoration(

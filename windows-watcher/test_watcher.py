@@ -14,7 +14,13 @@ WATCHER_DIR = Path(__file__).resolve().parent
 if str(WATCHER_DIR) not in sys.path:
     sys.path.insert(0, str(WATCHER_DIR))
 
-from dialog import BTN_CANCEL_LABEL, BTN_PROCEED_LABEL, HEADLINE, format_stats_line
+from dialog import (
+    BTN_CANCEL_LABEL,
+    BTN_PROCEED_LABEL,
+    HEADLINE,
+    format_stats_line,
+    get_game_display_name,
+)
 from watcher import (
     ApiClient,
     GameLaunchTracker,
@@ -68,8 +74,33 @@ def test_load_config_defaults() -> None:
     cfg = load_config(WATCHER_DIR / "config.json")
     assert cfg["api_base_url"] == "http://127.0.0.1:8765"
     assert cfg["poll_interval_seconds"] == 3.0
-    assert "VALORANT-Win64-Shipping.exe" in cfg["watched_game_exes"]
-    assert "LeagueClient.exe" in cfg["watched_game_exes"]
+    for exe in (
+        "fczf.exe",
+        "fconline.exe",
+        "LeagueClient.exe",
+        "League of Legends.exe",
+        "LOSTARK.exe",
+        "steam.exe",
+        "Lethal Company.exe",
+        "VALORANT-Win64-Shipping.exe",
+        "Overwatch.exe",
+        "MapleStory.exe",
+        "GenshinImpact.exe",
+        "StarRail.exe",
+    ):
+        assert exe in cfg["watched_game_exes"]
+
+
+def test_game_display_names() -> None:
+    assert get_game_display_name("fczf.exe") == "FC 온라인 (피파 온라인 4)"
+    assert get_game_display_name("FCZF.EXE") == "FC 온라인 (피파 온라인 4)"
+    assert get_game_display_name("fconline.exe") == "FC 온라인 런처"
+    assert get_game_display_name("LeagueClient.exe") == "리그 오브 레전드 / TFT"
+    assert get_game_display_name("League of Legends.exe") == "리그 오브 레전드 / TFT"
+    assert get_game_display_name("LOSTARK.exe") == "로스트아크"
+    assert get_game_display_name("steam.exe") == "Steam"
+    assert get_game_display_name("Lethal Company.exe") == "리썰 컴퍼니"
+    assert get_game_display_name("UnknownGame.exe") == "UnknownGame.exe"
 
 
 def test_process_diff_case_insensitive() -> None:

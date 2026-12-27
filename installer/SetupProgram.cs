@@ -19,7 +19,7 @@ namespace HardStudySetup
     {
         public const string AppName = "Hard Study App";
         public const string AppFolderName = "HardStudyApp";
-        public const string DisplayVersion = "1.0.0";
+        public const string DisplayVersion = "1.0.1";
         public const string Publisher = "BYHadong";
         public const string ExeName = "hard_study_app.exe";
         public const string UninstallKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\HardStudyApp";
@@ -877,6 +877,15 @@ namespace HardStudySetup
             this.StartPosition = FormStartPosition.CenterScreen;
             this.BackColor = AppInfo.Canvas;
             this.Font = new Font("Malgun Gothic", 9.5f, FontStyle.Regular);
+            try
+            {
+                Icon assocIcon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+                if (assocIcon != null)
+                {
+                    this.Icon = assocIcon;
+                }
+            }
+            catch { }
 
             // Header Card
             Panel header = new Panel();

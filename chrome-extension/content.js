@@ -503,16 +503,16 @@
     }
   }
 
-  function startWebSpeechFallback(q, targetLang) {
+  function startWebSpeechFallback(q, targetLang, notice = "") {
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRec) {
-      state.errorMsg = "이 브라우저는 음성 인식을 지원하지 않습니다. 아래 직접 입력칸을 이용해 주세요.";
+      state.errorMsg = notice || "이 브라우저는 음성 인식을 지원하지 않습니다. 아래 직접 입력칸을 이용해 주세요.";
       render();
       return;
     }
 
     stopPlaybackAndMic();
-    state.errorMsg = "";
+    state.errorMsg = notice;
     const rec = new SpeechRec();
     rec.lang = targetLang;
     rec.interimResults = true;
@@ -655,9 +655,14 @@
               render();
               return;
             }
-            // Backend STT offline/unavailable -> inform user and offer Web Speech fallback
-            state.errorMsg = "로컬 Whisper STT 서버에 연결할 수 없습니다. 브라우저 음성 인식 또는 직접 입력을 사용해 주세요.";
-            render();
+            // Backend STT offline/unavailable (e.g. HTTP 503 embedded server) -> graceful Web Speech fallback
+            const fallbackNotice = "로컬 Whisper STT 미지원 환경 — 브라우저 음성 인식 또는 직접 입력으로 전환합니다.";
+            if (window.SpeechRecognition || window.webkitSpeechRecognition) {
+              startWebSpeechFallback(q, targetLang, fallbackNotice);
+            } else {
+              state.errorMsg = fallbackNotice;
+              render();
+            }
           } catch {
             state.isTranscribing = false;
             state.errorMsg = "음성 처리 중 오류가 발생했습니다. 직접 입력칸을 사용할 수 있습니다.";
