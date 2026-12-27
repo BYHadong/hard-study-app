@@ -1,21 +1,25 @@
-# Hard Study App v1.0.1
+# Hard Study App v1.0.2
 
 > 딴짓하기 전에 **독립 출처 3곳 이상 교차 검증된 문제**를 풀어야 잠금이 풀리는 로컬 AI 기반 자기계발 게이트키퍼  
 > *Local-first study gatekeeper for Chrome, Windows, and Android — powered by Ollama (`gemma4:e4b`, `keep_alive=0`) and strict 3+ independent source verification.*
 
 - **공식 소개 & 다운로드 페이지 (GitHub Pages):** https://byhadong.github.io/hard-study-app/
-- **v1.0.1 릴리스 (설치 파일 모음):** https://github.com/BYHadong/hard-study-app/releases/tag/v1.0.1
+- **v1.0.2 릴리스 (설치 파일 모음):** https://github.com/BYHadong/hard-study-app/releases/tag/v1.0.2
 
 ---
 
-## 직접 다운로드 (v1.0.1)
+## 직접 다운로드 (v1.0.2)
 
 | 플랫폼 | 파일 | 링크 |
 | :--- | :--- | :--- |
-| **Windows 설치 마법사** | `HardStudyApp-Setup-1.0.1-windows-x64.exe` | [다운로드](https://github.com/BYHadong/hard-study-app/releases/download/v1.0.1/HardStudyApp-Setup-1.0.1-windows-x64.exe) |
-| **Windows 포터블 번들** | `HardStudyApp-Portable-1.0.1-windows-x64.zip` | [다운로드](https://github.com/BYHadong/hard-study-app/releases/download/v1.0.1/HardStudyApp-Portable-1.0.1-windows-x64.zip) |
-| **Android APK** | `HardStudyApp-v1.0.1-android.apk` | [다운로드](https://github.com/BYHadong/hard-study-app/releases/download/v1.0.1/HardStudyApp-v1.0.1-android.apk) |
-| **Chrome 확장 프로그램** | `HardStudyGatekeeper-ChromeExt-1.0.1.zip` | [다운로드](https://github.com/BYHadong/hard-study-app/releases/download/v1.0.1/HardStudyGatekeeper-ChromeExt-1.0.1.zip) |
+| **Windows 설치 마법사** | `HardStudyApp-Setup-1.0.2-windows-x64.exe` | [다운로드](https://github.com/BYHadong/hard-study-app/releases/download/v1.0.2/HardStudyApp-Setup-1.0.2-windows-x64.exe) |
+| **Windows 포터블 번들** | `HardStudyApp-Portable-1.0.2-windows-x64.zip` | [다운로드](https://github.com/BYHadong/hard-study-app/releases/download/v1.0.2/HardStudyApp-Portable-1.0.2-windows-x64.zip) |
+| **Android APK** | `HardStudyApp-v1.0.2-android.apk` | [다운로드](https://github.com/BYHadong/hard-study-app/releases/download/v1.0.2/HardStudyApp-v1.0.2-android.apk) |
+| **Chrome 확장 프로그램** | `HardStudyGatekeeper-ChromeExt-1.0.2.zip` | [다운로드](https://github.com/BYHadong/hard-study-app/releases/download/v1.0.2/HardStudyGatekeeper-ChromeExt-1.0.2.zip) |
+
+### v1.0.2 주요 업데이트
+- **64비트 GPU/VRAM 자동 감지 & 8단계 Ollama 모델 추천기**: `nvidia-smi` 및 Windows 64비트 레지스트리로 실제 VRAM을 정확히 감지해 `권장` · `우수` · `경량` 로컬 Ollama 모델을 추천하고 원클릭 다운로드·전환을 지원합니다.
+- **독립 실행 내장 AI 생성 & `<think>` 필터링**: Python 서버 없이도 내장 `EmbeddedLocalServer`가 Ollama `/api/chat`(`keep_alive=0`)과 3중 출처 검증으로 문제를 생성하며, `qwen3`/`gemma4` 사고(`thinking`) 블록을 자동 제거합니다.
 
 ### v1.0.1 주요 업데이트
 - **올인원 독립 실행 엔진**: 별도 Python 서버 없이도 Windows 데스크톱 앱이 내장 HTTP 서버(`EmbeddedLocalServer`)와 게임 실행 감지 워처(`EmbeddedGameWatcher`)를 자동 구동합니다.

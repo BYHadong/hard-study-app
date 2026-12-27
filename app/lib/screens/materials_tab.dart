@@ -582,23 +582,42 @@ class _MaterialsTabState extends State<MaterialsTab> {
                   ),
                 ],
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                decoration: BoxDecoration(
-                  color: ollamaReady ? const Color(0xFFECFDF5) : const Color(0xFFFFFBEB),
-                  borderRadius: BorderRadius.circular(6),
-                  border: Border.all(
-                    color: ollamaReady ? const Color(0xFFA7F3D0) : const Color(0xFFFDE68A),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: () => showOllamaGpuRecommenderDialog(context, widget.controller),
+                    style: OutlinedButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      foregroundColor: AppTheme.primary,
+                      backgroundColor: Colors.white,
+                      side: const BorderSide(color: Color(0xFFBFDBFE)),
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    ),
+                    icon: const Icon(Icons.memory_rounded, size: 14),
+                    label: const Text('GPU 맞춤 모델 추천 · 변경', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800)),
                   ),
-                ),
-                child: Text(
-                  ollamaReady ? 'VRAM 즉시 반환 활성' : 'Ollama 준비 필요',
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w700,
-                    color: ollamaReady ? AppTheme.success : AppTheme.warningDark,
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: ollamaReady ? const Color(0xFFECFDF5) : const Color(0xFFFFFBEB),
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(
+                        color: ollamaReady ? const Color(0xFFA7F3D0) : const Color(0xFFFDE68A),
+                      ),
+                    ),
+                    child: Text(
+                      ollamaReady ? 'VRAM 즉시 반환 활성' : 'Ollama 준비 필요',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        color: ollamaReady ? AppTheme.success : AppTheme.warningDark,
+                      ),
+                    ),
                   ),
-                ),
+                ],
               ),
             ],
           ),

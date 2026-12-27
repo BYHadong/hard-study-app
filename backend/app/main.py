@@ -26,6 +26,7 @@ from .database import (
     set_setting,
     utc_now_iso,
 )
+from .gpu_recommender import build_model_recommendations, detect_gpu_hardware
 from .grading import (
     format_history_reminder,
     grade_answer,
@@ -129,7 +130,7 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(
     title="Hard Study Working Backend",
-    version="1.0.1",
+    version="1.0.2",
     lifespan=lifespan,
 )
 
@@ -414,12 +415,30 @@ async def _get_ollama_status_payload(conn) -> dict[str, Any]:
     provider = OllamaProvider(model=model)
     installed = _is_ollama_installed()
     available, models = await provider.list_models()
+    gpu_info = detect_gpu_hardware()
+    recommendations = build_model_recommendations(gpu_info, models, model)
     return {
         "ollama_installed": installed,
         "ollama_available": available,
         "installed_models": models,
         "ollama_model": model,
         "ollama_model_pulled": _is_model_pulled(model, models) if available else False,
+        "gpu_info": gpu_info,
+        "recommendations": recommendations,
+    }
+
+
+@app.get("/api/ollama/hardware")
+def ollama_hardware(refresh: bool = Query(False)):
+    conn = get_connection()
+    try:
+        model = _get_ollama_model(conn)
+    finally:
+        conn.close()
+    gpu_info = detect_gpu_hardware(force_refresh=refresh)
+    return {
+        "gpu_info": gpu_info,
+        "recommendations": build_model_recommendations(gpu_info, [], model),
     }
 
 
@@ -443,7 +462,7 @@ async def health():
 
     return {
         "status": "ok",
-        "version": "1.0.1",
+        "version": "1.0.2",
         "question_count": q_count,
         **ol,
     }

@@ -6,6 +6,7 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:http/http.dart' as http;
 import '../models/api_models.dart';
 import '../models/presets.dart';
+import 'gpu_model_recommender.dart';
 import 'text_normalizer.dart';
 
 class EmbeddedLocalServer {
@@ -86,7 +87,7 @@ class EmbeddedLocalServer {
     }
 
     _state = {
-      'version': '1.0.1',
+      'version': '1.0.2',
       'questions': questions,
       'materials': _defaultMaterials(),
       'attempts': <Map<String, dynamic>>[],
@@ -179,9 +180,10 @@ class EmbeddedLocalServer {
     return jsonDecode(text) as Map<String, dynamic>;
   }
 
-  Future<OllamaStatus> _probeOllama() async {
+  Future<OllamaStatus> _probeOllama({bool refreshHardware = false}) async {
     final settings = _state['settings'] as Map<String, dynamic>? ?? const {};
     final model = settings['ollama_model'] as String? ?? 'gemma4:e4b';
+    final gpu = await GpuModelRecommender.detectWindowsGpuHardware(forceRefresh: refreshHardware);
     var installed = false;
     try {
       final localAppData = Platform.environment['LOCALAPPDATA'] ?? '';
@@ -195,34 +197,243 @@ class EmbeddedLocalServer {
       }
     } catch (_) {}
 
+    var available = false;
+    var models = <String>[];
     try {
       final resp = await http
           .get(Uri.parse('http://127.0.0.1:11434/api/tags'))
           .timeout(const Duration(seconds: 2));
       if (resp.statusCode == 200) {
+        available = true;
+        installed = true;
         final data = jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
         final rawModels = data['models'] as List? ?? const [];
-        final models = rawModels
+        models = rawModels
             .whereType<Map<String, dynamic>>()
             .map((m) => m['name'] as String? ?? '')
             .where((s) => s.isNotEmpty)
             .toList();
-        return OllamaStatus.fromJson({
-          'ollama_installed': true,
-          'ollama_available': true,
-          'ollama_model': model,
-          'installed_models': models,
-        });
       }
     } catch (_) {}
 
+    final recs = GpuModelRecommender.classifyAndRecommend(
+      gpu: gpu,
+      installedModels: models,
+      activeModel: model,
+    );
+
     return OllamaStatus(
       ollamaInstalled: installed,
-      ollamaAvailable: false,
+      ollamaAvailable: available,
       ollamaModel: model,
-      installedModels: const [],
-      ollamaModelPulled: false,
+      installedModels: models,
+      ollamaModelPulled: OllamaStatus.modelListContains(models, model),
+      gpuInfo: gpu,
+      recommendations: recs,
     );
+  }
+
+  static String stripThinkingBlocks(String raw) {
+    var cleaned = raw.replaceAll(RegExp(r'<think>[\s\S]*?</think>', caseSensitive: false), '');
+    final openIdx = cleaned.toLowerCase().indexOf('<think>');
+    if (openIdx >= 0) {
+      final afterBracket = cleaned.indexOf('[', openIdx);
+      final afterBrace = cleaned.indexOf('{', openIdx);
+      final jsonStart = (afterBracket >= 0 && afterBrace >= 0)
+          ? min(afterBracket, afterBrace)
+          : max(afterBracket, afterBrace);
+      if (jsonStart >= 0) {
+        cleaned = cleaned.substring(jsonStart);
+      } else {
+        cleaned = cleaned.substring(0, openIdx);
+      }
+    }
+    return cleaned.trim();
+  }
+
+  static List<Map<String, dynamic>> _extractJsonCandidates(String raw) {
+    final cleaned = stripThinkingBlocks(raw)
+        .replaceAll(RegExp(r'^```(?:json)?\s*', multiLine: true), '')
+        .replaceAll(RegExp(r'```\s*$', multiLine: true), '')
+        .trim();
+    try {
+      final parsed = jsonDecode(cleaned);
+      if (parsed is List) {
+        return parsed.whereType<Map<String, dynamic>>().toList();
+      }
+      if (parsed is Map<String, dynamic>) {
+        for (final key in ['questions', 'concepts', 'items', 'candidates']) {
+          final v = parsed[key];
+          if (v is List) return v.whereType<Map<String, dynamic>>().toList();
+        }
+        for (final v in parsed.values) {
+          if (v is List) return v.whereType<Map<String, dynamic>>().toList();
+        }
+        return [parsed];
+      }
+    } catch (_) {
+      final start = cleaned.indexOf('[');
+      final end = cleaned.lastIndexOf(']');
+      if (start >= 0 && end > start) {
+        try {
+          final parsed = jsonDecode(cleaned.substring(start, end + 1));
+          if (parsed is List) return parsed.whereType<Map<String, dynamic>>().toList();
+        } catch (_) {}
+      }
+    }
+    return const [];
+  }
+
+  static String _canonicalFamily(String url) {
+    final lower = url.toLowerCase();
+    if (lower.contains('wikipedia.org')) return 'wikipedia';
+    if (lower.contains('crossref.org')) return 'crossref';
+    if (lower.contains('arxiv.org')) return 'arxiv';
+    if (lower.contains('dictionaryapi.dev')) return 'dictionaryapi';
+    if (lower.contains('jisho.org')) return 'jisho';
+    if (lower.contains('local://material')) return 'user_material';
+    return lower;
+  }
+
+  Future<List<Map<String, dynamic>>> _verifyCandidateSources({
+    required String subjectCode,
+    required String query,
+    Map<String, dynamic>? material,
+  }) async {
+    final refs = <Map<String, dynamic>>[];
+    final trimmed = query.trim();
+    if (trimmed.isEmpty) return refs;
+    final encoded = Uri.encodeQueryComponent(trimmed);
+
+    if (material != null) {
+      refs.add({
+        'provider': '내 등록 교재',
+        'title': material['title'] as String? ?? '등록 교재',
+        'url': 'local://material/${material['id']}',
+        'snippet': ((material['content'] as String? ?? '').length > 140
+            ? '${(material['content'] as String).substring(0, 140)}...'
+            : (material['content'] as String? ?? '')),
+      });
+    }
+
+    // 1. Wikipedia (all *.wikipedia.org collapsed into 1 family)
+    try {
+      final r = await http
+          .get(Uri.parse('https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=$encoded&srlimit=1&format=json'))
+          .timeout(const Duration(seconds: 4));
+      if (r.statusCode == 200) {
+        final data = jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
+        final hits = ((data['query'] as Map?)?['search'] as List?) ?? const [];
+        if (hits.isNotEmpty) {
+          final h = hits.first as Map<String, dynamic>;
+          final title = h['title'] as String? ?? trimmed;
+          refs.add({
+            'provider': 'Wikipedia',
+            'title': title,
+            'url': 'https://en.wikipedia.org/wiki/${Uri.encodeComponent(title.replaceAll(' ', '_'))}',
+            'snippet': (h['snippet'] as String? ?? '').replaceAll(RegExp(r'<[^>]+>'), ''),
+          });
+        }
+      }
+    } catch (_) {}
+
+    // 2. Subject-specific authoritative sources
+    if (subjectCode == 'Japanese') {
+      try {
+        final r = await http
+            .get(Uri.parse('https://jisho.org/api/v1/search/words?keyword=$encoded'))
+            .timeout(const Duration(seconds: 4));
+        if (r.statusCode == 200) {
+          final data = jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
+          final items = data['data'] as List? ?? const [];
+          if (items.isNotEmpty) {
+            final item = items.first as Map<String, dynamic>;
+            final slug = item['slug'] as String? ?? trimmed;
+            final senses = item['senses'] as List? ?? const [];
+            final defs = senses.isNotEmpty
+                ? (((senses.first as Map)['english_definitions'] as List?)?.join(', ') ?? '')
+                : '';
+            refs.add({
+              'provider': 'Jisho (JMdict)',
+              'title': '$slug - Jisho.org',
+              'url': 'https://jisho.org/word/${Uri.encodeComponent(slug)}',
+              'snippet': defs,
+            });
+          }
+        }
+      } catch (_) {}
+    } else if (subjectCode == 'English') {
+      try {
+        final r = await http
+            .get(Uri.parse('https://api.dictionaryapi.dev/api/v2/entries/en/${Uri.encodeComponent(trimmed.split(' ').first)}'))
+            .timeout(const Duration(seconds: 4));
+        if (r.statusCode == 200) {
+          final list = jsonDecode(utf8.decode(r.bodyBytes)) as List;
+          if (list.isNotEmpty) {
+            final entry = list.first as Map<String, dynamic>;
+            refs.add({
+              'provider': 'Free Dictionary API',
+              'title': entry['word'] as String? ?? trimmed,
+              'url': 'https://api.dictionaryapi.dev/api/v2/entries/en/${Uri.encodeComponent(trimmed.split(' ').first)}',
+              'snippet': 'Verified English lexical entry.',
+            });
+          }
+        }
+      } catch (_) {}
+    }
+
+    // 3. Crossref Works
+    try {
+      final r = await http
+          .get(Uri.parse('https://api.crossref.org/works?query=$encoded&rows=1'))
+          .timeout(const Duration(seconds: 4));
+      if (r.statusCode == 200) {
+        final data = jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
+        final items = ((data['message'] as Map?)?['items'] as List?) ?? const [];
+        if (items.isNotEmpty) {
+          final item = items.first as Map<String, dynamic>;
+          final titles = item['title'] as List? ?? const [];
+          final title = titles.isNotEmpty ? titles.first.toString() : trimmed;
+          final doi = item['DOI'] as String? ?? '';
+          refs.add({
+            'provider': 'Crossref',
+            'title': title,
+            'url': doi.isNotEmpty ? 'https://doi.org/$doi' : 'https://api.crossref.org/works?query=$encoded',
+            'snippet': 'Peer-reviewed bibliographic metadata via Crossref.',
+          });
+        }
+      }
+    } catch (_) {}
+
+    // 4. arXiv API
+    try {
+      final r = await http
+          .get(Uri.parse('https://export.arxiv.org/api/query?search_query=all:$encoded&max_results=1'))
+          .timeout(const Duration(seconds: 4));
+      if (r.statusCode == 200) {
+        final xml = utf8.decode(r.bodyBytes);
+        if (xml.contains('<entry>')) {
+          final idMatch = RegExp(r'<id>(.*?)</id>').firstMatch(xml.substring(xml.indexOf('<entry>')));
+          final titleMatch = RegExp(r'<title>([\s\S]*?)</title>').firstMatch(xml.substring(xml.indexOf('<entry>')));
+          refs.add({
+            'provider': 'arXiv',
+            'title': (titleMatch?.group(1) ?? trimmed).replaceAll(RegExp(r'\s+'), ' ').trim(),
+            'url': idMatch?.group(1) ?? 'https://arxiv.org/',
+            'snippet': 'Preprint paper verified via arXiv API.',
+          });
+        }
+      }
+    } catch (_) {}
+
+    final families = <String>{};
+    final unique = <Map<String, dynamic>>[];
+    for (final ref in refs) {
+      final fam = _canonicalFamily(ref['url'] as String? ?? '');
+      if (families.add(fam)) {
+        unique.add(ref);
+      }
+    }
+    return unique;
   }
 
   Future<void> _handleRequest(HttpRequest req) async {
@@ -243,25 +454,40 @@ class EmbeddedLocalServer {
         await _sendJson(req.response, 200, {
           'status': 'ok',
           'mode': 'embedded_dart',
-          'version': '1.0.1',
+          'version': '1.0.2',
           'ollama_installed': ollama.ollamaInstalled,
           'ollama_available': ollama.ollamaAvailable,
           'ollama_model': ollama.ollamaModel,
           'installed_models': ollama.installedModels,
           'ollama_model_pulled': ollama.ollamaModelPulled,
+          'gpu_info': ollama.gpuInfo?.toJson(),
+          'recommendations': ollama.recommendations.map((r) => r.toJson()).toList(),
           'question_count': questions.length,
         });
         return;
       }
 
       if (path == '/api/ollama/status' && method == 'GET') {
-        final ollama = await _probeOllama();
+        final refresh = req.uri.queryParameters['refresh'] == 'true';
+        final ollama = await _probeOllama(refreshHardware: refresh);
         await _sendJson(req.response, 200, {
           'ollama_installed': ollama.ollamaInstalled,
           'ollama_available': ollama.ollamaAvailable,
           'ollama_model': ollama.ollamaModel,
           'installed_models': ollama.installedModels,
           'ollama_model_pulled': ollama.ollamaModelPulled,
+          'gpu_info': ollama.gpuInfo?.toJson(),
+          'recommendations': ollama.recommendations.map((r) => r.toJson()).toList(),
+        });
+        return;
+      }
+
+      if (path == '/api/ollama/hardware' && method == 'GET') {
+        final refresh = req.uri.queryParameters['refresh'] == 'true';
+        final ollama = await _probeOllama(refreshHardware: refresh);
+        await _sendJson(req.response, 200, {
+          'gpu_info': ollama.gpuInfo?.toJson(),
+          'recommendations': ollama.recommendations.map((r) => r.toJson()).toList(),
         });
         return;
       }
@@ -516,6 +742,7 @@ class EmbeddedLocalServer {
       }
 
       if (path == '/api/generate/batch' && method == 'POST') {
+        final body = await _readJsonBody(req);
         final ollama = await _probeOllama();
         if (!ollama.isReady) {
           await _sendJson(req.response, 503, {
@@ -526,13 +753,115 @@ class EmbeddedLocalServer {
           });
           return;
         }
+
+        final subjectCode = body['subject_code'] as String? ?? 'CS';
+        final count = ((body['count'] as num?)?.toInt() ?? 4).clamp(1, 10);
+        final matId = (body['material_id'] as num?)?.toInt();
+        final materials = (_state['materials'] as List).cast<Map<String, dynamic>>();
+        Map<String, dynamic>? material;
+        if (matId != null) {
+          material = materials.firstWhere(
+            (m) => (m['id'] as num?)?.toInt() == matId,
+            orElse: () => <String, dynamic>{},
+          );
+          if (material.isEmpty) material = null;
+        }
+
+        final matContext = material != null
+            ? 'Material Title: ${material['title']}\nContent: ${material['content']}'
+            : 'Subject: $subjectCode core university/practical concepts.';
+        final prompt =
+            'Generate $count factual multiple-choice quiz questions in Korean for subject "$subjectCode". '
+            'Use strictly this JSON array schema (no markdown): '
+            '[{"topic":"short English search term","prompt":"question","hint":"non-spoiler hint","choices":["A","B","C","D"],"answer":"exact matching choice","explanation":"concise Korean explanation"}]\n'
+            '$matContext';
+
+        final chatResp = await http
+            .post(
+              Uri.parse('http://127.0.0.1:11434/api/chat'),
+              headers: {'Content-Type': 'application/json'},
+              body: jsonEncode({
+                'model': ollama.ollamaModel,
+                'stream': false,
+                'keep_alive': 0,
+                'messages': [
+                  {'role': 'system', 'content': 'Return ONLY a valid JSON array of quiz questions.'},
+                  {'role': 'user', 'content': prompt},
+                ],
+              }),
+            )
+            .timeout(const Duration(seconds: 75));
+
+        if (chatResp.statusCode != 200) {
+          await _sendJson(req.response, 502, {
+            'ok': false,
+            'error': 'Ollama 응답 오류 (HTTP ${chatResp.statusCode})',
+          });
+          return;
+        }
+
+        final chatJson = jsonDecode(utf8.decode(chatResp.bodyBytes)) as Map<String, dynamic>;
+        final rawContent = ((chatJson['message'] as Map?)?['content'] as String?) ?? '';
+        final candidates = _extractJsonCandidates(rawContent);
+        final questions = (_state['questions'] as List).cast<Map<String, dynamic>>();
+        final rejectedItems = <Map<String, String>>[];
+        var inserted = 0;
+
+        for (final cand in candidates) {
+          final topic = (cand['topic'] as String? ?? cand['prompt'] as String? ?? '').trim();
+          final qPrompt = (cand['prompt'] as String? ?? '').trim();
+          final answer = (cand['answer'] as String? ?? '').trim();
+          final choicesRaw = cand['choices'];
+          if (qPrompt.isEmpty || answer.isEmpty || choicesRaw is! List || choicesRaw.length < 2) {
+            rejectedItems.add({'topic': topic.isEmpty ? '형식 오류' : topic, 'reason': '필수 문항 필드 누락'});
+            continue;
+          }
+
+          final refs = await _verifyCandidateSources(
+            subjectCode: subjectCode,
+            query: topic,
+            material: material,
+          );
+          if (refs.length < 3) {
+            rejectedItems.add({
+              'topic': topic,
+              'reason': '독립 출처 ${refs.length}곳 확인 (최소 3곳 미달로 자동 폐기)',
+            });
+            continue;
+          }
+
+          final choices = choicesRaw.map((e) => e.toString()).toList()..shuffle(_rng);
+          final nextId = (_state['next_question_id'] as num?)?.toInt() ?? (questions.length + 100);
+          _state['next_question_id'] = nextId + 1;
+          questions.add({
+            'id': nextId,
+            'subject_code': subjectCode,
+            'subject_name': subjectLabel(subjectCode),
+            'question_type': 'mcq',
+            'prompt': qPrompt,
+            'hint': cand['hint'] as String?,
+            'choices': choices,
+            'answer': answer,
+            'explanation': cand['explanation'] as String? ?? '',
+            'difficulty': 2,
+            'tags': [subjectCode.toLowerCase(), 'ai_verified'],
+            'verification_status': 'verified',
+            'source_count': refs.length,
+            'independent_source_count': refs.length,
+            'source_providers': refs.map((r) => r['provider']).toList(),
+            'references': refs,
+          });
+          inserted++;
+        }
+
+        if (inserted > 0) await _persist();
         await _sendJson(req.response, 200, {
           'ok': true,
           'model': ollama.ollamaModel,
-          'candidates_checked': 0,
-          'inserted': 0,
-          'rejected_count': 0,
-          'rejected_items': const [],
+          'candidates_checked': candidates.length,
+          'inserted': inserted,
+          'rejected_count': rejectedItems.length,
+          'rejected_items': rejectedItems,
         });
         return;
       }

@@ -1295,7 +1295,9 @@ class _SettingsTabState extends State<SettingsTab> {
                 ],
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
+            OllamaGpuRecommenderSection(controller: widget.controller),
+            const SizedBox(height: 10),
           ],
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),

@@ -10,6 +10,7 @@ import 'android_gate_bridge.dart';
 import 'api_client.dart';
 import 'embedded_game_watcher.dart';
 import 'embedded_local_server.dart';
+import 'gpu_model_recommender.dart';
 import 'offline_store.dart';
 import 'stt_service.dart';
 import 'text_normalizer.dart';
@@ -37,10 +38,13 @@ class AppController extends ChangeNotifier {
 
   OllamaStatus _ollamaStatus = const OllamaStatus();
   OllamaStatus get ollamaStatus => _ollamaStatus;
+  GpuHardwareInfo? _localGpuInfo;
   bool _checkingOllama = false;
   bool get checkingOllama => _checkingOllama;
   bool _pullingOllamaModel = false;
   bool get pullingOllamaModel => _pullingOllamaModel;
+  String? _pullingModelName;
+  String? get pullingModelName => _pullingModelName;
   double _ollamaPullProgress = 0.0;
   double get ollamaPullProgress => _ollamaPullProgress;
   String _ollamaPullStatus = '';
@@ -242,37 +246,105 @@ class AppController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> checkOllamaStatus() async {
+  Future<void> checkOllamaStatus({bool refreshHardware = false}) async {
     _checkingOllama = true;
     notifyListeners();
     try {
-      _ollamaStatus = await api.getOllamaStatus();
+      var next = await api.getOllamaStatus();
+      var gpu = next.gpuInfo;
+      if (gpu == null || refreshHardware) {
+        _localGpuInfo = await GpuModelRecommender.detectWindowsGpuHardware(forceRefresh: refreshHardware);
+        gpu = _localGpuInfo;
+      }
+      final recs = (next.recommendations.isNotEmpty && !refreshHardware)
+          ? next.recommendations
+          : GpuModelRecommender.classifyAndRecommend(
+              gpu: gpu ?? const GpuHardwareInfo(),
+              installedModels: next.installedModels,
+              activeModel: _settings.ollamaModel,
+            );
+      _ollamaStatus = OllamaStatus(
+        ollamaInstalled: next.ollamaInstalled,
+        ollamaAvailable: next.ollamaAvailable,
+        ollamaModel: _settings.ollamaModel,
+        installedModels: next.installedModels,
+        ollamaModelPulled: OllamaStatus.modelListContains(next.installedModels, _settings.ollamaModel),
+        gpuInfo: gpu,
+        recommendations: recs,
+      );
     } catch (_) {
-      // Fall back to direct probe of local Ollama API if backend unreachable
+      // Fall back to direct local GPU + Ollama API probe if backend unreachable
+      try {
+        _localGpuInfo = await GpuModelRecommender.detectWindowsGpuHardware(forceRefresh: refreshHardware);
+      } catch (_) {}
+      var available = false;
+      var models = <String>[];
       try {
         final resp = await http
             .get(Uri.parse('http://127.0.0.1:11434/api/tags'))
             .timeout(const Duration(seconds: 2));
         if (resp.statusCode == 200) {
+          available = true;
           final data = jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
           final rawModels = data['models'] as List? ?? const [];
-          final models = rawModels
+          models = rawModels
               .whereType<Map<String, dynamic>>()
               .map((m) => m['name'] as String? ?? '')
               .where((s) => s.isNotEmpty)
               .toList();
-          _ollamaStatus = OllamaStatus.fromJson({
-            'ollama_installed': true,
-            'ollama_available': true,
-            'ollama_model': _settings.ollamaModel,
-            'installed_models': models,
-          });
         }
       } catch (_) {}
+      final gpu = _localGpuInfo ?? const GpuHardwareInfo();
+      _ollamaStatus = OllamaStatus(
+        ollamaInstalled: available || _ollamaStatus.ollamaInstalled,
+        ollamaAvailable: available,
+        ollamaModel: _settings.ollamaModel,
+        installedModels: models,
+        ollamaModelPulled: OllamaStatus.modelListContains(models, _settings.ollamaModel),
+        gpuInfo: gpu,
+        recommendations: GpuModelRecommender.classifyAndRecommend(
+          gpu: gpu,
+          installedModels: models,
+          activeModel: _settings.ollamaModel,
+        ),
+      );
     } finally {
       _checkingOllama = false;
       notifyListeners();
     }
+  }
+
+  Future<String> selectOllamaModel(String model) async {
+    final cleaned = model.trim();
+    if (cleaned.isEmpty) return '모델 태그를 입력해 주세요.';
+    final s = _settings;
+    final updated = AppSettingsModel(
+      homeWifiSsid: s.homeWifiSsid,
+      blockedDomains: s.blockedDomains,
+      blockedAndroidPackages: s.blockedAndroidPackages,
+      watchedGameExes: s.watchedGameExes,
+      unlockMinutes: s.unlockMinutes,
+      ollamaModel: cleaned,
+      interestTags: s.interestTags,
+    );
+    await saveSettings(updated);
+    final gpu = _ollamaStatus.gpuInfo ?? _localGpuInfo ?? const GpuHardwareInfo();
+    final recs = GpuModelRecommender.classifyAndRecommend(
+      gpu: gpu,
+      installedModels: _ollamaStatus.installedModels,
+      activeModel: cleaned,
+    );
+    _ollamaStatus = OllamaStatus(
+      ollamaInstalled: _ollamaStatus.ollamaInstalled,
+      ollamaAvailable: _ollamaStatus.ollamaAvailable,
+      ollamaModel: cleaned,
+      installedModels: _ollamaStatus.installedModels,
+      ollamaModelPulled: OllamaStatus.modelListContains(_ollamaStatus.installedModels, cleaned),
+      gpuInfo: gpu,
+      recommendations: recs,
+    );
+    notifyListeners();
+    return '$cleaned 모델이 적용되었습니다!';
   }
 
   Future<void> launchOllamaInstaller() async {
@@ -311,9 +383,10 @@ class AppController extends ChangeNotifier {
     }
   }
 
-  Future<String> pullOllamaModel(String model) async {
+  Future<String> pullOllamaModel(String model, {bool autoSelect = true}) async {
     if (_pullingOllamaModel) return '이미 모델을 다운로드 중입니다.';
     _pullingOllamaModel = true;
+    _pullingModelName = model;
     _ollamaPullProgress = 0.0;
     _ollamaPullStatus = '$model 다운로드 준비 중...';
     notifyListeners();
@@ -341,15 +414,19 @@ class AppController extends ChangeNotifier {
           notifyListeners();
         } catch (_) {}
       }
+      if (autoSelect) {
+        await selectOllamaModel(model);
+      }
       await checkOllamaStatus();
       return _ollamaStatus.ollamaModelPulled
-          ? '$model 모델 준비가 완료되었습니다!'
+          ? '$model 모델 다운로드 및 적용이 완료되었습니다!'
           : '$model 다운로드가 끝났습니다. 상태를 확인해 주세요.';
     } catch (e) {
       return '모델 다운로드 실패: $e';
     } finally {
       client.close();
       _pullingOllamaModel = false;
+      _pullingModelName = null;
       notifyListeners();
     }
   }

@@ -28,8 +28,21 @@ class LLMProvider(ABC):
         raise NotImplementedError
 
 
+def _strip_thinking_blocks(raw_text: str) -> str:
+    """Strip <think>...</think> reasoning blocks emitted by qwen3:* / gemma4:* thinking models."""
+    text = (raw_text or "").strip()
+    # Remove closed <think>...</think> blocks
+    text = re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL | re.IGNORECASE).strip()
+    # If an unclosed leading <think> block precedes a JSON payload, discard it up to the first { or [
+    if re.search(r"<think>", text, flags=re.IGNORECASE):
+        m = re.search(r"[\[{]", text)
+        if m:
+            text = text[m.start() :].strip()
+    return text
+
+
 def _extract_json_array(raw_text: str) -> list[dict[str, Any]]:
-    text = raw_text.strip()
+    text = _strip_thinking_blocks(raw_text)
     # Strip markdown code fences if present
     fence_match = re.search(r"```(?:json)?\s*(.*?)\s*```", text, re.DOTALL)
     if fence_match:
@@ -41,16 +54,31 @@ def _extract_json_array(raw_text: str) -> list[dict[str, Any]]:
         start = text.find("[")
         end = text.rfind("]")
         if start == -1 or end == -1 or end <= start:
-            return []
-        try:
-            parsed = json.loads(text[start : end + 1])
-        except json.JSONDecodeError:
-            return []
+            # Try parsing a wrapped JSON object if present
+            obj_start = text.find("{")
+            obj_end = text.rfind("}")
+            if obj_start == -1 or obj_end == -1 or obj_end <= obj_start:
+                return []
+            try:
+                parsed = json.loads(text[obj_start : obj_end + 1])
+            except json.JSONDecodeError:
+                return []
+        else:
+            try:
+                parsed = json.loads(text[start : end + 1])
+            except json.JSONDecodeError:
+                return []
 
     if isinstance(parsed, list):
         return [item for item in parsed if isinstance(item, dict)]
-    if isinstance(parsed, dict) and isinstance(parsed.get("questions"), list):
-        return [item for item in parsed["questions"] if isinstance(item, dict)]
+    if isinstance(parsed, dict):
+        for key in ("questions", "concepts", "items", "candidates"):
+            val = parsed.get(key)
+            if isinstance(val, list):
+                return [item for item in val if isinstance(item, dict)]
+        for val in parsed.values():
+            if isinstance(val, list):
+                return [item for item in val if isinstance(item, dict)]
     return []
 
 
@@ -258,7 +286,7 @@ Return a JSON object with:
             resp.raise_for_status()
             data = resp.json()
 
-        raw = data.get("message", {}).get("content", "").strip()
+        raw = _strip_thinking_blocks(data.get("message", {}).get("content", ""))
         fence_match = re.search(r"```(?:json)?\s*(.*?)\s*```", raw, re.DOTALL)
         if fence_match:
             raw = fence_match.group(1).strip()
