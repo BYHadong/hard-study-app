@@ -1,21 +1,25 @@
-# Hard Study App v1.0.7
+# Hard Study App v1.0.8
 
 > 딴짓하기 전에 **독립 출처 3곳 이상 교차 검증된 문제**를 풀어야 잠금이 풀리는 로컬 AI 기반 자기계발 게이트키퍼  
 > *Local-first study gatekeeper for Chrome, Windows, and Android — powered by Ollama (`gemma4:e4b`, `keep_alive=0`) and strict 3+ independent source verification.*
 
 - **공식 소개 & 다운로드 페이지 (GitHub Pages):** https://byhadong.github.io/hard-study-app/
-- **v1.0.7 릴리스 (설치 파일 모음):** https://github.com/BYHadong/hard-study-app/releases/tag/v1.0.7
+- **v1.0.8 릴리스 (설치 파일 모음):** https://github.com/BYHadong/hard-study-app/releases/tag/v1.0.8
 
 ---
 
-## 직접 다운로드 (v1.0.7)
+## 직접 다운로드 (v1.0.8)
 
 | 플랫폼 | 파일 | 링크 |
 | :--- | :--- | :--- |
-| **Windows 설치 마법사** | `HardStudyApp-Setup-1.0.7-windows-x64.exe` | [다운로드](https://github.com/BYHadong/hard-study-app/releases/download/v1.0.7/HardStudyApp-Setup-1.0.7-windows-x64.exe) |
-| **Windows 포터블 번들** | `HardStudyApp-Portable-1.0.7-windows-x64.zip` | [다운로드](https://github.com/BYHadong/hard-study-app/releases/download/v1.0.7/HardStudyApp-Portable-1.0.7-windows-x64.zip) |
-| **Android APK** | `HardStudyApp-v1.0.7-android.apk` | [다운로드](https://github.com/BYHadong/hard-study-app/releases/download/v1.0.7/HardStudyApp-v1.0.7-android.apk) |
-| **Chrome 확장 프로그램** | `HardStudyGatekeeper-ChromeExt-1.0.7.zip` | [다운로드](https://github.com/BYHadong/hard-study-app/releases/download/v1.0.7/HardStudyGatekeeper-ChromeExt-1.0.7.zip) |
+| **Windows 설치 마법사** | `HardStudyApp-Setup-1.0.8-windows-x64.exe` | [다운로드](https://github.com/BYHadong/hard-study-app/releases/download/v1.0.8/HardStudyApp-Setup-1.0.8-windows-x64.exe) |
+| **Windows 포터블 번들** | `HardStudyApp-Portable-1.0.8-windows-x64.zip` | [다운로드](https://github.com/BYHadong/hard-study-app/releases/download/v1.0.8/HardStudyApp-Portable-1.0.8-windows-x64.zip) |
+| **Android APK** | `HardStudyApp-v1.0.8-android.apk` | [다운로드](https://github.com/BYHadong/hard-study-app/releases/download/v1.0.8/HardStudyApp-v1.0.8-android.apk) |
+| **Chrome 확장 프로그램** | `HardStudyGatekeeper-ChromeExt-1.0.8.zip` | [다운로드](https://github.com/BYHadong/hard-study-app/releases/download/v1.0.8/HardStudyGatekeeper-ChromeExt-1.0.8.zip) |
+
+### v1.0.8 주요 업데이트
+- **화면 절반 크기(~50%) CS 12종·물리 7종 대형 다이어그램 스테이지 전면 개편**: 데스크톱에서 다이어그램 카드가 화면 높이의 약 50%(`~454px` @ 920p / `~533px` @ 1080p)를 차지하도록 반응형 `computeSubjectDiagramCanvasHeight`를 적용하고, 모든 벡터 도형·화살표·레이블을 비례 확대하여 선명도를 대폭 높였습니다.
+- **스포일러 0% 유지 & 모바일 레이아웃 개선**: B+Tree(`Range Scan`), 해시, 병합, `400`, 원자성 등 정답 스포일러 없이 시각적 이해를 돕고, `_buildDbTransactionLedger` 모바일 `Wrap` 전환으로 좁은 화면 오버플로우를 제거했습니다.
 
 ### v1.0.7 주요 업데이트
 - **Win32 STA 메인 스레드 신경망 TTS 연속 재생 수정**: Dart FFI 스레드에서 발생하던 `MCIERR_DRIVER_INTERNAL (266)` 오류를 Win32 메인 플랫폼 스레드 `mciSendStringW` + 고유 별칭(`hs_tts_<seq>`)으로 해결하여 2회·3회 이상 연속 재생 및 중도 정지 후 재재생을 완벽히 지원합니다.

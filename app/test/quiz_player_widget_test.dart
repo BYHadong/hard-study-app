@@ -237,6 +237,8 @@ void main() {
     expect(find.byKey(const Key('quiz_hint_box')), findsNothing);
     expect(find.byKey(const Key('toggle_hint_button')), findsOneWidget);
 
+    await tester.ensureVisible(find.byKey(const Key('toggle_hint_button')));
+    await tester.pump();
     await tester.tap(find.byKey(const Key('toggle_hint_button')));
     await tester.pump();
     expect(find.byKey(const Key('quiz_hint_box')), findsOneWidget);

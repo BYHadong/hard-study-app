@@ -223,11 +223,27 @@ String csDiagramTitle(CsDiagramTopic topic) {
   }
 }
 
+/// Shared responsive canvas height for CS & Physics diagrams so diagrams
+/// occupy ~50% of the desktop/mobile viewport while keeping short 800x600
+/// default widget-test viewports compact enough for hit-testing.
+double computeSubjectDiagramCanvasHeight(Size mediaSize, {bool compact = false}) {
+  if (mediaSize.width >= 960) {
+    return compact
+        ? (mediaSize.height * 0.28).clamp(220.0, 340.0)
+        : (mediaSize.height * 0.43).clamp(320.0, 560.0);
+  }
+  if (mediaSize.height >= 700) {
+    return compact ? 210.0 : (mediaSize.height * 0.34).clamp(240.0, 340.0);
+  }
+  return 165.0;
+}
+
 class CsArchitectureStrip extends StatelessWidget {
   final String prompt;
   final List<String> tags;
   final bool? isHashTopic;
   final CsDiagramTopic? explicitTopic;
+  final bool compact;
 
   const CsArchitectureStrip({
     super.key,
@@ -235,6 +251,7 @@ class CsArchitectureStrip extends StatelessWidget {
     this.tags = const [],
     this.isHashTopic,
     this.explicitTopic,
+    this.compact = false,
   });
 
   @override
@@ -245,35 +262,51 @@ class CsArchitectureStrip extends StatelessWidget {
       return const SizedBox.shrink();
     }
 
+    final mediaSize = MediaQuery.sizeOf(context);
+    final isWide = mediaSize.width >= 960;
+    final canvasHeight = computeSubjectDiagramCanvasHeight(mediaSize, compact: compact);
+
     return Container(
       key: const Key('cs_architecture_diagram'),
       width: double.infinity,
-      padding: const EdgeInsets.all(12),
+      padding: EdgeInsets.all(isWide ? 18 : 14),
       decoration: BoxDecoration(
         color: AppTheme.surfaceElevated,
-        borderRadius: BorderRadius.circular(11),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppTheme.surfaceBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            csDiagramTitle(topic),
-            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF334155)),
+          Row(
+            children: [
+              const Icon(Icons.account_tree_rounded, size: 18, color: AppTheme.primary),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  csDiagramTitle(topic),
+                  style: TextStyle(
+                    fontSize: isWide ? 14.5 : 13.0,
+                    fontWeight: FontWeight.w800,
+                    color: const Color(0xFF1E293B),
+                  ),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 8),
+          SizedBox(height: isWide ? 12 : 10),
           switch (topic) {
-            CsDiagramTopic.httpInspectorCard => _buildHttpInspectorCard(),
-            CsDiagramTopic.dbTransactionLedger => _buildDbTransactionLedger(),
-            _ => SizedBox(
+            CsDiagramTopic.httpInspectorCard => _buildHttpInspectorCard(canvasHeight, isWide),
+            CsDiagramTopic.dbTransactionLedger => _buildDbTransactionLedger(canvasHeight, isWide),
+            _ => Container(
                 width: double.infinity,
-                height: switch (topic) {
-                  CsDiagramTopic.tlbAddressTranslation => 104,
-                  CsDiagramTopic.thrashingCurve => 108,
-                  CsDiagramTopic.tcpSequenceLadder => 108,
-                  CsDiagramTopic.divideAndConquerTree => 96,
-                  _ => 90,
-                },
+                height: canvasHeight,
+                padding: EdgeInsets.all(isWide ? 12 : 8),
+                decoration: BoxDecoration(
+                  color: AppTheme.surface,
+                  borderRadius: BorderRadius.circular(11),
+                  border: Border.all(color: AppTheme.hairline),
+                ),
                 child: CustomPaint(painter: _CsDiagramPainter(topic: topic)),
               ),
           },
@@ -283,7 +316,7 @@ class CsArchitectureStrip extends StatelessWidget {
   }
 
   /// Non-spoiler HTTP request inspector card (no '400' spoiler).
-  Widget _buildHttpInspectorCard() {
+  Widget _buildHttpInspectorCard(double canvasHeight, bool isWide) {
     const bands = [
       ('1xx 정보', Color(0xFF64748B), Color(0xFFF1F5F9)),
       ('2xx 성공', AppTheme.successDark, AppTheme.successSoft),
@@ -292,107 +325,159 @@ class CsArchitectureStrip extends StatelessWidget {
       ('5xx 서버', AppTheme.dangerDark, AppTheme.dangerSoft),
     ];
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
-          decoration: BoxDecoration(
-            color: AppTheme.codeBg,
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: const SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Text(
-              'GET /v1/items?count=-1 HTTP/1.1\nHost: api.example.com  ·  Accept: application/json',
-              style: TextStyle(fontFamily: 'Consolas', fontSize: 11.5, height: 1.4, color: AppTheme.codeText),
-            ),
-          ),
+    return ConstrainedBox(
+      constraints: BoxConstraints(minHeight: canvasHeight),
+      child: Container(
+        width: double.infinity,
+        padding: EdgeInsets.all(isWide ? 20 : 14),
+        decoration: BoxDecoration(
+          color: AppTheme.surface,
+          borderRadius: BorderRadius.circular(11),
+          border: Border.all(color: AppTheme.hairline),
         ),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 6,
-          runSpacing: 6,
-          children: bands.map((b) {
-            return Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: double.infinity,
+              padding: EdgeInsets.symmetric(horizontal: isWide ? 18 : 12, vertical: isWide ? 16 : 12),
               decoration: BoxDecoration(
-                color: b.$3,
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: b.$2.withValues(alpha: 0.4)),
+                color: AppTheme.codeBg,
+                borderRadius: BorderRadius.circular(10),
               ),
-              child: Text(
-                b.$1,
-                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: b.$2),
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Text(
+                  'GET /v1/items?count=-1 HTTP/1.1\nHost: api.example.com  ·  Accept: application/json\nUser-Agent: HardStudyClient/1.0  ·  Connection: keep-alive',
+                  style: TextStyle(
+                    fontFamily: 'Consolas',
+                    fontSize: isWide ? 15.0 : 12.0,
+                    height: 1.55,
+                    color: AppTheme.codeText,
+                  ),
+                ),
               ),
-            );
-          }).toList(),
+            ),
+            SizedBox(height: isWide ? 16 : 12),
+            Text(
+              'HTTP 상태 코드 대역 분류',
+              style: TextStyle(
+                fontSize: isWide ? 13.5 : 12.0,
+                fontWeight: FontWeight.w800,
+                color: AppTheme.textSecondary,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: bands.map((b) {
+                return Container(
+                  padding: EdgeInsets.symmetric(horizontal: isWide ? 14 : 10, vertical: isWide ? 9 : 6),
+                  decoration: BoxDecoration(
+                    color: b.$3,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: b.$2.withValues(alpha: 0.45)),
+                  ),
+                  child: Text(
+                    b.$1,
+                    style: TextStyle(fontSize: isWide ? 13.5 : 11.5, fontWeight: FontWeight.w800, color: b.$2),
+                  ),
+                );
+              }).toList(),
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 
   /// Non-spoiler DB transaction ledger widget (no '원자성' spoiler).
-  Widget _buildDbTransactionLedger() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          width: double.infinity,
-          decoration: BoxDecoration(
-            color: AppTheme.surface,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: AppTheme.hairline),
-          ),
-          child: Column(
-            children: const [
-              Padding(
-                padding: EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text('계좌 A', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
-                    Text('100 → 50 (-50)', style: TextStyle(fontFamily: 'Consolas', fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.dangerDark)),
-                  ],
-                ),
-              ),
-              Divider(height: 1, color: AppTheme.hairline),
-              Padding(
-                padding: EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text('계좌 B', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
-                    Text('100 → 150 (+50)', style: TextStyle(fontFamily: 'Consolas', fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.successDark)),
-                  ],
-                ),
-              ),
-            ],
-          ),
+  Widget _buildDbTransactionLedger(double canvasHeight, bool isWide) {
+    return ConstrainedBox(
+      constraints: BoxConstraints(minHeight: canvasHeight),
+      child: Container(
+        width: double.infinity,
+        padding: EdgeInsets.all(isWide ? 20 : 14),
+        decoration: BoxDecoration(
+          color: AppTheme.surface,
+          borderRadius: BorderRadius.circular(11),
+          border: Border.all(color: AppTheme.hairline),
         ),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 6,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            _ledgerPill('Commit: 변경 전체 확정', AppTheme.successDark, AppTheme.successSoft, AppTheme.successBorder),
-            _ledgerPill('Abort: 변경 전 상태 복구', AppTheme.dangerDark, AppTheme.dangerSoft, AppTheme.dangerBorder),
+            Container(
+              width: double.infinity,
+              decoration: BoxDecoration(
+                color: AppTheme.surfaceElevated,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: AppTheme.hairline),
+              ),
+              child: Column(
+                children: [
+                  Padding(
+                    padding: EdgeInsets.symmetric(horizontal: isWide ? 20 : 12, vertical: isWide ? 16 : 10),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 8,
+                        runSpacing: 4,
+                        children: [
+                          Text('계좌 A (출금)', style: TextStyle(fontSize: isWide ? 15.5 : 13.0, fontWeight: FontWeight.w800)),
+                          Text('100 → 50  (-50)', style: TextStyle(fontFamily: 'Consolas', fontSize: isWide ? 15.5 : 12.5, fontWeight: FontWeight.w800, color: AppTheme.dangerDark)),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const Divider(height: 1, color: AppTheme.hairline),
+                  Padding(
+                    padding: EdgeInsets.symmetric(horizontal: isWide ? 20 : 12, vertical: isWide ? 16 : 10),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 8,
+                        runSpacing: 4,
+                        children: [
+                          Text('계좌 B (입금)', style: TextStyle(fontSize: isWide ? 15.5 : 13.0, fontWeight: FontWeight.w800)),
+                          Text('100 → 150  (+50)', style: TextStyle(fontFamily: 'Consolas', fontSize: isWide ? 15.5 : 12.5, fontWeight: FontWeight.w800, color: AppTheme.successDark)),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            SizedBox(height: isWide ? 16 : 12),
+            Wrap(
+              spacing: 10,
+              runSpacing: 8,
+              children: [
+                _ledgerPill('Commit: 변경 전체 확정', AppTheme.successDark, AppTheme.successSoft, AppTheme.successBorder, isWide),
+                _ledgerPill('Abort: 변경 전 상태 복구', AppTheme.dangerDark, AppTheme.dangerSoft, AppTheme.dangerBorder, isWide),
+              ],
+            ),
           ],
         ),
-      ],
+      ),
     );
   }
 
-  Widget _ledgerPill(String label, Color fg, Color bg, Color border) {
+  Widget _ledgerPill(String label, Color fg, Color bg, Color border, bool isWide) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+      padding: EdgeInsets.symmetric(horizontal: isWide ? 16 : 10, vertical: isWide ? 10 : 6),
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(7),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: border),
       ),
-      child: Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: fg)),
+      child: Text(label, style: TextStyle(fontSize: isWide ? 14.0 : 11.5, fontWeight: FontWeight.w800, color: fg)),
     );
   }
 }
@@ -442,7 +527,9 @@ class _CsDiagramPainter extends CustomPainter {
     }
   }
 
-  void _paintArrowHead(Canvas canvas, Offset from, Offset to, Paint paint, {double size = 6}) {
+  double _unit(Size size) => (math.min(size.width / 620.0, size.height / 270.0)).clamp(0.72, 1.85);
+
+  void _paintArrowHead(Canvas canvas, Offset from, Offset to, Paint paint, {double size = 8.5}) {
     final angle = math.atan2(to.dy - from.dy, to.dx - from.dx);
     final p1 = Offset(to.dx - size * math.cos(angle - 0.5), to.dy - size * math.sin(angle - 0.5));
     final p2 = Offset(to.dx - size * math.cos(angle + 0.5), to.dy - size * math.sin(angle + 0.5));
@@ -450,80 +537,126 @@ class _CsDiagramPainter extends CustomPainter {
     canvas.drawLine(to, p2, paint);
   }
 
-  void _paintBox(Canvas canvas, Rect rect, String label, {Color bg = AppTheme.surface, Color border = AppTheme.surfaceBorder, Color textColor = AppTheme.textPrimary, double fontSize = 10.5}) {
-    final rr = RRect.fromRectAndRadius(rect, const Radius.circular(6));
+  void _paintBox(
+    Canvas canvas,
+    Rect rect,
+    String label, {
+    Color bg = AppTheme.surface,
+    Color border = AppTheme.surfaceBorder,
+    Color textColor = AppTheme.textPrimary,
+    double fontSize = 13.5,
+    double radius = 10,
+    double strokeWidth = 2.0,
+  }) {
+    final rr = RRect.fromRectAndRadius(rect, Radius.circular(radius));
     canvas.drawRRect(rr, Paint()..color = bg);
-    canvas.drawRRect(rr, Paint()..color = border..style = PaintingStyle.stroke..strokeWidth = 1.3);
+    canvas.drawRRect(rr, Paint()..color = border..style = PaintingStyle.stroke..strokeWidth = strokeWidth);
+    if (label.isEmpty) return;
     final tp = TextPainter(
-      text: TextSpan(text: label, style: TextStyle(fontSize: fontSize, fontWeight: FontWeight.w700, color: textColor)),
+      text: TextSpan(text: label, style: TextStyle(fontSize: fontSize, fontWeight: FontWeight.w800, color: textColor, height: 1.2)),
       textDirection: TextDirection.ltr,
       textAlign: TextAlign.center,
-    )..layout(maxWidth: rect.width - 6);
+    )..layout(maxWidth: math.max(10.0, rect.width - 8));
     tp.paint(canvas, Offset(rect.left + (rect.width - tp.width) / 2, rect.top + (rect.height - tp.height) / 2));
   }
 
   void _paintTlbBranch(Canvas canvas, Size size) {
+    final u = _unit(size);
     final w = size.width;
-    final cy = size.height / 2;
-    final vaRect = Rect.fromLTWH(2, cy - 18, (w * 0.22).clamp(62, 118), 36);
-    final tlbRect = Rect.fromLTWH(vaRect.right + 16, cy - 18, (w * 0.16).clamp(50, 84), 36);
-    final hitFrame = Rect.fromLTWH(tlbRect.right + 44, 10, (w * 0.30).clamp(90, 175), 32);
-    final ptRect = Rect.fromLTWH(tlbRect.right + 40, size.height - 42, (w * 0.17).clamp(56, 94), 32);
-    final missFrame = Rect.fromLTWH(ptRect.right + 12, size.height - 42, (w - ptRect.right - 14).clamp(54, 130), 32);
+    final h = size.height;
+    final cy = h * 0.50;
+    final boxH = (h * 0.28).clamp(38.0, 96.0);
+    final vaRect = Rect.fromCenter(center: Offset(w * 0.14, cy), width: w * 0.20, height: boxH);
+    final tlbRect = Rect.fromCenter(center: Offset(w * 0.39, cy), width: w * 0.18, height: boxH);
+    final hitFrame = Rect.fromCenter(center: Offset(w * 0.77, h * 0.22), width: w * 0.36, height: boxH * 0.92);
+    final ptRect = Rect.fromCenter(center: Offset(w * 0.65, h * 0.78), width: w * 0.18, height: boxH * 0.92);
+    final missFrame = Rect.fromCenter(center: Offset(w * 0.86, h * 0.78), width: w * 0.18, height: boxH * 0.92);
 
-    _paintBox(canvas, vaRect, '가상 주소\nVPN|Off', fontSize: 9.8);
-    _paintBox(canvas, tlbRect, 'TLB 조회', bg: AppTheme.primarySoft, border: AppTheme.primary, textColor: AppTheme.primary, fontSize: 10);
-    _paintBox(canvas, hitFrame, '물리 프레임\n(메모리 1회)', bg: AppTheme.successSoft, border: AppTheme.success, textColor: AppTheme.successDark, fontSize: 9.5);
-    _paintBox(canvas, ptRect, '페이지\n테이블', bg: AppTheme.warningSoft, border: AppTheme.warning, textColor: AppTheme.warningDark, fontSize: 9.5);
-    _paintBox(canvas, missFrame, '프레임\n(2회)', bg: AppTheme.warningSoft, border: AppTheme.warning, textColor: AppTheme.warningDark, fontSize: 9.5);
+    _paintBox(canvas, vaRect, '가상 주소\nVPN | Offset', fontSize: 12.5 * u, radius: 10 * u, strokeWidth: 2.0 * u);
+    _paintBox(canvas, tlbRect, 'TLB 조회\n(캐시)', bg: AppTheme.primarySoft, border: AppTheme.primary, textColor: AppTheme.primary, fontSize: 12.5 * u, radius: 10 * u, strokeWidth: 2.4 * u);
+    _paintBox(canvas, hitFrame, '물리 프레임\n(메모리 접근 1회)', bg: AppTheme.successSoft, border: AppTheme.success, textColor: AppTheme.successDark, fontSize: 12.0 * u, radius: 10 * u, strokeWidth: 2.2 * u);
+    _paintBox(canvas, ptRect, '페이지\n테이블', bg: AppTheme.warningSoft, border: AppTheme.warning, textColor: AppTheme.warningDark, fontSize: 11.5 * u, radius: 10 * u, strokeWidth: 2.0 * u);
+    _paintBox(canvas, missFrame, '프레임\n(2회 접근)', bg: AppTheme.warningSoft, border: AppTheme.warning, textColor: AppTheme.warningDark, fontSize: 11.5 * u, radius: 10 * u, strokeWidth: 2.0 * u);
 
-    final neutral = Paint()..color = AppTheme.textSecondary..strokeWidth = 1.4;
+    final neutral = Paint()..color = AppTheme.textSecondary..strokeWidth = 2.4 * u;
     canvas.drawLine(Offset(vaRect.right, cy), Offset(tlbRect.left, cy), neutral);
-    _paintArrowHead(canvas, Offset(vaRect.right, cy), Offset(tlbRect.left, cy), neutral);
+    _paintArrowHead(canvas, Offset(vaRect.right, cy), Offset(tlbRect.left, cy), neutral, size: 8.5 * u);
 
-    final green = Paint()..color = AppTheme.success..strokeWidth = 1.6;
-    canvas.drawLine(Offset(tlbRect.right, cy - 8), Offset(hitFrame.left, hitFrame.center.dy), green);
-    _paintArrowHead(canvas, Offset(tlbRect.right, cy - 8), Offset(hitFrame.left, hitFrame.center.dy), green);
-    _drawText(canvas, 'HIT', Offset(tlbRect.right + 10, hitFrame.top + 3), AppTheme.successDark, 9.5, bold: true);
+    final green = Paint()..color = AppTheme.success..strokeWidth = 2.8 * u;
+    final hitStart = Offset(tlbRect.right, cy - boxH * 0.22);
+    final hitEnd = Offset(hitFrame.left, hitFrame.center.dy);
+    canvas.drawLine(hitStart, hitEnd, green);
+    _paintArrowHead(canvas, hitStart, hitEnd, green, size: 8.5 * u);
+    _drawText(canvas, 'HIT', Offset((hitStart.dx + hitEnd.dx) / 2 - 14 * u, hitStart.dy - 24 * u), AppTheme.successDark, 12.5 * u, bold: true);
 
-    final amber = Paint()..color = AppTheme.warning..strokeWidth = 1.6;
-    canvas.drawLine(Offset(tlbRect.right, cy + 8), Offset(ptRect.left, ptRect.center.dy), amber);
-    _paintArrowHead(canvas, Offset(tlbRect.right, cy + 8), Offset(ptRect.left, ptRect.center.dy), amber);
-    _drawText(canvas, 'MISS', Offset(tlbRect.right + 6, ptRect.bottom - 14), AppTheme.warningDark, 9.5, bold: true);
+    final amber = Paint()..color = AppTheme.warning..strokeWidth = 2.6 * u;
+    final missStart = Offset(tlbRect.right, cy + boxH * 0.22);
+    final missEnd = Offset(ptRect.left, ptRect.center.dy);
+    canvas.drawLine(missStart, missEnd, amber);
+    _paintArrowHead(canvas, missStart, missEnd, amber, size: 8.5 * u);
+    _drawText(canvas, 'MISS', Offset((missStart.dx + missEnd.dx) / 2 - 18 * u, missEnd.dy - 4 * u), AppTheme.warningDark, 12.5 * u, bold: true);
 
     canvas.drawLine(Offset(ptRect.right, ptRect.center.dy), Offset(missFrame.left, missFrame.center.dy), amber);
-    _paintArrowHead(canvas, Offset(ptRect.right, ptRect.center.dy), Offset(missFrame.left, missFrame.center.dy), amber);
+    _paintArrowHead(canvas, Offset(ptRect.right, ptRect.center.dy), Offset(missFrame.left, missFrame.center.dy), amber, size: 8.0 * u);
   }
 
   void _paintThrashingCurve(Canvas canvas, Size size) {
-    final left = 26.0;
-    final right = size.width - 14.0;
-    final top = 12.0;
-    final bottom = size.height - 20.0;
-    final axis = Paint()..color = AppTheme.textSecondary..strokeWidth = 1.4;
+    final u = _unit(size);
+    final left = size.width * 0.09;
+    final right = size.width * 0.95;
+    final top = size.height * 0.12;
+    final bottom = size.height * 0.84;
+    final peakX = left + (right - left) * 0.56;
+
+    // Subtle gridlines
+    final grid = Paint()..color = AppTheme.hairline..strokeWidth = 1.0;
+    for (var i = 1; i <= 3; i++) {
+      final gy = top + (bottom - top) * (i / 4.0);
+      canvas.drawLine(Offset(left, gy), Offset(right, gy), grid);
+    }
+
+    // Soft Cobalt fill under rising curve
+    final fillRise = Path()
+      ..moveTo(left + 2, bottom)
+      ..quadraticBezierTo(left + (peakX - left) * 0.35, top + (bottom - top) * 0.06, peakX, top + 6 * u)
+      ..lineTo(peakX, bottom)
+      ..close();
+    canvas.drawPath(fillRise, Paint()..color = AppTheme.primary.withValues(alpha: 0.09));
+
+    // Soft Crimson danger zone past N*
+    canvas.drawRect(
+      Rect.fromLTRB(peakX, top, right, bottom),
+      Paint()..color = AppTheme.danger.withValues(alpha: 0.06),
+    );
+
+    final axis = Paint()..color = AppTheme.textSecondary..strokeWidth = 2.2 * u;
     canvas.drawLine(Offset(left, bottom), Offset(right, bottom), axis);
     canvas.drawLine(Offset(left, bottom), Offset(left, top), axis);
 
-    final peakX = left + (right - left) * 0.56;
     final rise = Path()
-      ..moveTo(left + 4, bottom - 4)
-      ..quadraticBezierTo(left + (peakX - left) * 0.35, top + 10, peakX, top + 12);
-    canvas.drawPath(rise, Paint()..color = AppTheme.primary..style = PaintingStyle.stroke..strokeWidth = 2.4);
+      ..moveTo(left + 2, bottom - 2)
+      ..quadraticBezierTo(left + (peakX - left) * 0.35, top + (bottom - top) * 0.06, peakX, top + 6 * u);
+    canvas.drawPath(rise, Paint()..color = AppTheme.primary..style = PaintingStyle.stroke..strokeWidth = 3.2 * u);
 
-    // Steep dashed red drop past N*
     final drop = Path()
-      ..moveTo(peakX, top + 12)
-      ..quadraticBezierTo(peakX + 18, top + 18, right - 18, bottom - 6);
-    _drawDashedPath(canvas, drop, Paint()..color = AppTheme.danger..style = PaintingStyle.stroke..strokeWidth = 2.2);
+      ..moveTo(peakX, top + 6 * u)
+      ..quadraticBezierTo(peakX + (right - peakX) * 0.25, top + (bottom - top) * 0.14, right - 10, bottom - 4);
+    _drawDashedPath(canvas, drop, Paint()..color = AppTheme.danger..style = PaintingStyle.stroke..strokeWidth = 3.0 * u, dash: 7 * u, gap: 5 * u);
 
-    canvas.drawLine(Offset(peakX, top + 12), Offset(peakX, bottom), Paint()..color = AppTheme.textMuted..strokeWidth = 1.0);
-    _drawText(canvas, 'N*', Offset(peakX - 6, bottom + 3), AppTheme.dangerDark, 10, bold: true);
-    _drawText(canvas, 'CPU', Offset(2, top), AppTheme.textSecondary, 9.5, bold: true);
-    _drawText(canvas, '동시 프로세스 수 N', Offset(right - 92, bottom + 3), AppTheme.textSecondary, 9.5);
-    _drawText(canvas, '급격한 성능 저하 구간 (?)', Offset(peakX + 8, top + 24), AppTheme.dangerDark, 9.5, bold: true);
+    _drawDashedPath(
+      canvas,
+      Path()..moveTo(peakX, top + 6 * u)..lineTo(peakX, bottom),
+      Paint()..color = AppTheme.textMuted..style = PaintingStyle.stroke..strokeWidth = 1.6 * u,
+      dash: 5 * u,
+      gap: 4 * u,
+    );
+    _drawText(canvas, 'N*', Offset(peakX - 9 * u, bottom + 4 * u), AppTheme.dangerDark, 13.5 * u, bold: true);
+    _drawText(canvas, 'CPU\n이용률', Offset(left - 44 * u, top), AppTheme.textSecondary, 11.5 * u, bold: true);
+    _drawText(canvas, '동시 프로세스 수 (N)', Offset(right - 138 * u, bottom + 5 * u), AppTheme.textSecondary, 12.0 * u, bold: true);
+    _drawText(canvas, '급격한 성능 저하 구간 (?)', Offset(peakX + 10 * u, top + 18 * u), AppTheme.dangerDark, 12.5 * u, bold: true);
   }
 
-  void _drawDashedPath(Canvas canvas, Path path, Paint paint, {double dash = 5, double gap = 4}) {
+  void _drawDashedPath(Canvas canvas, Path path, Paint paint, {double dash = 6, double gap = 4}) {
     for (final metric in path.computeMetrics()) {
       double dist = 0;
       while (dist < metric.length) {
@@ -535,214 +668,312 @@ class _CsDiagramPainter extends CustomPainter {
   }
 
   void _paintDeadlockRag(Canvas canvas, Size size) {
+    final u = _unit(size);
     final cx = size.width / 2;
     final cy = size.height / 2;
-    final dx = math.min(92.0, size.width * 0.28);
-    final p1 = Offset(cx - dx, cy - 20);
-    final r1 = Offset(cx + dx, cy - 20);
-    final p2 = Offset(cx + dx, cy + 20);
-    final r2 = Offset(cx - dx, cy + 20);
-    final edge = Paint()..color = AppTheme.danger..strokeWidth = 1.7;
+    final dx = size.width * 0.27;
+    final dy = size.height * 0.28;
+    final bw = (size.width * 0.16).clamp(56.0, 120.0);
+    final bh = (size.height * 0.24).clamp(32.0, 82.0);
+    final p1 = Offset(cx - dx, cy - dy);
+    final r1 = Offset(cx + dx, cy - dy);
+    final p2 = Offset(cx + dx, cy + dy);
+    final r2 = Offset(cx - dx, cy + dy);
 
-    canvas.drawLine(Offset(p1.dx + 20, p1.dy), Offset(r1.dx - 20, r1.dy), edge);
-    _paintArrowHead(canvas, p1, Offset(r1.dx - 20, r1.dy), edge);
-    canvas.drawLine(Offset(r1.dx, r1.dy + 13), Offset(p2.dx, p2.dy - 13), edge);
-    _paintArrowHead(canvas, r1, Offset(p2.dx, p2.dy - 13), edge);
-    canvas.drawLine(Offset(p2.dx - 20, p2.dy), Offset(r2.dx + 20, r2.dy), edge);
-    _paintArrowHead(canvas, p2, Offset(r2.dx + 20, r2.dy), edge);
-    canvas.drawLine(Offset(r2.dx, r2.dy - 13), Offset(p1.dx, p1.dy + 13), edge);
-    _paintArrowHead(canvas, r2, Offset(p1.dx, p1.dy + 13), edge);
+    final reqPaint = Paint()..color = AppTheme.danger..strokeWidth = 2.8 * u;
+    final holdPaint = Paint()..color = AppTheme.warningDark..strokeWidth = 2.8 * u;
 
-    for (final entry in [('P₁', p1, AppTheme.primary), ('R₁', r1, AppTheme.warning), ('P₂', p2, AppTheme.primary), ('R₂', r2, AppTheme.warning)]) {
-      final rr = Rect.fromCenter(center: entry.$2, width: 38, height: 24);
-      _paintBox(canvas, rr, entry.$1, bg: entry.$3.withValues(alpha: 0.14), border: entry.$3, textColor: entry.$3, fontSize: 11);
+    final p1r1s = Offset(p1.dx + bw / 2, p1.dy);
+    final p1r1e = Offset(r1.dx - bw / 2, r1.dy);
+    canvas.drawLine(p1r1s, p1r1e, reqPaint);
+    _paintArrowHead(canvas, p1r1s, p1r1e, reqPaint, size: 8.5 * u);
+    _drawText(canvas, '요청', Offset(cx - 14 * u, p1.dy - 20 * u), AppTheme.dangerDark, 12.0 * u, bold: true);
+
+    final r1p2s = Offset(r1.dx, r1.dy + bh / 2);
+    final r1p2e = Offset(p2.dx, p2.dy - bh / 2);
+    canvas.drawLine(r1p2s, r1p2e, holdPaint);
+    _paintArrowHead(canvas, r1p2s, r1p2e, holdPaint, size: 8.5 * u);
+    _drawText(canvas, '할당', Offset(r1.dx + 8 * u, cy - 8 * u), AppTheme.warningDark, 12.0 * u, bold: true);
+
+    final p2r2s = Offset(p2.dx - bw / 2, p2.dy);
+    final p2r2e = Offset(r2.dx + bw / 2, r2.dy);
+    canvas.drawLine(p2r2s, p2r2e, reqPaint);
+    _paintArrowHead(canvas, p2r2s, p2r2e, reqPaint, size: 8.5 * u);
+    _drawText(canvas, '요청', Offset(cx - 14 * u, p2.dy + 5 * u), AppTheme.dangerDark, 12.0 * u, bold: true);
+
+    final r2p1s = Offset(r2.dx, r2.dy - bh / 2);
+    final r2p1e = Offset(p1.dx, p1.dy + bh / 2);
+    canvas.drawLine(r2p1s, r2p1e, holdPaint);
+    _paintArrowHead(canvas, r2p1s, r2p1e, holdPaint, size: 8.5 * u);
+    _drawText(canvas, '할당', Offset(r2.dx - 34 * u, cy - 8 * u), AppTheme.warningDark, 12.0 * u, bold: true);
+
+    for (final entry in [('P₁', p1, AppTheme.primary), ('R₁', r1, AppTheme.warningDark), ('P₂', p2, AppTheme.primary), ('R₂', r2, AppTheme.warningDark)]) {
+      _paintBox(
+        canvas,
+        Rect.fromCenter(center: entry.$2, width: bw, height: bh),
+        entry.$1,
+        bg: entry.$3.withValues(alpha: 0.14),
+        border: entry.$3,
+        textColor: entry.$3,
+        fontSize: 16.0 * u,
+        radius: 10 * u,
+        strokeWidth: 2.4 * u,
+      );
     }
-    _drawText(canvas, 'Cycle?', Offset(cx - 18, cy - 7), AppTheme.dangerDark, 10.5, bold: true);
+
+    _paintBox(
+      canvas,
+      Rect.fromCenter(center: Offset(cx, cy), width: (size.width * 0.28).clamp(110.0, 220.0), height: (34 * u).clamp(26.0, 56.0)),
+      '순환 대기 (Cycle?)',
+      bg: AppTheme.dangerSoft,
+      border: AppTheme.danger,
+      textColor: AppTheme.dangerDark,
+      fontSize: 12.5 * u,
+      radius: 10 * u,
+      strokeWidth: 1.8 * u,
+    );
   }
 
   void _paintProcessThreadLayout(Canvas canvas, Size size) {
-    final procW = (size.width * 0.56).clamp(130.0, 260.0);
-    final procRect = Rect.fromLTWH(8, 8, procW, size.height - 16);
-    _paintBox(canvas, procRect, '', bg: AppTheme.surface, border: AppTheme.primary);
-    _drawText(canvas, '단일 프로세스', Offset(18, 12), AppTheme.primary, 10, bold: true);
+    final u = _unit(size);
+    final procW = size.width * 0.56;
+    final procRect = Rect.fromLTWH(size.width * 0.03, size.height * 0.08, procW, size.height * 0.84);
+    _paintBox(canvas, procRect, '', bg: AppTheme.surfaceElevated, border: AppTheme.primary, radius: 12 * u, strokeWidth: 2.2 * u);
+    _drawText(canvas, '단일 프로세스 (공유 메모리)', Offset(procRect.left + 14 * u, procRect.top + 8 * u), AppTheme.primary, 13.0 * u, bold: true);
 
-    final laneW = procW - 20;
-    _paintBox(canvas, Rect.fromLTWH(18, 30, laneW, 20), '실행 흐름 T₁', bg: AppTheme.primarySoft, border: AppTheme.primary, textColor: AppTheme.primary, fontSize: 10);
-    _paintBox(canvas, Rect.fromLTWH(18, 54, laneW, 20), '실행 흐름 T₂', bg: AppTheme.successSoft, border: AppTheme.success, textColor: AppTheme.successDark, fontSize: 10);
+    final laneW = procW - 28 * u;
+    final laneH = procRect.height * 0.30;
+    final l1 = Rect.fromLTWH(procRect.left + 14 * u, procRect.top + procRect.height * 0.26, laneW, laneH);
+    final l2 = Rect.fromLTWH(procRect.left + 14 * u, procRect.top + procRect.height * 0.62, laneW, laneH);
+    _paintBox(canvas, l1, '실행 흐름 T₁  (독립 스택)', bg: AppTheme.primarySoft, border: AppTheme.primary, textColor: AppTheme.primary, fontSize: 13.0 * u, radius: 9 * u, strokeWidth: 2.0 * u);
+    _paintBox(canvas, l2, '실행 흐름 T₂  (독립 스택)', bg: AppTheme.successSoft, border: AppTheme.success, textColor: AppTheme.successDark, fontSize: 13.0 * u, radius: 9 * u, strokeWidth: 2.0 * u);
 
-    final coreX = procRect.right + 28;
-    final coreW = (size.width - coreX - 10).clamp(58.0, 140.0);
-    final c0 = Rect.fromLTWH(coreX, 16, coreW, 26);
-    final c1 = Rect.fromLTWH(coreX, 48, coreW, 26);
-    _paintBox(canvas, c0, 'Core 0', bg: AppTheme.primarySoft, border: AppTheme.primary, textColor: AppTheme.primary, fontSize: 10);
-    _paintBox(canvas, c1, 'Core 1', bg: AppTheme.successSoft, border: AppTheme.success, textColor: AppTheme.successDark, fontSize: 10);
+    final coreX = size.width * 0.66;
+    final coreW = size.width * 0.31;
+    final c0 = Rect.fromLTWH(coreX, l1.top, coreW, laneH);
+    final c1 = Rect.fromLTWH(coreX, l2.top, coreW, laneH);
+    _paintBox(canvas, c0, 'CPU Core 0', bg: AppTheme.primarySoft, border: AppTheme.primary, textColor: AppTheme.primary, fontSize: 13.5 * u, radius: 10 * u, strokeWidth: 2.2 * u);
+    _paintBox(canvas, c1, 'CPU Core 1', bg: AppTheme.successSoft, border: AppTheme.success, textColor: AppTheme.successDark, fontSize: 13.5 * u, radius: 10 * u, strokeWidth: 2.2 * u);
 
-    final pBlue = Paint()..color = AppTheme.primary..strokeWidth = 1.4;
-    final pGreen = Paint()..color = AppTheme.success..strokeWidth = 1.4;
-    canvas.drawLine(Offset(18 + laneW, 40), Offset(coreX, c0.center.dy), pBlue);
-    _paintArrowHead(canvas, Offset(18 + laneW, 40), Offset(coreX, c0.center.dy), pBlue);
-    canvas.drawLine(Offset(18 + laneW, 64), Offset(coreX, c1.center.dy), pGreen);
-    _paintArrowHead(canvas, Offset(18 + laneW, 64), Offset(coreX, c1.center.dy), pGreen);
+    final pBlue = Paint()..color = AppTheme.primary..strokeWidth = 2.8 * u;
+    final pGreen = Paint()..color = AppTheme.success..strokeWidth = 2.8 * u;
+    canvas.drawLine(Offset(l1.right, l1.center.dy), Offset(c0.left, c0.center.dy), pBlue);
+    _paintArrowHead(canvas, Offset(l1.right, l1.center.dy), Offset(c0.left, c0.center.dy), pBlue, size: 8.5 * u);
+    canvas.drawLine(Offset(l2.right, l2.center.dy), Offset(c1.left, c1.center.dy), pGreen);
+    _paintArrowHead(canvas, Offset(l2.right, l2.center.dy), Offset(c1.left, c1.center.dy), pGreen, size: 8.5 * u);
   }
 
   void _paintTcpLadder(Canvas canvas, Size size) {
-    final lx = size.width * 0.22;
-    final rx = size.width * 0.78;
-    final life = Paint()..color = AppTheme.textMuted..strokeWidth = 1.6;
-    canvas.drawLine(Offset(lx, 18), Offset(lx, size.height - 6), life);
-    canvas.drawLine(Offset(rx, 18), Offset(rx, size.height - 6), life);
-    _drawText(canvas, 'Client', Offset(lx - 18, 2), AppTheme.primary, 10.5, bold: true);
-    _drawText(canvas, 'Server', Offset(rx - 18, 2), AppTheme.secondary, 10.5, bold: true);
+    final u = _unit(size);
+    final lx = size.width * 0.20;
+    final rx = size.width * 0.80;
+    final topY = size.height * 0.18;
+    final botY = size.height * 0.94;
+    final life = Paint()..color = AppTheme.textMuted..strokeWidth = 2.6 * u;
+    canvas.drawLine(Offset(lx, topY), Offset(lx, botY), life);
+    canvas.drawLine(Offset(rx, topY), Offset(rx, botY), life);
+    _paintBox(canvas, Rect.fromCenter(center: Offset(lx, size.height * 0.10), width: 92 * u, height: 28 * u), 'Client', bg: AppTheme.primarySoft, border: AppTheme.primary, textColor: AppTheme.primary, fontSize: 13.5 * u, radius: 8 * u, strokeWidth: 2.0 * u);
+    _paintBox(canvas, Rect.fromCenter(center: Offset(rx, size.height * 0.10), width: 92 * u, height: 28 * u), 'Server', bg: const Color(0xFFE0F2FE), border: AppTheme.secondary, textColor: AppTheme.secondary, fontSize: 13.5 * u, radius: 8 * u, strokeWidth: 2.0 * u);
 
-    final p1 = Paint()..color = AppTheme.primary..strokeWidth = 1.8;
-    final p2 = Paint()..color = AppTheme.secondary..strokeWidth = 1.8;
-    final p3 = Paint()..color = AppTheme.success..strokeWidth = 1.8;
-
-    // 3 diagonal arrows WITHOUT SYN/ACK spoilers
-    canvas.drawLine(Offset(lx, 26), Offset(rx, 44), p1);
-    _paintArrowHead(canvas, Offset(lx, 26), Offset(rx, 44), p1);
-    _drawText(canvas, '① 패킷 전송', Offset((lx + rx) / 2 - 30, 20), AppTheme.primary, 10, bold: true);
-
-    canvas.drawLine(Offset(rx, 50), Offset(lx, 68), p2);
-    _paintArrowHead(canvas, Offset(rx, 50), Offset(lx, 68), p2);
-    _drawText(canvas, '② 응답 패킷', Offset((lx + rx) / 2 - 30, 44), AppTheme.secondary, 10, bold: true);
-
-    canvas.drawLine(Offset(lx, 74), Offset(rx, 92), p3);
-    _paintArrowHead(canvas, Offset(lx, 74), Offset(rx, 92), p3);
-    _drawText(canvas, '③ 확인 패킷 · ESTABLISHED', Offset((lx + rx) / 2 - 60, 68), AppTheme.successDark, 10, bold: true);
-  }
-
-  void _paintBTree(Canvas canvas, Size size) {
-    final cx = size.width / 2;
-    final root = Offset(cx, 16);
-    final l1 = Offset(cx - 72, 44);
-    final r1 = Offset(cx + 72, 44);
-    final leafs = [Offset(cx - 108, 72), Offset(cx - 36, 72), Offset(cx + 36, 72), Offset(cx + 108, 72)];
-
-    final line = Paint()..color = AppTheme.textMuted..strokeWidth = 1.2;
-    canvas.drawLine(Offset(root.dx, 26), l1, line);
-    canvas.drawLine(Offset(root.dx, 26), r1, line);
-    canvas.drawLine(l1, leafs[0], line);
-    canvas.drawLine(l1, leafs[1], line);
-    canvas.drawLine(r1, leafs[2], line);
-    canvas.drawLine(r1, leafs[3], line);
-
-    final link = Paint()..color = AppTheme.primary..strokeWidth = 1.4;
-    for (var i = 0; i < leafs.length - 1; i++) {
-      canvas.drawLine(Offset(leafs[i].dx + 18, leafs[i].dy), Offset(leafs[i + 1].dx - 18, leafs[i + 1].dy), link);
-      _paintArrowHead(canvas, leafs[i], Offset(leafs[i + 1].dx - 18, leafs[i + 1].dy), link, size: 4.5);
+    void packet(double y0, double y1, bool toRight, String label, Color color) {
+      final p = Paint()..color = color..strokeWidth = 2.8 * u;
+      final s = Offset(toRight ? lx : rx, size.height * y0);
+      final e = Offset(toRight ? rx : lx, size.height * y1);
+      canvas.drawLine(s, e, p);
+      _paintArrowHead(canvas, s, e, p, size: 9.0 * u);
+      final mid = Offset((s.dx + e.dx) / 2, (s.dy + e.dy) / 2 - 10 * u);
+      _paintBox(canvas, Rect.fromCenter(center: mid, width: (label.length * 10.5 * u).clamp(110.0, 260.0), height: 24 * u), label, bg: AppTheme.surface, border: color, textColor: color, fontSize: 11.8 * u, radius: 12 * u, strokeWidth: 1.5 * u);
     }
 
-    _paintBox(canvas, Rect.fromCenter(center: root, width: 58, height: 18), 'Root', border: AppTheme.primary, textColor: AppTheme.primary, fontSize: 9.5);
-    _paintBox(canvas, Rect.fromCenter(center: l1, width: 52, height: 18), 'Internal', border: AppTheme.primary, textColor: AppTheme.primary, fontSize: 9);
-    _paintBox(canvas, Rect.fromCenter(center: r1, width: 52, height: 18), 'Internal', border: AppTheme.primary, textColor: AppTheme.primary, fontSize: 9);
-    for (final lf in leafs) {
-      _paintBox(canvas, Rect.fromCenter(center: lf, width: 34, height: 15), 'Leaf', bg: AppTheme.successSoft, border: AppTheme.success, textColor: AppTheme.successDark, fontSize: 8.5);
+    // ZERO SYN/ACK spoilers
+    packet(0.26, 0.43, true, '① 연결 요청 패킷', AppTheme.primary);
+    packet(0.49, 0.66, false, '② 응답 패킷', AppTheme.secondary);
+    packet(0.72, 0.89, true, '③ 확인 패킷 · ESTABLISHED', AppTheme.successDark);
+  }
+
+  /// Full-canvas B+Tree hierarchy (ZERO 'Range Scan' spoiler!).
+  void _paintBTree(Canvas canvas, Size size) {
+    final u = _unit(size);
+    final w = size.width;
+    final h = size.height;
+
+    final rootPos = Offset(w * 0.50, h * 0.16);
+    final intLeft = Offset(w * 0.27, h * 0.50);
+    final intRight = Offset(w * 0.73, h * 0.50);
+    final leafPos = [
+      Offset(w * 0.14, h * 0.83),
+      Offset(w * 0.38, h * 0.83),
+      Offset(w * 0.62, h * 0.83),
+      Offset(w * 0.86, h * 0.83),
+    ];
+
+    final rootW = (w * 0.24).clamp(90.0, 200.0);
+    final rootH = (h * 0.22).clamp(32.0, 82.0);
+    final intW = (w * 0.28).clamp(96.0, 230.0);
+    final intH = (h * 0.22).clamp(32.0, 82.0);
+    final leafW = (w * 0.19).clamp(62.0, 175.0);
+    final leafH = (h * 0.22).clamp(32.0, 82.0);
+
+    final treeLine = Paint()..color = AppTheme.textMuted..strokeWidth = 2.4 * u;
+    canvas.drawLine(Offset(rootPos.dx - rootW * 0.22, rootPos.dy + rootH / 2), Offset(intLeft.dx, intLeft.dy - intH / 2), treeLine);
+    canvas.drawLine(Offset(rootPos.dx + rootW * 0.22, rootPos.dy + rootH / 2), Offset(intRight.dx, intRight.dy - intH / 2), treeLine);
+    canvas.drawLine(Offset(intLeft.dx - intW * 0.22, intLeft.dy + intH / 2), Offset(leafPos[0].dx, leafPos[0].dy - leafH / 2), treeLine);
+    canvas.drawLine(Offset(intLeft.dx + intW * 0.22, intLeft.dy + intH / 2), Offset(leafPos[1].dx, leafPos[1].dy - leafH / 2), treeLine);
+    canvas.drawLine(Offset(intRight.dx - intW * 0.22, intRight.dy + intH / 2), Offset(leafPos[2].dx, leafPos[2].dy - leafH / 2), treeLine);
+    canvas.drawLine(Offset(intRight.dx + intW * 0.22, intRight.dy + intH / 2), Offset(leafPos[3].dx, leafPos[3].dy - leafH / 2), treeLine);
+
+    // Bold Cobalt leaf pointer chain
+    final link = Paint()..color = AppTheme.primary..strokeWidth = 2.8 * u;
+    for (var i = 0; i < leafPos.length - 1; i++) {
+      final s = Offset(leafPos[i].dx + leafW / 2, leafPos[i].dy);
+      final e = Offset(leafPos[i + 1].dx - leafW / 2, leafPos[i + 1].dy);
+      canvas.drawLine(s, e, link);
+      _paintArrowHead(canvas, s, e, link, size: 8.0 * u);
+    }
+
+    _paintBox(canvas, Rect.fromCenter(center: rootPos, width: rootW, height: rootH), 'Root\n[ 30 ]', bg: AppTheme.primarySoft, border: AppTheme.primary, textColor: AppTheme.primary, fontSize: 13.5 * u, radius: 10 * u, strokeWidth: 2.5 * u);
+    _paintBox(canvas, Rect.fromCenter(center: intLeft, width: intW, height: intH), 'Internal\n[ 15 | 22 ]', bg: AppTheme.primarySoft, border: AppTheme.primary, textColor: AppTheme.primary, fontSize: 12.5 * u, radius: 10 * u, strokeWidth: 2.2 * u);
+    _paintBox(canvas, Rect.fromCenter(center: intRight, width: intW, height: intH), 'Internal\n[ 42 | 58 ]', bg: AppTheme.primarySoft, border: AppTheme.primary, textColor: AppTheme.primary, fontSize: 12.5 * u, radius: 10 * u, strokeWidth: 2.2 * u);
+
+    const leafLabels = [
+      'Leaf\n10 · 12',
+      'Leaf\n15 · 22',
+      'Leaf\n30 · 42',
+      'Leaf\n58 · 64',
+    ];
+    for (var i = 0; i < leafPos.length; i++) {
+      _paintBox(canvas, Rect.fromCenter(center: leafPos[i], width: leafW, height: leafH), leafLabels[i], bg: AppTheme.successSoft, border: AppTheme.success, textColor: AppTheme.successDark, fontSize: 12.0 * u, radius: 10 * u, strokeWidth: 2.2 * u);
     }
   }
 
   /// Non-spoiler array slot probing (ZERO '해시'/'Hash' text).
   void _paintArraySlotProbing(Canvas canvas, Size size) {
+    final u = _unit(size);
     const count = 6;
-    final bw = ((size.width - 36) / count).clamp(32.0, 68.0);
-    final total = bw * count;
-    final sx = (size.width - total) / 2;
-    const y = 38.0;
+    final usableW = size.width * 0.86;
+    final bw = usableW / count;
+    final sx = (size.width - usableW) / 2;
+    final bh = (size.height * 0.34).clamp(48.0, 120.0);
+    final y = size.height * 0.50;
 
     for (var i = 0; i < count; i++) {
       final x = sx + i * bw;
       final isHit = i == 2;
       final isProbe = i == 3;
-      final bg = isHit ? AppTheme.dangerSoft : (isProbe ? AppTheme.primarySoft : AppTheme.surface);
+      final bg = isHit ? AppTheme.dangerSoft : (isProbe ? AppTheme.primarySoft : AppTheme.surfaceElevated);
       final border = isHit ? AppTheme.danger : (isProbe ? AppTheme.primary : AppTheme.surfaceBorder);
       final fg = isHit ? AppTheme.dangerDark : (isProbe ? AppTheme.primary : AppTheme.textPrimary);
-      final label = isHit ? '[$i]\n충돌' : (isProbe ? '[$i]\n탐사' : '[$i]');
-      _paintBox(canvas, Rect.fromLTWH(x + 2, y, bw - 4, 34), label, bg: bg, border: border, textColor: fg, fontSize: 9.5);
+      final label = isHit ? '[$i]\n충돌' : (isProbe ? '[$i]\n탐사' : '[$i]\n빈 슬롯');
+      _paintBox(canvas, Rect.fromLTWH(x + 4, y, bw - 8, bh), label, bg: bg, border: border, textColor: fg, fontSize: 13.0 * u, radius: 10 * u, strokeWidth: isHit || isProbe ? 2.5 * u : 1.8 * u);
     }
 
-    // Incoming arrow to slot [2]
     final hitX = sx + 2 * bw + bw / 2;
     final probeX = sx + 3 * bw + bw / 2;
-    final red = Paint()..color = AppTheme.danger..strokeWidth = 1.6;
-    canvas.drawLine(Offset(hitX, 6), Offset(hitX, y - 2), red);
-    _paintArrowHead(canvas, Offset(hitX, 6), Offset(hitX, y - 2), red);
+    final red = Paint()..color = AppTheme.danger..strokeWidth = 2.8 * u;
+    canvas.drawLine(Offset(hitX, size.height * 0.14), Offset(hitX, y - 4), red);
+    _paintArrowHead(canvas, Offset(hitX, size.height * 0.14), Offset(hitX, y - 4), red, size: 9.0 * u);
 
-    // Curved jump arc from [2] to [3]
     final arc = Path()
-      ..moveTo(hitX, y - 2)
-      ..quadraticBezierTo((hitX + probeX) / 2, 10, probeX, y - 2);
-    final blue = Paint()..color = AppTheme.primary..style = PaintingStyle.stroke..strokeWidth = 1.8;
+      ..moveTo(hitX, y - 4)
+      ..quadraticBezierTo((hitX + probeX) / 2, size.height * 0.18, probeX, y - 4);
+    final blue = Paint()..color = AppTheme.primary..style = PaintingStyle.stroke..strokeWidth = 3.0 * u;
     canvas.drawPath(arc, blue);
-    _paintArrowHead(canvas, Offset((hitX + probeX) / 2, 10), Offset(probeX, y - 2), blue);
-    _drawText(canvas, '+1 슬롯', Offset((hitX + probeX) / 2 - 16, 4), AppTheme.primary, 9.5, bold: true);
+    _paintArrowHead(canvas, Offset((hitX + probeX) / 2, size.height * 0.18), Offset(probeX, y - 4), blue, size: 9.0 * u);
+    _drawText(canvas, '+1 슬롯 탐사', Offset((hitX + probeX) / 2 - 36 * u, size.height * 0.08), AppTheme.primary, 13.0 * u, bold: true);
   }
 
   /// Non-spoiler divide-and-conquer tree (ZERO '병합'/'Merge' text).
   void _paintDivideAndConquer(Canvas canvas, Size size) {
+    final u = _unit(size);
     final cx = size.width / 2;
-    final top = Rect.fromCenter(center: Offset(cx, 16), width: 108, height: 22);
-    final leftMid = Rect.fromCenter(center: Offset(cx - 64, 48), width: 66, height: 20);
-    final rightMid = Rect.fromCenter(center: Offset(cx + 64, 48), width: 66, height: 20);
-    final leaves = ['38', '27', '43', '10'];
-    final lx = [cx - 96, cx - 32, cx + 32, cx + 96];
+    final h = size.height;
+    final w = size.width;
+    final top = Rect.fromCenter(center: Offset(cx, h * 0.16), width: (w * 0.42).clamp(140.0, 320.0), height: (h * 0.22).clamp(30.0, 74.0));
+    final leftMid = Rect.fromCenter(center: Offset(cx - w * 0.22, h * 0.48), width: (w * 0.24).clamp(90.0, 190.0), height: (h * 0.20).clamp(28.0, 68.0));
+    final rightMid = Rect.fromCenter(center: Offset(cx + w * 0.22, h * 0.48), width: (w * 0.24).clamp(90.0, 190.0), height: (h * 0.20).clamp(28.0, 68.0));
+    const leaves = ['38', '27', '43', '10'];
+    final lx = [cx - w * 0.34, cx - w * 0.12, cx + w * 0.12, cx + w * 0.34];
+    final leafY = h * 0.78;
+    final leafW = (w * 0.14).clamp(44.0, 110.0);
+    final leafH = (h * 0.19).clamp(26.0, 64.0);
 
-    final line = Paint()..color = AppTheme.textMuted..strokeWidth = 1.2;
+    final line = Paint()..color = AppTheme.textMuted..strokeWidth = 2.4 * u;
     canvas.drawLine(Offset(cx, top.bottom), Offset(leftMid.center.dx, leftMid.top), line);
     canvas.drawLine(Offset(cx, top.bottom), Offset(rightMid.center.dx, rightMid.top), line);
-    canvas.drawLine(Offset(leftMid.center.dx, leftMid.bottom), Offset(lx[0], 70), line);
-    canvas.drawLine(Offset(leftMid.center.dx, leftMid.bottom), Offset(lx[1], 70), line);
-    canvas.drawLine(Offset(rightMid.center.dx, rightMid.bottom), Offset(lx[2], 70), line);
-    canvas.drawLine(Offset(rightMid.center.dx, rightMid.bottom), Offset(lx[3], 70), line);
+    canvas.drawLine(Offset(leftMid.center.dx, leftMid.bottom), Offset(lx[0], leafY - leafH / 2), line);
+    canvas.drawLine(Offset(leftMid.center.dx, leftMid.bottom), Offset(lx[1], leafY - leafH / 2), line);
+    canvas.drawLine(Offset(rightMid.center.dx, rightMid.bottom), Offset(lx[2], leafY - leafH / 2), line);
+    canvas.drawLine(Offset(rightMid.center.dx, rightMid.bottom), Offset(lx[3], leafY - leafH / 2), line);
 
-    _paintBox(canvas, top, '38 | 27 | 43 | 10', bg: AppTheme.primarySoft, border: AppTheme.primary, textColor: AppTheme.primary, fontSize: 10);
-    _paintBox(canvas, leftMid, '38 | 27', fontSize: 9.5);
-    _paintBox(canvas, rightMid, '43 | 10', fontSize: 9.5);
+    _paintBox(canvas, top, '38 | 27 | 43 | 10', bg: AppTheme.primarySoft, border: AppTheme.primary, textColor: AppTheme.primary, fontSize: 14.5 * u, radius: 10 * u, strokeWidth: 2.4 * u);
+    _paintBox(canvas, leftMid, '38 | 27', fontSize: 13.5 * u, radius: 10 * u, strokeWidth: 2.0 * u);
+    _paintBox(canvas, rightMid, '43 | 10', fontSize: 13.5 * u, radius: 10 * u, strokeWidth: 2.0 * u);
     for (var i = 0; i < 4; i++) {
-      _paintBox(canvas, Rect.fromCenter(center: Offset(lx[i], 79), width: 32, height: 18), leaves[i], bg: AppTheme.successSoft, border: AppTheme.success, textColor: AppTheme.successDark, fontSize: 9.5);
+      _paintBox(canvas, Rect.fromCenter(center: Offset(lx[i], leafY), width: leafW, height: leafH), leaves[i], bg: AppTheme.successSoft, border: AppTheme.success, textColor: AppTheme.successDark, fontSize: 14.0 * u, radius: 9 * u, strokeWidth: 2.0 * u);
     }
-    _drawText(canvas, '단계 수: log₂ n · 단계당 비교: O(n)', Offset(8, size.height - 14), AppTheme.textSecondary, 9.5, bold: true);
+    _drawText(canvas, '단계 수: log₂ n  ·  단계당 비교: O(n)', Offset(w * 0.04, h * 0.90), AppTheme.textSecondary, 12.0 * u, bold: true);
   }
 
   void _paintBinarySearch(Canvas canvas, Size size) {
+    final u = _unit(size);
     const count = 8;
-    final bw = ((size.width - 40) / count).clamp(24.0, 64.0);
-    final total = bw * count;
-    final sx = (size.width - total) / 2;
-    const y = 30.0;
+    final usableW = size.width * 0.88;
+    final bw = usableW / count;
+    final sx = (size.width - usableW) / 2;
+    final bh = (size.height * 0.32).clamp(44.0, 115.0);
+    final y = size.height * 0.38;
+
     for (var i = 0; i < count; i++) {
       final x = sx + i * bw;
       final isMid = i == 4;
       _paintBox(
         canvas,
-        Rect.fromLTWH(x + 2, y, bw - 4, 28),
+        Rect.fromLTWH(x + 3, y, bw - 6, bh),
         '${(i + 1) * 5}',
         bg: isMid ? AppTheme.primary : (i < 4 ? AppTheme.bg : AppTheme.primarySoft),
         border: isMid ? AppTheme.primary : AppTheme.surfaceBorder,
         textColor: isMid ? Colors.white : AppTheme.textPrimary,
-        fontSize: 10.5,
+        fontSize: 16.0 * u,
+        radius: 9 * u,
+        strokeWidth: isMid ? 2.6 * u : 1.8 * u,
       );
     }
-    _drawText(canvas, 'low', Offset(sx + 4, 10), AppTheme.textMuted, 10, bold: true);
-    _drawText(canvas, 'mid (O(log n))', Offset(sx + 4 * bw - 14, 10), AppTheme.primary, 10, bold: true);
-    _drawText(canvas, 'high', Offset(sx + total - 26, 10), AppTheme.textMuted, 10, bold: true);
+    _drawText(canvas, 'low', Offset(sx + 6, y - 28 * u), AppTheme.textMuted, 13.0 * u, bold: true);
+    _drawText(canvas, 'mid  (O(log n))', Offset(sx + 4 * bw - 26 * u, y - 28 * u), AppTheme.primary, 13.5 * u, bold: true);
+    _drawText(canvas, 'high', Offset(sx + usableW - 36 * u, y - 28 * u), AppTheme.textMuted, 13.0 * u, bold: true);
+
+    final barY = y + bh + 18 * u;
+    final rangePaint = Paint()..color = AppTheme.primary..strokeWidth = 3.0 * u;
+    canvas.drawLine(Offset(sx + 4 * bw, barY), Offset(sx + usableW, barY), rangePaint);
+    canvas.drawLine(Offset(sx + 4 * bw, barY - 8 * u), Offset(sx + 4 * bw, barY + 8 * u), rangePaint);
+    canvas.drawLine(Offset(sx + usableW, barY - 8 * u), Offset(sx + usableW, barY + 8 * u), rangePaint);
+    _drawText(canvas, '다음 탐색 구간 (절반 축소)', Offset(sx + 5.2 * bw - 30 * u, barY + 8 * u), AppTheme.primary, 12.0 * u, bold: true);
   }
 
   void _paintCpuGantt(Canvas canvas, Size size) {
-    final segments = [
+    final u = _unit(size);
+    const segments = [
       ('P1', 0.25, AppTheme.primary),
-      ('P2', 0.20, AppTheme.success),
-      ('P3', 0.30, AppTheme.warning),
+      ('P2', 0.19, AppTheme.success),
+      ('P3', 0.31, AppTheme.warningDark),
       ('P1', 0.25, AppTheme.primary),
     ];
-    final usableW = size.width - 24;
-    var curX = 12.0;
-    for (final s in segments) {
+    const ticks = ['0', '4', '7', '12', '16'];
+    final usableW = size.width * 0.88;
+    final sx = (size.width - usableW) / 2;
+    final barH = (size.height * 0.36).clamp(50.0, 128.0);
+    final y = size.height * 0.30;
+
+    var curX = sx;
+    for (var i = 0; i < segments.length; i++) {
+      final s = segments[i];
       final segW = usableW * s.$2;
-      _paintBox(canvas, Rect.fromLTWH(curX + 1, 24, segW - 2, 34), s.$1, bg: s.$3.withValues(alpha: 0.16), border: s.$3, textColor: s.$3, fontSize: 11);
+      _paintBox(canvas, Rect.fromLTWH(curX + 2, y, segW - 4, barH), s.$1, bg: s.$3.withValues(alpha: 0.16), border: s.$3, textColor: s.$3, fontSize: 16.0 * u, radius: 9 * u, strokeWidth: 2.2 * u);
+      _drawText(canvas, ticks[i], Offset(curX - 4 * u, y + barH + 10 * u), AppTheme.textSecondary, 13.0 * u, bold: true);
       curX += segW;
     }
-    _drawText(canvas, '0', const Offset(10, 62), AppTheme.textMuted, 9.5);
-    _drawText(canvas, 'time →', Offset(size.width - 48, 62), AppTheme.textMuted, 9.5);
+    _drawText(canvas, ticks.last, Offset(curX - 10 * u, y + barH + 10 * u), AppTheme.textSecondary, 13.0 * u, bold: true);
+    _drawText(canvas, 'time →', Offset(sx + usableW - 58 * u, y - 28 * u), AppTheme.textSecondary, 12.5 * u, bold: true);
   }
 
   @override
@@ -804,38 +1035,62 @@ String physicsDiagramTitle(PhysicsDiagramTopic topic) {
 class QuantumCircuitCard extends StatelessWidget {
   final String prompt;
   final List<String> tags;
+  final bool compact;
 
   const QuantumCircuitCard({
     super.key,
     required this.prompt,
     this.tags = const [],
+    this.compact = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final topic = classifyPhysicsTopic(prompt, tags);
     final isBell = topic == PhysicsDiagramTopic.quantumBell;
+    final mediaSize = MediaQuery.sizeOf(context);
+    final isWide = mediaSize.width >= 960;
+    final baseHeight = computeSubjectDiagramCanvasHeight(mediaSize, compact: compact);
+    final canvasHeight = isBell ? math.max(120.0, baseHeight - 44.0) : baseHeight;
 
     return Container(
       key: const Key('physics_quantum_diagram'),
       width: double.infinity,
-      padding: const EdgeInsets.all(14),
+      padding: EdgeInsets.all(isWide ? 18 : 14),
       decoration: BoxDecoration(
         color: AppTheme.surfaceElevated,
-        borderRadius: BorderRadius.circular(11),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppTheme.surfaceBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            physicsDiagramTitle(topic),
-            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppTheme.primary),
+          Row(
+            children: [
+              const Icon(Icons.science_rounded, size: 18, color: AppTheme.primary),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  physicsDiagramTitle(topic),
+                  style: TextStyle(
+                    fontSize: isWide ? 14.5 : 13.0,
+                    fontWeight: FontWeight.w800,
+                    color: AppTheme.primary,
+                  ),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 8),
-          SizedBox(
+          SizedBox(height: isWide ? 12 : 10),
+          Container(
             width: double.infinity,
-            height: 84,
+            height: canvasHeight,
+            padding: EdgeInsets.all(isWide ? 12 : 8),
+            decoration: BoxDecoration(
+              color: AppTheme.surface,
+              borderRadius: BorderRadius.circular(11),
+              border: Border.all(color: AppTheme.hairline),
+            ),
             child: CustomPaint(
               painter: switch (topic) {
                 PhysicsDiagramTopic.quantumBell => _BellCircuitPainter(),
@@ -849,7 +1104,7 @@ class QuantumCircuitCard extends StatelessWidget {
             ),
           ),
           if (isBell) ...[
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             const Divider(height: 1, color: AppTheme.hairline),
             const SizedBox(height: 8),
             Row(
@@ -900,42 +1155,46 @@ class QuantumCircuitCard extends StatelessWidget {
 class _BellCircuitPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
+    final u = (math.min(size.width / 620.0, size.height / 270.0)).clamp(0.72, 1.85);
     final wirePaint = Paint()
       ..color = AppTheme.textPrimary
-      ..strokeWidth = 1.6;
+      ..strokeWidth = 2.6 * u;
     final y0 = size.height * 0.30;
     final y1 = size.height * 0.72;
-    const leftX = 50.0;
-    final rightX = size.width - 54.0;
+    final leftX = size.width * 0.14;
+    final rightX = size.width * 0.84;
 
-    _drawText(canvas, '|q₀⟩ |0⟩', Offset(0, y0 - 8), AppTheme.textPrimary, 11.5);
-    _drawText(canvas, '|q₁⟩ |0⟩', Offset(0, y1 - 8), AppTheme.textPrimary, 11.5);
+    _drawText(canvas, '|q₀⟩ |0⟩', Offset(leftX - 70 * u, y0 - 11 * u), AppTheme.textPrimary, 14.5 * u, bold: true);
+    _drawText(canvas, '|q₁⟩ |0⟩', Offset(leftX - 70 * u, y1 - 11 * u), AppTheme.textPrimary, 14.5 * u, bold: true);
 
     canvas.drawLine(Offset(leftX, y0), Offset(rightX, y0), wirePaint);
     canvas.drawLine(Offset(leftX, y1), Offset(rightX, y1), wirePaint);
 
-    final hx = leftX + (rightX - leftX) * 0.25;
-    final hRect = RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(hx, y0), width: 34, height: 30), const Radius.circular(6));
+    final hx = leftX + (rightX - leftX) * 0.28;
+    final gw = 56.0 * u;
+    final gh = 50.0 * u;
+    final hRect = RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(hx, y0), width: gw, height: gh), Radius.circular(10 * u));
     canvas.drawRRect(hRect, Paint()..color = AppTheme.primary);
-    _drawText(canvas, 'H', Offset(hx - 5, y0 - 8), Colors.white, 13, bold: true);
+    _drawText(canvas, 'H', Offset(hx - 8 * u, y0 - 13 * u), Colors.white, 20 * u, bold: true);
 
-    final cx = leftX + (rightX - leftX) * 0.60;
-    canvas.drawLine(Offset(cx, y0), Offset(cx, y1 + 12), wirePaint);
-    canvas.drawCircle(Offset(cx, y0), 5.5, Paint()..color = AppTheme.primary);
-    canvas.drawCircle(Offset(cx, y1), 12, Paint()..color = AppTheme.surface);
+    final cx = leftX + (rightX - leftX) * 0.64;
+    final tr = 20.0 * u;
+    canvas.drawLine(Offset(cx, y0), Offset(cx, y1 + tr), wirePaint);
+    canvas.drawCircle(Offset(cx, y0), 9.0 * u, Paint()..color = AppTheme.primary);
+    canvas.drawCircle(Offset(cx, y1), tr, Paint()..color = AppTheme.surface);
     canvas.drawCircle(
       Offset(cx, y1),
-      12,
+      tr,
       Paint()
         ..color = AppTheme.primary
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 2,
+        ..strokeWidth = 3.0 * u,
     );
-    canvas.drawLine(Offset(cx - 8, y1), Offset(cx + 8, y1), Paint()..color = AppTheme.primary..strokeWidth = 2);
-    canvas.drawLine(Offset(cx, y1 - 8), Offset(cx, y1 + 8), Paint()..color = AppTheme.primary..strokeWidth = 2);
+    canvas.drawLine(Offset(cx - tr * 0.68, y1), Offset(cx + tr * 0.68, y1), Paint()..color = AppTheme.primary..strokeWidth = 2.8 * u);
+    canvas.drawLine(Offset(cx, y1 - tr * 0.68), Offset(cx, y1 + tr * 0.68), Paint()..color = AppTheme.primary..strokeWidth = 2.8 * u);
 
-    _drawText(canvas, '측정 M', Offset(rightX + 4, y0 - 8), AppTheme.successDark, 10.5, bold: true);
-    _drawText(canvas, '측정 M', Offset(rightX + 4, y1 - 8), AppTheme.successDark, 10.5, bold: true);
+    _drawText(canvas, '측정 M', Offset(rightX + 8 * u, y0 - 10 * u), AppTheme.successDark, 13.5 * u, bold: true);
+    _drawText(canvas, '측정 M', Offset(rightX + 8 * u, y1 - 10 * u), AppTheme.successDark, 13.5 * u, bold: true);
   }
 
   @override
@@ -945,28 +1204,31 @@ class _BellCircuitPainter extends CustomPainter {
 class _PhysicsVectorPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
+    final u = (math.min(size.width / 620.0, size.height / 270.0)).clamp(0.72, 1.85);
     final axis = Paint()
       ..color = AppTheme.surfaceBorder
-      ..strokeWidth = 1.4;
+      ..strokeWidth = 2.2 * u;
     final vec = Paint()
       ..color = AppTheme.primary
-      ..strokeWidth = 2.4;
+      ..strokeWidth = 3.8 * u;
     final force = Paint()
       ..color = AppTheme.success
-      ..strokeWidth = 2.2;
+      ..strokeWidth = 3.4 * u;
 
-    final origin = Offset(size.width * 0.35, size.height * 0.72);
-    canvas.drawLine(Offset(origin.dx - 80, origin.dy), Offset(origin.dx + 140, origin.dy), axis);
-    canvas.drawLine(Offset(origin.dx, origin.dy + 12), Offset(origin.dx, 8), axis);
-    canvas.drawCircle(origin, 7, Paint()..color = AppTheme.textPrimary);
+    final origin = Offset(size.width * 0.24, size.height * 0.78);
+    canvas.drawLine(Offset(size.width * 0.08, origin.dy), Offset(size.width * 0.90, origin.dy), axis);
+    canvas.drawLine(Offset(origin.dx, size.height * 0.90), Offset(origin.dx, size.height * 0.10), axis);
 
-    final fEnd = Offset(origin.dx + 96, origin.dy - 36);
+    final fEnd = Offset(size.width * 0.72, size.height * 0.24);
+    final pEnd = Offset(fEnd.dx, origin.dy);
     canvas.drawLine(origin, fEnd, vec);
-    _drawText(canvas, 'F = ma', Offset(fEnd.dx + 6, fEnd.dy - 8), AppTheme.primary, 12, bold: true);
-
-    final pEnd = Offset(origin.dx + 96, origin.dy);
     canvas.drawLine(origin, pEnd, force);
-    _drawText(canvas, 'Fx = F cos θ', Offset(pEnd.dx - 24, pEnd.dy + 4), AppTheme.successDark, 11);
+    canvas.drawLine(fEnd, pEnd, Paint()..color = AppTheme.textMuted..strokeWidth = 1.6 * u);
+    canvas.drawCircle(origin, 11 * u, Paint()..color = AppTheme.textPrimary);
+
+    _drawText(canvas, 'F = ma', Offset(fEnd.dx + 8 * u, fEnd.dy - 14 * u), AppTheme.primary, 16.5 * u, bold: true);
+    _drawText(canvas, 'Fx = F cos θ', Offset((origin.dx + pEnd.dx) / 2 - 42 * u, pEnd.dy + 8 * u), AppTheme.successDark, 14.5 * u, bold: true);
+    _drawText(canvas, 'θ', Offset(origin.dx + 34 * u, origin.dy - 28 * u), AppTheme.textSecondary, 14.5 * u, bold: true);
   }
 
   @override
@@ -976,15 +1238,17 @@ class _PhysicsVectorPainter extends CustomPainter {
 class _RotationalInertiaPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-    canvas.drawCircle(center, 34, Paint()..color = AppTheme.primarySoft);
-    canvas.drawCircle(center, 34, Paint()..color = AppTheme.surfaceBorder..style = PaintingStyle.stroke..strokeWidth = 1.5);
-    canvas.drawCircle(center, 22, Paint()..color = AppTheme.primary..style = PaintingStyle.stroke..strokeWidth = 4.0);
-    canvas.drawCircle(center, 3.5, Paint()..color = AppTheme.textPrimary);
-    canvas.drawLine(center, Offset(center.dx + 22, center.dy), Paint()..color = AppTheme.danger..strokeWidth = 1.6);
-    _drawText(canvas, 'r', Offset(center.dx + 8, center.dy - 14), AppTheme.dangerDark, 10.5, bold: true);
-    _drawText(canvas, 'dr', Offset(center.dx + 26, center.dy - 7), AppTheme.primary, 10, bold: true);
-    _drawText(canvas, 'I = ∫ r² dm', Offset(center.dx + 46, center.dy - 8), AppTheme.textPrimary, 11, bold: true);
+    final u = (math.min(size.width / 620.0, size.height / 270.0)).clamp(0.72, 1.85);
+    final r = (math.min(size.width, size.height) * 0.35).clamp(42.0, 155.0);
+    final center = Offset(size.width * 0.42, size.height / 2);
+    canvas.drawCircle(center, r, Paint()..color = AppTheme.primarySoft);
+    canvas.drawCircle(center, r, Paint()..color = AppTheme.surfaceBorder..style = PaintingStyle.stroke..strokeWidth = 2.6 * u);
+    canvas.drawCircle(center, r * 0.64, Paint()..color = AppTheme.primary..style = PaintingStyle.stroke..strokeWidth = 8.0 * u);
+    canvas.drawCircle(center, 6.0 * u, Paint()..color = AppTheme.textPrimary);
+    canvas.drawLine(center, Offset(center.dx + r * 0.64, center.dy), Paint()..color = AppTheme.danger..strokeWidth = 2.8 * u);
+    _drawText(canvas, 'r', Offset(center.dx + r * 0.28, center.dy - 22 * u), AppTheme.dangerDark, 15.0 * u, bold: true);
+    _drawText(canvas, 'dr', Offset(center.dx + r * 0.72, center.dy - 10 * u), AppTheme.primary, 13.5 * u, bold: true);
+    _drawText(canvas, 'I = ∫ r² dm', Offset(center.dx + r + 22 * u, center.dy - 12 * u), AppTheme.textPrimary, 16.5 * u, bold: true);
   }
 
   @override
@@ -994,18 +1258,20 @@ class _RotationalInertiaPainter extends CustomPainter {
 class _BlochSpherePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2 + 2);
-    const r = 34.0;
-    canvas.drawCircle(center, r, Paint()..color = AppTheme.surface);
-    canvas.drawCircle(center, r, Paint()..color = AppTheme.primary..style = PaintingStyle.stroke..strokeWidth = 1.5);
-    canvas.drawOval(Rect.fromCenter(center: center, width: r * 2, height: 18), Paint()..color = AppTheme.surfaceBorder..style = PaintingStyle.stroke..strokeWidth = 1.1);
-    canvas.drawLine(Offset(center.dx, center.dy - r - 4), Offset(center.dx, center.dy + r + 4), Paint()..color = AppTheme.textMuted..strokeWidth = 1.0);
-    final psi = Offset(center.dx + 22, center.dy - 18);
-    canvas.drawLine(center, psi, Paint()..color = AppTheme.primary..strokeWidth = 2.4);
-    canvas.drawCircle(psi, 3.5, Paint()..color = AppTheme.primary);
-    _drawText(canvas, '|0⟩', Offset(center.dx + 6, center.dy - r - 8), AppTheme.textPrimary, 10, bold: true);
-    _drawText(canvas, '|1⟩', Offset(center.dx + 6, center.dy + r - 6), AppTheme.textPrimary, 10, bold: true);
-    _drawText(canvas, '|ψ⟩', Offset(psi.dx + 5, psi.dy - 7), AppTheme.primary, 11, bold: true);
+    final u = (math.min(size.width / 620.0, size.height / 270.0)).clamp(0.72, 1.85);
+    final r = (math.min(size.width, size.height) * 0.35).clamp(42.0, 155.0);
+    final center = Offset(size.width / 2, size.height / 2);
+    canvas.drawCircle(center, r, Paint()..color = AppTheme.primarySoft.withValues(alpha: 0.45));
+    canvas.drawCircle(center, r, Paint()..color = AppTheme.primary..style = PaintingStyle.stroke..strokeWidth = 2.6 * u);
+    canvas.drawOval(Rect.fromCenter(center: center, width: r * 2, height: r * 0.48), Paint()..color = AppTheme.surfaceBorder..style = PaintingStyle.stroke..strokeWidth = 2.0 * u);
+    canvas.drawLine(Offset(center.dx, center.dy - r - 10 * u), Offset(center.dx, center.dy + r + 10 * u), Paint()..color = AppTheme.textMuted..strokeWidth = 1.8 * u);
+    canvas.drawLine(Offset(center.dx - r - 10 * u, center.dy), Offset(center.dx + r + 10 * u, center.dy), Paint()..color = AppTheme.textMuted..strokeWidth = 1.4 * u);
+    final psi = Offset(center.dx + r * 0.62, center.dy - r * 0.56);
+    canvas.drawLine(center, psi, Paint()..color = AppTheme.primary..strokeWidth = 3.8 * u);
+    canvas.drawCircle(psi, 6.5 * u, Paint()..color = AppTheme.primary);
+    _drawText(canvas, '|0⟩', Offset(center.dx + 10 * u, center.dy - r - 20 * u), AppTheme.textPrimary, 15.0 * u, bold: true);
+    _drawText(canvas, '|1⟩', Offset(center.dx + 10 * u, center.dy + r - 4 * u), AppTheme.textPrimary, 15.0 * u, bold: true);
+    _drawText(canvas, '|ψ⟩', Offset(psi.dx + 10 * u, psi.dy - 10 * u), AppTheme.primary, 16.5 * u, bold: true);
   }
 
   @override
@@ -1015,18 +1281,23 @@ class _BlochSpherePainter extends CustomPainter {
 class _EmFluxPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
+    final u = (math.min(size.width / 620.0, size.height / 270.0)).clamp(0.72, 1.85);
     final cx = size.width / 2;
     final cy = size.height / 2;
-    final field = Paint()..color = AppTheme.secondary..strokeWidth = 1.6;
+    final halfW = size.width * 0.36;
+    final stepY = (size.height * 0.14).clamp(14.0, 48.0);
+    final field = Paint()..color = AppTheme.secondary..strokeWidth = 2.6 * u;
     for (var i = -2; i <= 2; i++) {
-      final y = cy + i * 12;
-      canvas.drawLine(Offset(cx - 110, y), Offset(cx + 110, y), field);
-      canvas.drawLine(Offset(cx + 104, y - 3), Offset(cx + 110, y), field);
-      canvas.drawLine(Offset(cx + 104, y + 3), Offset(cx + 110, y), field);
+      final y = cy + i * stepY;
+      canvas.drawLine(Offset(cx - halfW, y), Offset(cx + halfW, y), field);
+      canvas.drawLine(Offset(cx + halfW - 10 * u, y - 5 * u), Offset(cx + halfW, y), field);
+      canvas.drawLine(Offset(cx + halfW - 10 * u, y + 5 * u), Offset(cx + halfW, y), field);
     }
-    canvas.drawOval(Rect.fromCenter(center: Offset(cx, cy), width: 34, height: 68), Paint()..color = AppTheme.primary..style = PaintingStyle.stroke..strokeWidth = 2.4);
-    _drawText(canvas, 'B', Offset(cx + 116, cy - 8), AppTheme.secondary, 12, bold: true);
-    _drawText(canvas, 'ε = -dΦ/dt', Offset(cx - 108, 2), AppTheme.primary, 10.5, bold: true);
+    final loopH = (size.height * 0.70).clamp(64.0, 260.0);
+    final loopW = (loopH * 0.42).clamp(28.0, 110.0);
+    canvas.drawOval(Rect.fromCenter(center: Offset(cx, cy), width: loopW, height: loopH), Paint()..color = AppTheme.primary..style = PaintingStyle.stroke..strokeWidth = 4.0 * u);
+    _drawText(canvas, 'B', Offset(cx + halfW + 10 * u, cy - 11 * u), AppTheme.secondary, 18.0 * u, bold: true);
+    _drawText(canvas, 'ε = -dΦ/dt', Offset(cx - halfW, size.height * 0.05), AppTheme.primary, 15.5 * u, bold: true);
   }
 
   @override
@@ -1036,14 +1307,18 @@ class _EmFluxPainter extends CustomPainter {
 class _PendulumPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    final pivot = Offset(size.width / 2, 10);
-    final bob = Offset(size.width / 2 + 44, 64);
-    canvas.drawLine(Offset(pivot.dx - 40, pivot.dy), Offset(pivot.dx + 40, pivot.dy), Paint()..color = AppTheme.textPrimary..strokeWidth = 2.2);
-    canvas.drawLine(pivot, Offset(pivot.dx, 70), Paint()..color = AppTheme.surfaceBorder..strokeWidth = 1.2);
-    canvas.drawLine(pivot, bob, Paint()..color = AppTheme.primary..strokeWidth = 2.0);
-    canvas.drawCircle(bob, 9, Paint()..color = AppTheme.primary);
-    _drawText(canvas, 'L', Offset(pivot.dx + 28, 30), AppTheme.textPrimary, 11, bold: true);
-    _drawText(canvas, 'm', Offset(bob.dx + 12, bob.dy - 7), AppTheme.primary, 11, bold: true);
+    final u = (math.min(size.width / 620.0, size.height / 270.0)).clamp(0.72, 1.85);
+    final pivot = Offset(size.width / 2, size.height * 0.10);
+    final len = size.height * 0.68;
+    final angle = 0.42;
+    final bob = Offset(pivot.dx + len * math.sin(angle), pivot.dy + len * math.cos(angle));
+    canvas.drawLine(Offset(pivot.dx - size.width * 0.18, pivot.dy), Offset(pivot.dx + size.width * 0.18, pivot.dy), Paint()..color = AppTheme.textPrimary..strokeWidth = 4.0 * u);
+    canvas.drawLine(pivot, Offset(pivot.dx, pivot.dy + len * 1.05), Paint()..color = AppTheme.surfaceBorder..strokeWidth = 2.0 * u);
+    canvas.drawLine(pivot, bob, Paint()..color = AppTheme.primary..strokeWidth = 3.2 * u);
+    canvas.drawCircle(bob, (16.0 * u).clamp(10.0, 26.0), Paint()..color = AppTheme.primary);
+    _drawText(canvas, 'L', Offset((pivot.dx + bob.dx) / 2 + 12 * u, (pivot.dy + bob.dy) / 2 - 12 * u), AppTheme.textPrimary, 16.0 * u, bold: true);
+    _drawText(canvas, 'm', Offset(bob.dx + 22 * u, bob.dy - 10 * u), AppTheme.primary, 16.0 * u, bold: true);
+    _drawText(canvas, 'T = 2π√(L/g)', Offset(size.width * 0.08, size.height * 0.44), AppTheme.textSecondary, 14.5 * u, bold: true);
   }
 
   @override
@@ -1053,16 +1328,20 @@ class _PendulumPainter extends CustomPainter {
 class _LightClockPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    final sx = size.width * 0.25;
-    final ex = size.width * 0.75;
-    final mirror = Paint()..color = AppTheme.textPrimary..strokeWidth = 3.0;
-    canvas.drawLine(Offset(sx, 14), Offset(ex, 14), mirror);
-    canvas.drawLine(Offset(sx, 70), Offset(ex, 70), mirror);
-    final path = Paint()..color = AppTheme.warning..strokeWidth = 2.0;
-    canvas.drawLine(Offset(sx + 20, 68), Offset(size.width / 2, 16), path);
-    canvas.drawLine(Offset(size.width / 2, 16), Offset(ex - 20, 68), path);
-    _drawText(canvas, 'c Δt / 2', Offset(size.width / 2 - 22, 38), AppTheme.warningDark, 10.5, bold: true);
-    _drawText(canvas, 'v →', Offset(ex + 8, 36), AppTheme.primary, 11.5, bold: true);
+    final u = (math.min(size.width / 620.0, size.height / 270.0)).clamp(0.72, 1.85);
+    final sx = size.width * 0.18;
+    final ex = size.width * 0.82;
+    final topY = size.height * 0.16;
+    final botY = size.height * 0.84;
+    final mirror = Paint()..color = AppTheme.textPrimary..strokeWidth = 5.0 * u;
+    canvas.drawLine(Offset(sx, topY), Offset(ex, topY), mirror);
+    canvas.drawLine(Offset(sx, botY), Offset(ex, botY), mirror);
+    final path = Paint()..color = AppTheme.warning..strokeWidth = 3.2 * u;
+    final midTop = Offset(size.width / 2, topY + 2 * u);
+    canvas.drawLine(Offset(sx + size.width * 0.08, botY - 2 * u), midTop, path);
+    canvas.drawLine(midTop, Offset(ex - size.width * 0.08, botY - 2 * u), path);
+    _drawText(canvas, 'c Δt / 2', Offset(size.width / 2 - 36 * u, size.height * 0.46), AppTheme.warningDark, 15.0 * u, bold: true);
+    _drawText(canvas, 'v →', Offset(ex + 10 * u, size.height * 0.46), AppTheme.primary, 16.5 * u, bold: true);
   }
 
   @override

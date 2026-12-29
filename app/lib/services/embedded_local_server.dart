@@ -103,7 +103,7 @@ class EmbeddedLocalServer {
     }
 
     _state = {
-      'version': '1.0.7',
+      'version': '1.0.8',
       'questions': questions,
       'materials': _defaultMaterials(),
       'attempts': <Map<String, dynamic>>[],
@@ -470,7 +470,7 @@ class EmbeddedLocalServer {
         await _sendJson(req.response, 200, {
           'status': 'ok',
           'mode': 'embedded_dart',
-          'version': '1.0.7',
+          'version': '1.0.8',
           'ollama_installed': ollama.ollamaInstalled,
           'ollama_available': ollama.ollamaAvailable,
           'ollama_model': ollama.ollamaModel,

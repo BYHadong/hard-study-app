@@ -505,7 +505,7 @@ class _QuizPlayerCardState extends State<QuizPlayerCard> {
                         const SizedBox(width: 12),
                         Expanded(
                           flex: 10,
-                          child: CsArchitectureStrip(explicitTopic: csTopic),
+                          child: CsArchitectureStrip(explicitTopic: csTopic, compact: true),
                         ),
                       ],
                     )
@@ -515,14 +515,14 @@ class _QuizPlayerCardState extends State<QuizPlayerCard> {
                       if (csTopic != CsDiagramTopic.none) const SizedBox(height: 10),
                     ],
                     if (csTopic != CsDiagramTopic.none)
-                      CsArchitectureStrip(explicitTopic: csTopic),
+                      CsArchitectureStrip(explicitTopic: csTopic, compact: hasResult),
                   ],
                   if (codeParts.after.isNotEmpty) ...[
                     const SizedBox(height: 8),
                     Text(codeParts.after, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: AppTheme.textPrimary)),
                   ],
                 ] else if (q.subjectCode == 'Physics') ...[
-                  QuantumCircuitCard(prompt: q.prompt, tags: q.tags),
+                  QuantumCircuitCard(prompt: q.prompt, tags: q.tags, compact: hasResult),
                 ] else if (q.subjectCode == 'English' && q.ttsText != null && q.ttsText!.isNotEmpty) ...[
                   ValueListenableBuilder<TtsPlaybackState>(
                     valueListenable: widget.ttsService.playbackState,
