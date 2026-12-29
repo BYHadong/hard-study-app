@@ -367,12 +367,27 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.sg-wb-answer.drag-over {
+  border-color: #1d4ed8;
+  background: #eff6ff;
 }
 
 .sg-wb-bank {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+  padding: 6px;
+  border-radius: 10px;
+  border: 1.5px dashed transparent;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.sg-wb-bank.drag-over {
+  border-color: #94a3b8;
+  background: #f1f5f9;
 }
 
 .sg-wb-chip {

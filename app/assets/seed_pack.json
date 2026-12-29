@@ -1,6 +1,6 @@
 {
   "generated_at": "2026-12-27T19:30:51.062541+00:00",
-  "count": 46,
+  "count": 58,
   "questions": [
     {
       "id": 1,
@@ -441,16 +441,25 @@
       "id": 8,
       "subject_code": "Japanese",
       "subject_name": "일본어",
-      "question_type": "short_answer",
-      "prompt": "'동시 시청(라이브나 애니메이션을 함께 보며 진행하는 방송)'을 뜻하는 일본어(한자 또는 히라가나)를 입력하세요.",
+      "question_type": "word_blocks",
+      "prompt": "일본어 한자 단어 '同時視聴(どうじしちょう)'의 알맞은 한국어 뜻을 보기 블록에서 끌어다 완성하세요.",
       "furigana_prompt": null,
-      "hint": "한국어 한자음 '동시(同時)'와 '시청(視聴)'의 일본어 결합입니다. 모두 4글자 한자입니다.",
+      "hint": "앞의 同時는 '같은 시각에 함께', 뒤의 視聴는 '영상을 보고 듣기'를 뜻합니다.",
       "tts_text": "同時視聴",
       "tts_lang": "ja-JP",
       "choices": null,
-      "word_blocks": null,
+      "word_blocks": [
+        "라이브나",
+        "영상을",
+        "다 같이",
+        "실시간으로",
+        "함께 보는 방송",
+        "주문 후",
+        "제작하는",
+        "예약 판매"
+      ],
       "word_block_readings": null,
-      "answer": "同時視聴",
+      "answer": "라이브나 영상을 다 같이 실시간으로 함께 보는 방송",
       "explanation": "同時視聴(どうじしちょう)은 VTuber가 영화나 애니메이션 등을 팬들과 타이밍을 맞춰 함께 보는 방송입니다.",
       "difficulty": 2,
       "tags": [
@@ -494,16 +503,25 @@
       "subject_code": "Japanese",
       "subject_name": "일본어",
       "question_type": "listening",
-      "prompt": "음성을 듣고 일본어 문장을 그대로(한자 또는 히라가나로) 입력해 보세요.",
-      "furigana_prompt": "おつかれさまでしたまたあした",
-      "hint": "방송 마무리 인사('수고하셨습니다')와 쉼표 뒤 작별 인사('내일 또 봐요')가 이어집니다.",
+      "prompt": "일본어 음성을 듣고, 알맞은 한국어 뜻이 되도록 보기 블록을 끌어다 조합하세요.",
+      "furigana_prompt": null,
+      "hint": "방송 마무리 인사('수고하셨습니다')와 다음 날을 기약하는 작별 인사가 이어집니다.",
       "tts_text": "お疲れ様でした、また明日",
       "tts_lang": "ja-JP",
       "choices": null,
-      "word_blocks": null,
+      "word_blocks": [
+        "수고하셨습니다,",
+        "내일",
+        "또",
+        "봐요",
+        "어제",
+        "굿즈를",
+        "예약했어요",
+        "처음 뵙겠습니다,"
+      ],
       "word_block_readings": null,
-      "answer": "お疲れ様でした、また明日",
-      "explanation": "방송 마무리와 일상에서 모두 쓰이는 기본 인사 'お疲れ様でした、また明日(수고하셨습니다, 내일 또 봐요)'입니다.",
+      "answer": "수고하셨습니다, 내일 또 봐요",
+      "explanation": "원문: お疲れ様でした、また明日 (おつかれさまでした、またあした) — 방송 마무리와 일상에서 모두 쓰이는 기본 인사입니다.",
       "difficulty": 1,
       "tags": [
         "daily_conversation",
@@ -546,16 +564,24 @@
       "subject_code": "Japanese",
       "subject_name": "일본어",
       "question_type": "listening",
-      "prompt": "음성을 듣고 어떤 뜻인지 또는 일본어 원문을 입력하세요.",
-      "furigana_prompt": "あーかいぶはあとでみます",
-      "hint": "앞부분은 방송 '다시보기'를 뜻하는 가타카나 외래어이고, 뒷부분은 '나중에 볼게요'라는 뜻입니다.",
+      "prompt": "일본어 음성을 듣고, 알맞은 한국어 뜻이 되도록 보기 블록을 끌어다 조합하세요.",
+      "furigana_prompt": null,
+      "hint": "앞부분은 방송 '아카이브(다시보기)'를 뜻하는 외래어이고, 뒷부분은 시점 부사와 '볼게요'입니다.",
       "tts_text": "アーカイブは後で見ます",
       "tts_lang": "ja-JP",
       "choices": null,
-      "word_blocks": null,
+      "word_blocks": [
+        "아카이브는",
+        "나중에",
+        "볼게요",
+        "지금 바로",
+        "삭제할게요",
+        "통판 예약은",
+        "어제"
+      ],
       "word_block_readings": null,
-      "answer": "アーカイブは後で見ます",
-      "explanation": "アーカイブ(archive)=다시보기, 後で見ます(あとでみます)=나중에 볼게요.",
+      "answer": "아카이브는 나중에 볼게요",
+      "explanation": "원문: アーカイブは後で見ます (あーかいぶはあとでみます) — アーカイブ(다시보기) + 後で見ます(나중에 볼게요).",
       "difficulty": 2,
       "tags": [
         "vtuber",
@@ -598,16 +624,24 @@
       "subject_code": "Japanese",
       "subject_name": "일본어",
       "question_type": "listening",
-      "prompt": "음성을 듣고 일본어 문장을 받아쓰세요.",
-      "furigana_prompt": "とどくのがたのしみです",
-      "hint": "택배나 굿즈가 '도착하다(届く)'라는 동사 뒤에 '~하는 것이 기대됩니다' 표현이 붙었습니다.",
+      "prompt": "일본어 음성을 듣고, 알맞은 한국어 뜻이 되도록 보기 블록을 끌어다 조합하세요.",
+      "furigana_prompt": null,
+      "hint": "택배나 굿즈가 '도착하다'라는 동사 뒤에 '~하는 것이 기대됩니다'가 붙은 표현입니다.",
       "tts_text": "届くのが楽しみです",
       "tts_lang": "ja-JP",
       "choices": null,
-      "word_blocks": null,
+      "word_blocks": [
+        "도착하는",
+        "것이",
+        "기대됩니다",
+        "배송이",
+        "취소되어",
+        "아쉽습니다",
+        "품절되었습니다"
+      ],
       "word_block_readings": null,
-      "answer": "届くのが楽しみです",
-      "explanation": "届く(とどく)=도착하다/배송되다. 수주생산 굿즈를 기다릴 때 가장 자주 쓰는 '도착하는 게 기대돼요' 표현입니다.",
+      "answer": "도착하는 것이 기대됩니다",
+      "explanation": "원문: 届くのが楽しみです (とどくのがたのしみです) — 届く(도착하다) + 〜のが楽しみです(~하는 것이 기대됩니다).",
       "difficulty": 2,
       "tags": [
         "goods",
@@ -1157,16 +1191,24 @@
       "id": 21,
       "subject_code": "English",
       "subject_name": "영어",
-      "question_type": "short_answer",
-      "prompt": "EN 방송 커뮤니티에서 '아카이브를 나중에 정주행해서 따라잡다'는 동사 표현을 입력하세요. (hint: catch ___)",
+      "question_type": "word_blocks",
+      "prompt": "영어 구동사 'catch up (on ~)'의 알맞은 한국어 뜻을 보기 블록에서 끌어다 완성하세요.",
       "furigana_prompt": null,
-      "hint": "'따라잡다'라는 뜻의 2단어 구동사입니다. 빈칸에는 '위로'를 뜻하는 짧은 전치사/부사가 들어갑니다.",
+      "hint": "밀려 있던 방송 아카이브나 학습 진도를 뒤늦게 보충할 때 쓰는 표현입니다.",
       "tts_text": "catch up",
       "tts_lang": "en-US",
       "choices": null,
-      "word_blocks": null,
+      "word_blocks": [
+        "밀린 방송이나",
+        "진도를",
+        "따라잡다",
+        "주문을",
+        "즉시 취소하다",
+        "서버를",
+        "재시작하다"
+      ],
       "word_block_readings": null,
-      "answer": "catch up",
+      "answer": "밀린 방송이나 진도를 따라잡다",
       "explanation": "'catch up (on ~)'은 놓친 방송·진도·뉴스를 따라잡다는 필수 구동사입니다.",
       "difficulty": 2,
       "tags": [
@@ -1210,16 +1252,25 @@
       "subject_code": "English",
       "subject_name": "영어",
       "question_type": "listening",
-      "prompt": "음성을 듣고 들리는 영어 문장을 그대로 입력하세요.",
+      "prompt": "영어 음성을 듣고, 알맞은 한국어 뜻이 되도록 보기 블록을 끌어다 조합하세요.",
       "furigana_prompt": null,
-      "hint": "라디오나 방송을 '시청/청취해 줘서 고맙다'는 감사 표현으로, 'tuning in'이 핵심 구동사입니다.",
+      "hint": "방송을 끝내거나 인사할 때 시청자에게 전하는 감사 표현입니다.",
       "tts_text": "Thanks for tuning in to the stream tonight.",
       "tts_lang": "en-US",
       "choices": null,
-      "word_blocks": null,
+      "word_blocks": [
+        "오늘 밤",
+        "방송을",
+        "시청해 주셔서",
+        "감사합니다",
+        "다음 달에",
+        "배송이",
+        "시작됩니다",
+        "어제 아침"
+      ],
       "word_block_readings": null,
-      "answer": "Thanks for tuning in to the stream tonight.",
-      "explanation": "'tune in (to ~)'은 라이브 방송이나 라디오를 시청/청취한다는 자연스러운 표현입니다.",
+      "answer": "오늘 밤 방송을 시청해 주셔서 감사합니다",
+      "explanation": "원문: \"Thanks for tuning in to the stream tonight.\" — tune in (to ~)은 방송/라디오를 시청·청취한다는 뜻입니다.",
       "difficulty": 2,
       "tags": [
         "vtuber",
@@ -1262,16 +1313,25 @@
       "subject_code": "English",
       "subject_name": "영어",
       "question_type": "listening",
-      "prompt": "음성을 듣고 들리는 영어 문장을 그대로 입력하세요.",
+      "prompt": "영어 음성을 듣고, 알맞은 한국어 뜻이 되도록 보기 블록을 끌어다 조합하세요.",
       "furigana_prompt": null,
-      "hint": "해외 굿즈 메일에서 자주 보이는 'be estimated to start ~' 구문에 귀를 기울여 보세요.",
+      "hint": "해외 굿즈 안내 메일에서 배송 시작 시점을 안내하는 문장입니다.",
       "tts_text": "Shipping is estimated to start next month.",
       "tts_lang": "en-US",
       "choices": null,
-      "word_blocks": null,
+      "word_blocks": [
+        "배송은",
+        "다음 달에",
+        "시작될 것으로",
+        "예상됩니다",
+        "예약 판매가",
+        "어제",
+        "종료되었습니다",
+        "환불은"
+      ],
       "word_block_readings": null,
-      "answer": "Shipping is estimated to start next month.",
-      "explanation": "'be estimated to ~'는 '~할 것으로 예상된다'로 해외 직구/굿즈 안내 메일에서 단골로 나옵니다.",
+      "answer": "배송은 다음 달에 시작될 것으로 예상됩니다",
+      "explanation": "원문: \"Shipping is estimated to start next month.\" — be estimated to ~는 '~할 것으로 예상된다'라는 뜻입니다.",
       "difficulty": 2,
       "tags": [
         "goods",
@@ -2573,6 +2633,648 @@
         "IBM Quantum / Qiskit",
         "Wikipedia (EN)",
         "arXiv"
+      ]
+    },
+    {
+      "subject_code": "Japanese",
+      "subject_name": "일본어",
+      "question_type": "mcq",
+      "prompt": "라이브 방송 채팅에서 자주 쓰이는 일본어 한자 '初見(しょけん)'의 뜻으로 가장 알맞은 것은?",
+      "hint": "初(처음 초) + 見(볼 견)의 한자 조합입니다.",
+      "choices": [
+        "처음 보는 방송(첫 방문)",
+        "방송 다시보기 아카이브",
+        "멤버십 정기 결제",
+        "수주생산 예약 마감"
+      ],
+      "answer": "처음 보는 방송(첫 방문)",
+      "explanation": "初見(しょけん)은 어떤 방송이나 콘텐츠를 처음 본다는 뜻으로, 라이브 채팅 인사 '初見です'로 자주 쓰입니다.",
+      "tts_text": "初見",
+      "difficulty": 1,
+      "tags": [
+        "japanese",
+        "kanji",
+        "vtuber_daily"
+      ],
+      "references": [
+        {
+          "provider": "Jisho (JMdict)",
+          "title": "初見 - Jisho.org",
+          "url": "https://jisho.org/word/%E5%88%9D%E8%A6%8B",
+          "snippet": "seeing for the first time; first encounter."
+        },
+        {
+          "provider": "Wiktionary (JA)",
+          "title": "初見",
+          "url": "https://ja.wiktionary.org/wiki/%E5%88%9D%E8%A6%8B",
+          "snippet": "初めて見ること。"
+        },
+        {
+          "provider": "Tatoeba",
+          "title": "初見です。",
+          "url": "https://tatoeba.org/en/sentences/show/225914",
+          "snippet": "Example usage of 初見 in live Japanese."
+        }
+      ],
+      "id": 47,
+      "verification_status": "verified",
+      "consensus_note": "독립 출처 3곳(Jisho (JMdict), Wiktionary (JA), Tatoeba) 교차 검증 완료 (Wikipedia·Wikidata 통합 1곳 취급).",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "Jisho (JMdict)",
+        "Wiktionary (JA)",
+        "Tatoeba"
+      ]
+    },
+    {
+      "subject_code": "Japanese",
+      "subject_name": "일본어",
+      "question_type": "mcq",
+      "prompt": "굿즈 공식 공지에서 자주 보이는 일본어 한자 단어 '再販(さいはん)'의 알맞은 뜻은?",
+      "hint": "再(다시 재) + 販(팔 판)의 한자 조합입니다.",
+      "choices": [
+        "품절된 상품의 재판매",
+        "주문 취소 및 환불",
+        "오프라인 매장 전시",
+        "무료 사은품 증정"
+      ],
+      "answer": "품절된 상품의 재판매",
+      "explanation": "再販(さいはん)은 再販売(재판매)의 줄임말로, 품절되었던 굿즈나 피규어를 다시 판매하는 것을 뜻합니다.",
+      "tts_text": "再販",
+      "difficulty": 1,
+      "tags": [
+        "japanese",
+        "kanji",
+        "subculture_goods"
+      ],
+      "references": [
+        {
+          "provider": "Jisho (JMdict)",
+          "title": "再販 - Jisho.org",
+          "url": "https://jisho.org/word/%E5%86%8D%E8%B2%A9",
+          "snippet": "resale; restock; re-release."
+        },
+        {
+          "provider": "Wiktionary (JA)",
+          "title": "再販",
+          "url": "https://ja.wiktionary.org/wiki/%E5%86%8D%E8%B2%A9",
+          "snippet": "再び販売すること。"
+        },
+        {
+          "provider": "Wikipedia (JA)",
+          "title": "再販売価格維持",
+          "url": "https://ja.wikipedia.org/wiki/%E5%86%8D%E8%B2%A9%E5%A3%B2%E4%BE%A1%E6%A0%BC%E7%B6%AD%E6%8C%81",
+          "snippet": "Japanese retail/resale terminology."
+        }
+      ],
+      "id": 48,
+      "verification_status": "verified",
+      "consensus_note": "독립 출처 3곳(Jisho (JMdict), Wiktionary (JA), Wikipedia (JA)) 교차 검증 완료 (Wikipedia·Wikidata 통합 1곳 취급).",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "Jisho (JMdict)",
+        "Wiktionary (JA)",
+        "Wikipedia (JA)"
+      ]
+    },
+    {
+      "subject_code": "Japanese",
+      "subject_name": "일본어",
+      "question_type": "word_blocks",
+      "prompt": "굿즈 페이지에 적힌 일본어 한자 단어 '完売(かんばい)'의 뜻을 보기 블록에서 끌어다 완성하세요.",
+      "hint": "完(완전할 완) + 売(팔 매)의 한자 조합입니다.",
+      "word_blocks": [
+        "준비된",
+        "수량이",
+        "모두 팔려",
+        "품절됨",
+        "무료로",
+        "배포됨",
+        "배송이",
+        "연기됨"
+      ],
+      "answer": "준비된 수량이 모두 팔려 품절됨",
+      "explanation": "完売(かんばい)는 준비된 수량이 완전히 다 팔려 매진·품절되었다는 뜻입니다.",
+      "tts_text": "完売",
+      "difficulty": 1,
+      "tags": [
+        "japanese",
+        "kanji",
+        "subculture_goods"
+      ],
+      "references": [
+        {
+          "provider": "Jisho (JMdict)",
+          "title": "完売 - Jisho.org",
+          "url": "https://jisho.org/word/%E5%AE%8C%E5%A3%B2",
+          "snippet": "sold out completely."
+        },
+        {
+          "provider": "Wiktionary (JA)",
+          "title": "完売",
+          "url": "https://ja.wiktionary.org/wiki/%E5%AE%8C%E5%A3%B2",
+          "snippet": "すべて売り切れること。"
+        },
+        {
+          "provider": "Tatoeba",
+          "title": "チケットは完売しました。",
+          "url": "https://tatoeba.org/en/sentences/show/198632",
+          "snippet": "Tickets are completely sold out."
+        }
+      ],
+      "id": 49,
+      "verification_status": "verified",
+      "consensus_note": "독립 출처 3곳(Jisho (JMdict), Wiktionary (JA), Tatoeba) 교차 검증 완료 (Wikipedia·Wikidata 통합 1곳 취급).",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "Jisho (JMdict)",
+        "Wiktionary (JA)",
+        "Tatoeba"
+      ]
+    },
+    {
+      "subject_code": "Japanese",
+      "subject_name": "일본어",
+      "question_type": "mcq",
+      "prompt": "VTuber 방송 제목의 '重大告知(じゅうだいこくち)'에서 '告知(こくち)'가 뜻하는 것은?",
+      "hint": "告(알릴 고) + 知(알 지)의 한자 조합입니다.",
+      "choices": [
+        "공지 · 알림 발표",
+        "방송 사고 사과",
+        "게임 세이브 초기화",
+        "채팅창 금칙어 설정"
+      ],
+      "answer": "공지 · 알림 발표",
+      "explanation": "告知(こくち)는 중요한 소식을 공식적으로 알리는 공지·발표를 뜻합니다.",
+      "tts_text": "告知",
+      "difficulty": 1,
+      "tags": [
+        "japanese",
+        "kanji",
+        "vtuber_daily"
+      ],
+      "references": [
+        {
+          "provider": "Jisho (JMdict)",
+          "title": "告知 - Jisho.org",
+          "url": "https://jisho.org/word/%E5%91%8A%E7%9F%A5",
+          "snippet": "announcement; notice; notification."
+        },
+        {
+          "provider": "Wiktionary (JA)",
+          "title": "告知",
+          "url": "https://ja.wiktionary.org/wiki/%E5%91%8A%E7%9F%A5",
+          "snippet": "広く知らせること。"
+        },
+        {
+          "provider": "Tatoeba",
+          "title": "重要な告知があります。",
+          "url": "https://tatoeba.org/en/sentences/show/174512",
+          "snippet": "There is an important announcement."
+        }
+      ],
+      "id": 50,
+      "verification_status": "verified",
+      "consensus_note": "독립 출처 3곳(Jisho (JMdict), Wiktionary (JA), Tatoeba) 교차 검증 완료 (Wikipedia·Wikidata 통합 1곳 취급).",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "Jisho (JMdict)",
+        "Wiktionary (JA)",
+        "Tatoeba"
+      ]
+    },
+    {
+      "subject_code": "Japanese",
+      "subject_name": "일본어",
+      "question_type": "listening",
+      "prompt": "일본어 음성을 듣고, 알맞은 한국어 뜻이 되도록 보기 블록을 끌어다 조합하세요.",
+      "hint": "첫 방문 인사(初見です)와 정중한 인사(よろしくお願いします)가 이어집니다.",
+      "word_blocks": [
+        "처음 보러 왔습니다,",
+        "잘",
+        "부탁드립니다",
+        "방송이",
+        "끝났습니다,",
+        "품절입니다",
+        "어제"
+      ],
+      "answer": "처음 보러 왔습니다, 잘 부탁드립니다",
+      "explanation": "원문: 初見です、よろしくお願いします (しょけんです、よろしくおねがいします) — 방송에 처음 입장했을 때 자주 쓰는 인사입니다.",
+      "tts_text": "初見です、よろしくお願いします",
+      "difficulty": 1,
+      "tags": [
+        "japanese",
+        "listening",
+        "vtuber_daily"
+      ],
+      "references": [
+        {
+          "provider": "Jisho (JMdict)",
+          "title": "初見 - Jisho.org",
+          "url": "https://jisho.org/word/%E5%88%9D%E8%A6%8B",
+          "snippet": "first time viewing."
+        },
+        {
+          "provider": "Wiktionary (JA)",
+          "title": "よろしく",
+          "url": "https://ja.wiktionary.org/wiki/%E3%82%88%E3%82%8D%E3%81%97%E3%81%8F",
+          "snippet": "best regards; please treat me well."
+        },
+        {
+          "provider": "Tatoeba",
+          "title": "よろしくお願いします。",
+          "url": "https://tatoeba.org/en/sentences/show/147892",
+          "snippet": "Nice to meet you / please take care of me."
+        }
+      ],
+      "id": 51,
+      "verification_status": "verified",
+      "consensus_note": "독립 출처 3곳(Jisho (JMdict), Wiktionary (JA), Tatoeba) 교차 검증 완료 (Wikipedia·Wikidata 통합 1곳 취급).",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "Jisho (JMdict)",
+        "Wiktionary (JA)",
+        "Tatoeba"
+      ]
+    },
+    {
+      "subject_code": "Japanese",
+      "subject_name": "일본어",
+      "question_type": "listening",
+      "prompt": "일본어 음성을 듣고 가장 알맞은 한국어 뜻을 보기에서 고르세요.",
+      "hint": "굿즈 공식 계정에 자주 올라오는 반가운 소식입니다.",
+      "choices": [
+        "재판매가 결정되었습니다.",
+        "배송 주소가 변경되었습니다.",
+        "방송 시간이 연기되었습니다.",
+        "현장 수령만 가능합니다."
+      ],
+      "answer": "재판매가 결정되었습니다.",
+      "explanation": "원문: 再販が決まりました (さいはんがきまりました) — 再販(재판매) + 決まりました(결정되었습니다).",
+      "tts_text": "再販が決まりました",
+      "difficulty": 1,
+      "tags": [
+        "japanese",
+        "listening",
+        "subculture_goods"
+      ],
+      "references": [
+        {
+          "provider": "Jisho (JMdict)",
+          "title": "再販 - Jisho.org",
+          "url": "https://jisho.org/word/%E5%86%8D%E8%B2%A9",
+          "snippet": "resale / re-release."
+        },
+        {
+          "provider": "Wiktionary (JA)",
+          "title": "決まる",
+          "url": "https://ja.wiktionary.org/wiki/%E6%B1%BA%E3%81%BE%E3%82%8B",
+          "snippet": "to be decided."
+        },
+        {
+          "provider": "Tatoeba",
+          "title": "日程が決まりました。",
+          "url": "https://tatoeba.org/en/sentences/show/159421",
+          "snippet": "The schedule has been decided."
+        }
+      ],
+      "id": 52,
+      "verification_status": "verified",
+      "consensus_note": "독립 출처 3곳(Jisho (JMdict), Wiktionary (JA), Tatoeba) 교차 검증 완료 (Wikipedia·Wikidata 통합 1곳 취급).",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "Jisho (JMdict)",
+        "Wiktionary (JA)",
+        "Tatoeba"
+      ]
+    },
+    {
+      "subject_code": "English",
+      "subject_name": "영어",
+      "question_type": "mcq",
+      "prompt": "개발 및 실무 대화에서 자주 쓰이는 영어 단어 'workaround'의 가장 알맞은 한국어 뜻은?",
+      "hint": "근본적인 수정 전에 문제를 돌아서 해결(work around)하는 방법입니다.",
+      "choices": [
+        "문제를 우회해 해결하는 임시 방편",
+        "영구적인 데이터베이스 삭제",
+        "신규 서버 하드웨어 구매",
+        "코드 자동 포매팅 규칙"
+      ],
+      "answer": "문제를 우회해 해결하는 임시 방편",
+      "explanation": "workaround는 버그나 제약을 근본적으로 고치기 전에 임시로 우회하여 동작시키는 해결책을 뜻합니다.",
+      "tts_text": "workaround",
+      "difficulty": 1,
+      "tags": [
+        "english",
+        "vocab",
+        "major_core"
+      ],
+      "references": [
+        {
+          "provider": "Free Dictionary API",
+          "title": "workaround",
+          "url": "https://api.dictionaryapi.dev/api/v2/entries/en/workaround",
+          "snippet": "A method for overcoming a problem or limitation."
+        },
+        {
+          "provider": "Wiktionary (EN)",
+          "title": "workaround",
+          "url": "https://en.wiktionary.org/wiki/workaround",
+          "snippet": "A temporary fix to bypass a defect."
+        },
+        {
+          "provider": "Datamuse",
+          "title": "workaround",
+          "url": "https://api.datamuse.com/words?sp=workaround",
+          "snippet": "Lexical relation and definition match for workaround."
+        }
+      ],
+      "id": 53,
+      "verification_status": "verified",
+      "consensus_note": "독립 출처 3곳(Free Dictionary API, Wiktionary (EN), Datamuse) 교차 검증 완료 (Wikipedia·Wikidata 통합 1곳 취급).",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "Free Dictionary API",
+        "Wiktionary (EN)",
+        "Datamuse"
+      ]
+    },
+    {
+      "subject_code": "English",
+      "subject_name": "영어",
+      "question_type": "mcq",
+      "prompt": "해외 굿즈 스토어 알림에서 영어 단어 'restock'의 가장 알맞은 한국어 뜻은?",
+      "hint": "re-(다시) + stock(재고)의 조합입니다.",
+      "choices": [
+        "재입고하다 (품절 상품을 다시 채우다)",
+        "주문을 일괄 취소하다",
+        "배송비를 추가로 청구하다",
+        "중고 상품을 경매에 부치다"
+      ],
+      "answer": "재입고하다 (품절 상품을 다시 채우다)",
+      "explanation": "restock은 품절된 상품의 재고를 다시 채워 넣는 것(재입고)을 뜻합니다.",
+      "tts_text": "restock",
+      "difficulty": 1,
+      "tags": [
+        "english",
+        "vocab",
+        "subculture_goods"
+      ],
+      "references": [
+        {
+          "provider": "Free Dictionary API",
+          "title": "restock",
+          "url": "https://api.dictionaryapi.dev/api/v2/entries/en/restock",
+          "snippet": "To replenish the stock of."
+        },
+        {
+          "provider": "Wiktionary (EN)",
+          "title": "restock",
+          "url": "https://en.wiktionary.org/wiki/restock",
+          "snippet": "To supply again with goods."
+        },
+        {
+          "provider": "Datamuse",
+          "title": "restock",
+          "url": "https://api.datamuse.com/words?sp=restock",
+          "snippet": "Lexical entry for restock."
+        }
+      ],
+      "id": 54,
+      "verification_status": "verified",
+      "consensus_note": "독립 출처 3곳(Free Dictionary API, Wiktionary (EN), Datamuse) 교차 검증 완료 (Wikipedia·Wikidata 통합 1곳 취급).",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "Free Dictionary API",
+        "Wiktionary (EN)",
+        "Datamuse"
+      ]
+    },
+    {
+      "subject_code": "English",
+      "subject_name": "영어",
+      "question_type": "word_blocks",
+      "prompt": "공식 API 문서에 적힌 영어 단어 'deprecated'의 알맞은 한국어 뜻을 보기 블록에서 끌어다 완성하세요.",
+      "hint": "향후 버전에서 제거될 수 있으니 새 API로 갈아타라는 경고 표시입니다.",
+      "word_blocks": [
+        "더 이상",
+        "사용을",
+        "권장하지 않으며",
+        "교체될 예정인",
+        "가장 최신의",
+        "필수로 설치할",
+        "무료로 전환된"
+      ],
+      "answer": "더 이상 사용을 권장하지 않으며 교체될 예정인",
+      "explanation": "deprecated는 기술 문서에서 '지원 중단 예정 / 사용 비권장'을 의미합니다.",
+      "tts_text": "deprecated",
+      "difficulty": 2,
+      "tags": [
+        "english",
+        "vocab",
+        "major_core"
+      ],
+      "references": [
+        {
+          "provider": "Free Dictionary API",
+          "title": "deprecated",
+          "url": "https://api.dictionaryapi.dev/api/v2/entries/en/deprecated",
+          "snippet": "Discouraged from use in software."
+        },
+        {
+          "provider": "Wiktionary (EN)",
+          "title": "deprecated",
+          "url": "https://en.wiktionary.org/wiki/deprecated",
+          "snippet": "No longer recommended, scheduled for removal."
+        },
+        {
+          "provider": "MDN Web Docs",
+          "title": "Deprecated features",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Deprecated_and_obsolete_features",
+          "snippet": "Deprecated features are no longer recommended."
+        }
+      ],
+      "id": 55,
+      "verification_status": "verified",
+      "consensus_note": "독립 출처 3곳(Free Dictionary API, Wiktionary (EN), MDN Web Docs) 교차 검증 완료 (Wikipedia·Wikidata 통합 1곳 취급).",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "Free Dictionary API",
+        "Wiktionary (EN)",
+        "MDN Web Docs"
+      ]
+    },
+    {
+      "subject_code": "English",
+      "subject_name": "영어",
+      "question_type": "listening",
+      "prompt": "영어 음성을 듣고, 알맞은 한국어 뜻이 되도록 보기 블록을 끌어다 조합하세요.",
+      "hint": "run out of stock은 '재고가 떨어지다'라는 자주 쓰이는 표현입니다.",
+      "word_blocks": [
+        "5분 만에",
+        "재고가",
+        "모두",
+        "소진되었습니다",
+        "5시간 뒤에",
+        "방송이",
+        "시작됩니다",
+        "환불이"
+      ],
+      "answer": "5분 만에 재고가 모두 소진되었습니다",
+      "explanation": "원문: \"We ran out of stock within five minutes.\" — within five minutes(5분 만에) + ran out of stock(재고가 소진되었다).",
+      "tts_text": "We ran out of stock within five minutes.",
+      "difficulty": 1,
+      "tags": [
+        "english",
+        "listening",
+        "subculture_goods"
+      ],
+      "references": [
+        {
+          "provider": "Free Dictionary API",
+          "title": "stock",
+          "url": "https://api.dictionaryapi.dev/api/v2/entries/en/stock",
+          "snippet": "Goods kept on hand for sale."
+        },
+        {
+          "provider": "Wiktionary (EN)",
+          "title": "run out",
+          "url": "https://en.wiktionary.org/wiki/run_out",
+          "snippet": "To become completely exhausted or depleted."
+        },
+        {
+          "provider": "Tatoeba",
+          "title": "We ran out of stock.",
+          "url": "https://tatoeba.org/en/sentences/show/264318",
+          "snippet": "Sentence example for running out of stock."
+        }
+      ],
+      "id": 56,
+      "verification_status": "verified",
+      "consensus_note": "독립 출처 3곳(Free Dictionary API, Wiktionary (EN), Tatoeba) 교차 검증 완료 (Wikipedia·Wikidata 통합 1곳 취급).",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "Free Dictionary API",
+        "Wiktionary (EN)",
+        "Tatoeba"
+      ]
+    },
+    {
+      "subject_code": "English",
+      "subject_name": "영어",
+      "question_type": "listening",
+      "prompt": "영어 음성을 듣고, 알맞은 한국어 뜻이 되도록 보기 블록을 끌어다 조합하세요.",
+      "hint": "feel free to ~는 '편하게 ~하세요'라는 친절한 권유 표현입니다.",
+      "word_blocks": [
+        "아래에",
+        "편하게",
+        "댓글을",
+        "남겨 주세요",
+        "위에서",
+        "결제를",
+        "취소해 주세요",
+        "절대"
+      ],
+      "answer": "아래에 편하게 댓글을 남겨 주세요",
+      "explanation": "원문: \"Feel free to leave a comment below.\" — 영상·방송 설명란에서 가장 흔히 쓰이는 문장입니다.",
+      "tts_text": "Feel free to leave a comment below.",
+      "difficulty": 1,
+      "tags": [
+        "english",
+        "listening",
+        "vtuber_daily"
+      ],
+      "references": [
+        {
+          "provider": "Free Dictionary API",
+          "title": "comment",
+          "url": "https://api.dictionaryapi.dev/api/v2/entries/en/comment",
+          "snippet": "A remark expressing an opinion."
+        },
+        {
+          "provider": "Wiktionary (EN)",
+          "title": "feel free",
+          "url": "https://en.wiktionary.org/wiki/feel_free",
+          "snippet": "To be welcome to do something."
+        },
+        {
+          "provider": "Tatoeba",
+          "title": "Leave a comment below.",
+          "url": "https://tatoeba.org/en/sentences/show/318542",
+          "snippet": "Common conversational invitation."
+        }
+      ],
+      "id": 57,
+      "verification_status": "verified",
+      "consensus_note": "독립 출처 3곳(Free Dictionary API, Wiktionary (EN), Tatoeba) 교차 검증 완료 (Wikipedia·Wikidata 통합 1곳 취급).",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "Free Dictionary API",
+        "Wiktionary (EN)",
+        "Tatoeba"
+      ]
+    },
+    {
+      "subject_code": "English",
+      "subject_name": "영어",
+      "question_type": "listening",
+      "prompt": "영어 음성을 듣고 가장 알맞은 한국어 뜻을 보기에서 고르세요.",
+      "hint": "postpone은 '연기하다', technical issues는 '기술적인 문제'를 뜻합니다.",
+      "choices": [
+        "기술적인 문제로 방송이 연기되었습니다.",
+        "네트워크 점검이 예정보다 일찍 끝났습니다.",
+        "신규 굿즈 예약이 오늘 시작되었습니다.",
+        "마이크 볼륨이 정상으로 복구되었습니다."
+      ],
+      "answer": "기술적인 문제로 방송이 연기되었습니다.",
+      "explanation": "원문: \"The stream was postponed due to technical issues.\" — due to(~때문에) + postpone(연기하다).",
+      "tts_text": "The stream was postponed due to technical issues.",
+      "difficulty": 1,
+      "tags": [
+        "english",
+        "listening",
+        "vtuber_daily"
+      ],
+      "references": [
+        {
+          "provider": "Free Dictionary API",
+          "title": "postpone",
+          "url": "https://api.dictionaryapi.dev/api/v2/entries/en/postpone",
+          "snippet": "To delay to a later time."
+        },
+        {
+          "provider": "Wiktionary (EN)",
+          "title": "postpone",
+          "url": "https://en.wiktionary.org/wiki/postpone",
+          "snippet": "To defer or reschedule later."
+        },
+        {
+          "provider": "Datamuse",
+          "title": "postpone",
+          "url": "https://api.datamuse.com/words?sp=postpone",
+          "snippet": "Lexical entry for postpone."
+        }
+      ],
+      "id": 58,
+      "verification_status": "verified",
+      "consensus_note": "독립 출처 3곳(Free Dictionary API, Wiktionary (EN), Datamuse) 교차 검증 완료 (Wikipedia·Wikidata 통합 1곳 취급).",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "Free Dictionary API",
+        "Wiktionary (EN)",
+        "Datamuse"
       ]
     }
   ]

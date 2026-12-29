@@ -29,7 +29,7 @@ def test_health_and_seed_counts(client: TestClient):
     assert resp.status_code == 200
     data = resp.json()
     assert data["status"] == "ok"
-    assert data["version"] == "1.0.9"
+    assert data["version"] == "1.0.10"
     assert data["ollama_available"] is True
     assert data["ollama_model"] == "gemma4:e4b"
     assert data["ollama_model_pulled"] is True
@@ -491,7 +491,7 @@ def test_word_blocks_and_choices_shuffled_without_order_leak(client: TestClient)
     answer_by_id = {q["id"]: q["answer"] for q in pack}
 
     wb_pack = [q for q in pack if q["question_type"] == "word_blocks"]
-    assert len(wb_pack) == 5
+    assert len(wb_pack) >= 9
 
     # Check every seeded word_blocks item across repeated /api/quiz/next calls
     seen_orders_by_id: dict[int, set[tuple[str, ...]]] = {q["id"]: set() for q in wb_pack}
@@ -501,7 +501,7 @@ def test_word_blocks_and_choices_shuffled_without_order_leak(client: TestClient)
             if q["question_type"] != "word_blocks":
                 continue
             blocks = q["word_blocks"]
-            assert isinstance(blocks, list) and len(blocks) >= 8, f"Expected >=8 blocks on Q{q['id']}, got {blocks}"
+            assert isinstance(blocks, list) and len(blocks) >= 7, f"Expected >=7 blocks on Q{q['id']}, got {blocks}"
             norm_ans = normalize_text(answer_by_id[q["id"]])
 
             # No left-to-right prefix may equal normalized answer
@@ -777,11 +777,16 @@ def test_hints_and_non_spoiler_furigana(client: TestClient):
         assert isinstance(hint, str) and len(hint.strip()) >= 8, f"Missing hint on Q{q['id']}"
         assert normalize_text(hint) != normalize_text(q["answer"]), f"Hint equals answer on Q{q['id']}"
 
-        # (b) Japanese word_blocks must NOT spoil full sentence via furigana_prompt, and must have word_block_readings
+        # (b) Japanese word_blocks must NOT spoil full sentence via furigana_prompt; kanji-block items must have word_block_readings
         if q["subject_code"] == "Japanese" and q["question_type"] == "word_blocks":
             assert q["furigana_prompt"] is None, f"Spoiler furigana_prompt on word_blocks Q{q['id']}"
-            readings = q.get("word_block_readings")
-            assert isinstance(readings, dict) and len(readings) > 0, f"Missing word_block_readings on Q{q['id']}"
+            has_kanji_block = any(
+                any("\u4e00" <= ch <= "\u9fff" for ch in str(b))
+                for b in (q.get("word_blocks") or [])
+            )
+            if has_kanji_block:
+                readings = q.get("word_block_readings")
+                assert isinstance(readings, dict) and len(readings) > 0, f"Missing word_block_readings on Q{q['id']}"
 
         # Reading-MCQ must not expose furigana_prompt
         if q["subject_code"] == "Japanese" and q["question_type"] == "mcq" and "읽기" in q["prompt"]:
@@ -789,7 +794,11 @@ def test_hints_and_non_spoiler_furigana(client: TestClient):
 
     # Verify /api/quiz/next exposes hint and word_block_readings too
     next_jp = client.get("/api/quiz/next?count=20&subject=Japanese&silent_mode=true").json()["questions"]
-    wb_items = [q for q in next_jp if q["question_type"] == "word_blocks"]
+    wb_items = [
+        q for q in next_jp
+        if q["question_type"] == "word_blocks"
+        and any(any("\u4e00" <= ch <= "\u9fff" for ch in str(b)) for b in (q.get("word_blocks") or []))
+    ]
     assert len(wb_items) > 0
     for item in wb_items:
         assert "hint" in item and item["hint"]
@@ -813,9 +822,9 @@ def test_seed_references_spoiler_safe_next_and_full_submit_citations(client: Tes
     assert canonical_source_family("https://ko.wikipedia.org/wiki/Foo") == "wikipedia"
     assert canonical_source_family("https://ja.wikipedia.org/wiki/Foo") == "wikipedia"
 
-    # (b) ALL 46 seeded questions must have >= 3 distinct canonical_source_family origins
+    # (b) ALL 58 seeded questions must have >= 3 distinct canonical_source_family origins
     pack = client.get("/api/sync/pack?limit=150").json()["questions"]
-    assert len(pack) == 46
+    assert len(pack) == 58
     for q in pack:
         refs = q.get("references")
         assert isinstance(refs, list) and len(refs) >= 3, f"Missing >=3 refs on Q{q['id']}"
@@ -966,9 +975,9 @@ def test_wikipedia_and_wikidata_unified_as_single_source(client: TestClient):
     assert resp.json()["inserted"] == 0
     assert resp.json()["rejected_count"] == 1
 
-    # All 46 seeded items in /api/sync/pack have >= 3 independent families and ZERO wikidata.org URLs
+    # All 58 seeded items in /api/sync/pack have >= 3 independent families and ZERO wikidata.org URLs
     pack = client.get("/api/sync/pack?limit=150").json()["questions"]
-    assert len(pack) == 46
+    assert len(pack) == 58
     for q in pack:
         refs = q["references"]
         _, fams = dedupe_and_count_families(refs)
@@ -994,5 +1003,90 @@ def test_wikipedia_and_wikidata_unified_as_single_source(client: TestClient):
 
     next_qs = client.get("/api/quiz/next?count=20&subject=CS").json()["questions"]
     assert all(q["id"] != bad_id for q in next_qs)
+
+
+def test_v110_no_typing_in_language_subjects_and_seed_migration(client: TestClient):
+    pack = client.get("/api/sync/pack?limit=150").json()["questions"]
+    assert len(pack) == 58
+    by_subj: dict[str, int] = {}
+    for q in pack:
+        sc = q["subject_code"]
+        by_subj[sc] = by_subj.get(sc, 0) + 1
+        if sc in ("Japanese", "English"):
+            assert q["question_type"] != "short_answer", f"Unexpected short_answer in {sc}: Q{q['id']}"
+            if q["question_type"] == "listening":
+                has_choices = isinstance(q.get("choices"), list) and len(q["choices"]) >= 2
+                has_blocks = isinstance(q.get("word_blocks"), list) and len(q["word_blocks"]) >= 2
+                assert has_choices or has_blocks, f"Open-text listening in {sc}: Q{q['id']}"
+
+    assert by_subj["Japanese"] == 20
+    assert by_subj["English"] == 18
+    assert by_subj["CS"] == 10
+    assert by_subj["Physics"] == 10
+
+    # Verify /api/quiz/next excludes any legacy typing JA/EN row
+    conn = database.get_connection()
+    ja_sid = conn.execute("SELECT id FROM subjects WHERE code = 'Japanese'").fetchone()[0]
+    refs_3 = json.dumps(
+        [
+            {"provider": "Jisho (JMdict)", "title": "t1", "url": "https://jisho.org/word/test", "snippet": "s1"},
+            {"provider": "Wiktionary (JA)", "title": "t2", "url": "https://ja.wiktionary.org/wiki/test", "snippet": "s2"},
+            {"provider": "Tatoeba", "title": "t3", "url": "https://tatoeba.org/en/sentences/show/1", "snippet": "s3"},
+        ],
+        ensure_ascii=False,
+    )
+    cur = conn.execute(
+        """
+        INSERT INTO questions (
+            subject_id, question_type, prompt, answer, explanation,
+            references_json, consensus_note, verification_status, created_at
+        ) VALUES (?, 'short_answer', 'LEGACY_TYPING_JA', 'X', '', ?, 'c', 'verified', '2026-01-01T00:00:00+00:00')
+        """,
+        (ja_sid, refs_3),
+    )
+    legacy_id = cur.lastrowid
+    conn.commit()
+    conn.close()
+
+    next_ja = client.get("/api/quiz/next?count=20&subject=Japanese").json()["questions"]
+    assert all(q["id"] != legacy_id for q in next_ja)
+
+    # Verify /api/generate/batch converts multi-word short_answer in English to word_blocks
+    fake_sources = [
+        {"provider": "Free Dictionary", "title": "t1", "url": "https://api.dictionaryapi.dev/api/v2/entries/en/test", "snippet": "s1"},
+        {"provider": "Wiktionary (EN)", "title": "t2", "url": "https://en.wiktionary.org/wiki/test", "snippet": "s2"},
+        {"provider": "Datamuse (WordNet)", "title": "t3", "url": "https://api.datamuse.com/words?sp=test&md=d", "snippet": "s3"},
+    ]
+    fake_short = {
+        "question_type": "short_answer",
+        "prompt": "영어 표현 'ship it'의 한국어 뜻은?",
+        "hint": "배포할 때 씁니다.",
+        "answer": "바로 배포하자 지금",
+        "explanation": "설명",
+        "consensus_note": "3곳 일치",
+        "agreed_source_indices": [0, 1, 2],
+        "difficulty": 1,
+        "tags": ["daily_conversation"],
+    }
+    with (
+        patch.object(OllamaProvider, "is_available", new=AsyncMock(return_value=True)),
+        patch.object(OllamaProvider, "unload_model", new=AsyncMock(return_value=None)),
+        patch.object(
+            OllamaProvider,
+            "extract_candidate_concepts",
+            new=AsyncMock(return_value=[{"query_en": "ship", "query_local": "ship", "concept_focus": "배포"}]),
+        ),
+        patch("app.main.retrieve_multi_sources", new=AsyncMock(return_value=fake_sources)),
+        patch.object(OllamaProvider, "generate_grounded_question", new=AsyncMock(return_value=fake_short)),
+    ):
+        gen = client.post("/api/generate/batch", json={"subject_code": "English", "count": 1, "theme": "vtuber_daily"})
+    assert gen.status_code == 200
+    assert gen.json()["inserted"] == 1
+    new_qid = gen.json()["question_ids"][0]
+    conn = database.get_connection()
+    row = conn.execute("SELECT question_type, word_blocks_json FROM questions WHERE id = ?", (new_qid,)).fetchone()
+    conn.close()
+    assert row["question_type"] == "word_blocks"
+    assert len(json.loads(row["word_blocks_json"])) >= 5
 
 

@@ -224,7 +224,7 @@ void main() {
 
       final api = ApiClient(baseUrl: server.baseUrl);
       final health = await http.get(Uri.parse('${server.baseUrl}/api/health'));
-      expect((jsonDecode(health.body) as Map)['version'], '1.0.9');
+      expect((jsonDecode(health.body) as Map)['version'], '1.0.10');
 
       final silentQs = await api.getNextQuiz(count: 10, silentMode: true);
       expect(silentQs.map((q) => q.questionType), everyElement(isNot(anyOf('speaking', 'listening'))));

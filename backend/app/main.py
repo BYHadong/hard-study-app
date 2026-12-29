@@ -133,7 +133,7 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(
     title="Hard Study Working Backend",
-    version="1.0.9",
+    version="1.0.10",
     lifespan=lifespan,
 )
 
@@ -465,7 +465,7 @@ async def health():
 
     return {
         "status": "ok",
-        "version": "1.0.9",
+        "version": "1.0.10",
         "question_count": q_count,
         **ol,
     }
@@ -496,6 +496,7 @@ def quiz_next(
             "q.verification_status = 'verified'",
             "q.references_json IS NOT NULL",
             f"json_array_length(q.references_json) >= {MIN_INDEPENDENT_SOURCES}",
+            "NOT (s.code IN ('Japanese', 'English') AND (q.question_type = 'short_answer' OR (q.question_type = 'listening' AND q.choices_json IS NULL AND q.word_blocks_json IS NULL)))",
         ]
         params: list[Any] = []
 
@@ -1113,6 +1114,32 @@ async def generate_batch(payload: GenerateBatchRequest):
                 continue
 
             choices = item.get("choices")
+            word_blocks = item.get("word_blocks")
+
+            # Enforce zero-typing policy for Japanese / English
+            if payload.subject_code in ("Japanese", "English") and (
+                q_type == "short_answer"
+                or (q_type == "listening" and not isinstance(choices, list) and not isinstance(word_blocks, list))
+            ):
+                answer_parts = [p for p in answer.split() if p]
+                if len(answer_parts) >= 2:
+                    distractors = (
+                        ["어제", "취소되었습니다", "변경되었습니다"]
+                        if payload.subject_code == "Japanese"
+                        else ["어제", "품절입니다", "연기되었습니다"]
+                    )
+                    word_blocks = answer_parts + distractors
+                    if q_type == "short_answer":
+                        q_type = "word_blocks"
+                else:
+                    rejected_items.append(
+                        {
+                            "topic": topic,
+                            "reason": "일본어·영어는 직접 타이핑 대신 보기/블록 선택형 문항만 허용되어 제외됨",
+                        }
+                    )
+                    continue
+
             if q_type == "mcq":
                 if not isinstance(choices, list) or len(choices) < 2:
                     rejected_items.append(
@@ -1151,7 +1178,6 @@ async def generate_batch(payload: GenerateBatchRequest):
                 )
                 continue
 
-            word_blocks = item.get("word_blocks")
             if isinstance(word_blocks, list) or isinstance(choices, list):
                 word_blocks, choices = shuffle_question_options(
                     word_blocks=word_blocks if isinstance(word_blocks, list) else None,
@@ -1569,6 +1595,13 @@ def sync_pack(limit: int = Query(150, ge=1, le=500)):
             SELECT q.*, s.code AS subject_code, s.name AS subject_name
             FROM questions q
             JOIN subjects s ON s.id = q.subject_id
+            WHERE NOT (
+                s.code IN ('Japanese', 'English')
+                AND (
+                    q.question_type = 'short_answer'
+                    OR (q.question_type = 'listening' AND q.choices_json IS NULL AND q.word_blocks_json IS NULL)
+                )
+            )
             ORDER BY q.id ASC
             LIMIT ?
             """,

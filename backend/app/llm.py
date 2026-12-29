@@ -284,6 +284,7 @@ Strict Rules:
 - prompt: MUST be a standalone exam/study question. FORBIDDEN to mention "제공된 자료", "[0]", "위 출처", or "본문".
 - agreed_source_indices: MUST list at least 3 (>= 3) distinct integer source indices from the sources above.
 - is_self_graded: MUST be true ONLY when question_type == "self_grade" (MUST be false for "mcq", "word_blocks", "short_answer", "listening", "speaking").
+- For Japanese and English: NEVER emit "short_answer" or open-text "listening" without choices/word_blocks! ONLY emit "mcq", "word_blocks", "listening" with Korean "choices" OR Korean "word_blocks", or "speaking".
 
 Return a JSON object with:
 - question_type: "mcq" | "word_blocks" | "short_answer" | "listening" | "speaking" | "self_grade"

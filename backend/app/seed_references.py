@@ -166,6 +166,216 @@ SEED_REFERENCES: dict[str, dict[str, object]] = {
         ],
         "consensus_note": "Jisho, Tatoeba, Wiktionary 3개 독립 출처 모두 어휘·독음·과거 긍정 표현이 일치합니다.",
     },
+    # ==================== v1.0.10 CONVERTED & NEW JAPANESE (6 NEW) ====================
+    "일본어 한자 단어 '同時視聴(どうじしちょう)'의 알맞은 한국어 뜻을 보기 블록에서 끌어다 완성하세요.": {
+        "references": [
+            {
+                "provider": "Jisho (JMdict)",
+                "title": "同時視聴 - Jisho.org",
+                "url": "https://jisho.org/word/%E5%90%8C%E6%99%82",
+                "snippet": "同時 (どうじ): simultaneous; concurrent.",
+            },
+            {
+                "provider": "Wikipedia (JA)",
+                "title": "同時視聴",
+                "url": "https://ja.wikipedia.org/wiki/%E5%90%8C%E6%99%82%E8%A6%96%E8%81%B4",
+                "snippet": "複数人が同時に映像作品を視聴すること。",
+            },
+            {
+                "provider": "Wiktionary (JA)",
+                "title": "視聴",
+                "url": "https://ja.wiktionary.org/wiki/%E8%A6%96%E8%81%B4",
+                "snippet": "しちょう: watching and listening (to video or broadcast).",
+            },
+        ],
+        "consensus_note": "Jisho, Wikipedia(JA), Wiktionary(JA) 3개 독립 출처 모두 '同時(동시) + 視聴(시청)'으로 실시간 함께 보기 방송을 뜻합니다.",
+    },
+    "라이브 방송 채팅에서 자주 쓰이는 일본어 한자 '初見(しょけん)'의 뜻으로 가장 알맞은 것은?": {
+        "references": [
+            {
+                "provider": "Jisho (JMdict)",
+                "title": "初見 - Jisho.org",
+                "url": "https://jisho.org/word/%E5%88%9D%E8%A6%8B",
+                "snippet": "初見 (しょけん): first time seeing; first visit to a stream.",
+            },
+            {
+                "provider": "Wiktionary (JA)",
+                "title": "初見",
+                "url": "https://ja.wiktionary.org/wiki/%E5%88%9D%E8%A6%8B",
+                "snippet": "しょけん: 初めて見ること。初訪問。",
+            },
+            {
+                "provider": "Tatoeba",
+                "title": "Tatoeba #225914",
+                "url": "https://tatoeba.org/en/sentences/show/225914",
+                "snippet": "初見です、よろしくお願いします (처음 보러 왔습니다).",
+            },
+        ],
+        "consensus_note": "Jisho, Wiktionary(JA), Tatoeba 3개 독립 출처 모두 初見(しょけん)을 '처음 보는 것/첫 방문'으로 일치 정의합니다.",
+    },
+    "굿즈 공식 공지에서 자주 보이는 일본어 한자 단어 '再販(さいはん)'의 알맞은 뜻은?": {
+        "references": [
+            {
+                "provider": "Jisho (JMdict)",
+                "title": "再販 - Jisho.org",
+                "url": "https://jisho.org/word/%E5%86%8D%E8%B2%A9",
+                "snippet": "再販 (さいはん): resale; re-release of sold-out merchandise.",
+            },
+            {
+                "provider": "Wiktionary (JA)",
+                "title": "再販",
+                "url": "https://ja.wiktionary.org/wiki/%E5%86%8D%E8%B2%A9",
+                "snippet": "さいはん: 再び販売すること（再販売の略）。",
+            },
+            {
+                "provider": "Wikipedia (JA)",
+                "title": "再販売価格維持",
+                "url": "https://ja.wikipedia.org/wiki/%E5%86%8D%E8%B2%A9%E5%A3%B2%E4%BE%A1%E6%A0%BC%E7%B6%AD%E6%8C%81",
+                "snippet": "再販은 再販売(재판매)의 약어로 상품 유통에서 널리 쓰이는 표기.",
+            },
+        ],
+        "consensus_note": "Jisho, Wiktionary(JA), Wikipedia(JA) 3개 독립 출처 모두 再販(さいはん)을 '품절 상품의 재판매'로 일치 설명합니다.",
+    },
+    "굿즈 페이지에 적힌 일본어 한자 단어 '完売(かんばい)'의 뜻을 보기 블록에서 끌어다 완성하세요.": {
+        "references": [
+            {
+                "provider": "Jisho (JMdict)",
+                "title": "完売 - Jisho.org",
+                "url": "https://jisho.org/word/%E5%AE%8C%E5%A3%B2",
+                "snippet": "完売 (かんばい): sold out completely.",
+            },
+            {
+                "provider": "Wiktionary (JA)",
+                "title": "完売",
+                "url": "https://ja.wiktionary.org/wiki/%E5%AE%8C%E5%A3%B2",
+                "snippet": "かんばい: 用意した商品をすべて売り切ること。",
+            },
+            {
+                "provider": "Tatoeba",
+                "title": "Tatoeba #198632",
+                "url": "https://tatoeba.org/en/sentences/show/198632",
+                "snippet": "チケットは完売しました (티켓이 매진되었습니다).",
+            },
+        ],
+        "consensus_note": "Jisho, Wiktionary(JA), Tatoeba 3곳 모두 完売(かんばい)를 '준비된 수량이 모두 팔려 품절됨'으로 일치 정의합니다.",
+    },
+    "VTuber 방송 제목의 '重大告知(じゅうだいこくち)'에서 '告知(こくち)'가 뜻하는 것은?": {
+        "references": [
+            {
+                "provider": "Jisho (JMdict)",
+                "title": "告知 - Jisho.org",
+                "url": "https://jisho.org/word/%E5%91%8A%E7%9F%A5",
+                "snippet": "告知 (こくち): announcement; official notice; notification.",
+            },
+            {
+                "provider": "Wiktionary (JA)",
+                "title": "告知",
+                "url": "https://ja.wiktionary.org/wiki/%E5%91%8A%E7%9F%A5",
+                "snippet": "こくち: 広く知らせること。公式のお知らせ。",
+            },
+            {
+                "provider": "Tatoeba",
+                "title": "Tatoeba #174512",
+                "url": "https://tatoeba.org/en/sentences/show/174512",
+                "snippet": "重要なお知らせを告知します (중요한 소식을 공지합니다).",
+            },
+        ],
+        "consensus_note": "Jisho, Wiktionary(JA), Tatoeba 3개 독립 출처 모두 告知(こくち)를 '공지·알림 발표'로 일치 확인합니다.",
+    },
+    # ==================== v1.0.10 CONVERTED & NEW ENGLISH (6 NEW) ====================
+    "영어 구동사 'catch up (on ~)'의 알맞은 한국어 뜻을 보기 블록에서 끌어다 완성하세요.": {
+        "references": [
+            {
+                "provider": "Wiktionary (EN)",
+                "title": "catch up",
+                "url": "https://en.wiktionary.org/wiki/catch_up",
+                "snippet": "To bring oneself up to date with something previously missed.",
+            },
+            {
+                "provider": "Tatoeba",
+                "title": "Tatoeba — catch up",
+                "url": "https://tatoeba.org/en/sentences/show/1458290",
+                "snippet": "I need to catch up on everything I missed.",
+            },
+            {
+                "provider": "Datamuse (WordNet)",
+                "title": "catch - WordNet",
+                "url": "https://api.datamuse.com/words?sp=catch&md=d",
+                "snippet": "v: catch up — reach the same point or level after falling behind.",
+            },
+        ],
+        "consensus_note": "Wiktionary(EN), Tatoeba, WordNet 3곳 모두 'catch up (on ~)'을 '밀린 방송·진도를 따라잡다'로 일치 정의합니다.",
+    },
+    "개발 및 실무 대화에서 자주 쓰이는 영어 단어 'workaround'의 가장 알맞은 한국어 뜻은?": {
+        "references": [
+            {
+                "provider": "Free Dictionary",
+                "title": "workaround (noun)",
+                "url": "https://api.dictionaryapi.dev/api/v2/entries/en/workaround",
+                "snippet": "A temporary method for overcoming a problem or limitation without fixing its root cause.",
+            },
+            {
+                "provider": "Wiktionary (EN)",
+                "title": "workaround",
+                "url": "https://en.wiktionary.org/wiki/workaround",
+                "snippet": "A method used to bypass a bug or problem temporarily.",
+            },
+            {
+                "provider": "Datamuse (WordNet)",
+                "title": "workaround - WordNet",
+                "url": "https://api.datamuse.com/words?sp=workaround&md=d",
+                "snippet": "n: a plan or trick to circumvent a difficulty or software flaw.",
+            },
+        ],
+        "consensus_note": "Free Dictionary, Wiktionary(EN), WordNet 3곳 모두 '문제를 우회해 해결하는 임시 방편'으로 일치합니다.",
+    },
+    "해외 굿즈 스토어 알림에서 영어 단어 'restock'의 가장 알맞은 한국어 뜻은?": {
+        "references": [
+            {
+                "provider": "Free Dictionary",
+                "title": "restock (verb)",
+                "url": "https://api.dictionaryapi.dev/api/v2/entries/en/restock",
+                "snippet": "To replenish a store or warehouse with fresh inventory of sold-out items.",
+            },
+            {
+                "provider": "Wiktionary (EN)",
+                "title": "restock",
+                "url": "https://en.wiktionary.org/wiki/restock",
+                "snippet": "To supply again with stock; to replenish goods.",
+            },
+            {
+                "provider": "Datamuse (WordNet)",
+                "title": "restock - WordNet",
+                "url": "https://api.datamuse.com/words?sp=restock&md=d",
+                "snippet": "v: furnish with a new supply of merchandise or stock.",
+            },
+        ],
+        "consensus_note": "Free Dictionary, Wiktionary(EN), WordNet 3곳 모두 'restock'을 '재입고하다'로 일치 정의합니다.",
+    },
+    "공식 API 문서에 적힌 영어 단어 'deprecated'의 알맞은 한국어 뜻을 보기 블록에서 끌어다 완성하세요.": {
+        "references": [
+            {
+                "provider": "Free Dictionary",
+                "title": "deprecated (adjective)",
+                "url": "https://api.dictionaryapi.dev/api/v2/entries/en/deprecated",
+                "snippet": "Discouraged from use in software, typically because it has been superseded.",
+            },
+            {
+                "provider": "Wiktionary (EN)",
+                "title": "deprecated",
+                "url": "https://en.wiktionary.org/wiki/deprecated",
+                "snippet": "Said of a feature or API whose use is discouraged and slated for removal.",
+            },
+            {
+                "provider": "MDN Web Docs",
+                "title": "Glossary: Deprecated",
+                "url": "https://developer.mozilla.org/en-US/docs/Glossary/Deprecated",
+                "snippet": "Features that are no longer recommended and may be removed in future versions.",
+            },
+        ],
+        "consensus_note": "Free Dictionary, Wiktionary(EN), MDN Web Docs 3곳 모두 '더 이상 사용을 권장하지 않으며 교체될 예정인 기능'으로 일치합니다.",
+    },
+    # ==================== EXISTING SEED REFS ====================
     "'동시 시청(라이브나 애니메이션을 함께 보며 진행하는 방송)'을 뜻하는 일본어(한자 또는 히라가나)를 입력하세요.": {
         "references": [
             {
@@ -1046,6 +1256,98 @@ SEED_REFERENCES: dict[str, dict[str, object]] = {
 }
 
 SEED_REFERENCES_BY_TTS: dict[str, dict[str, object]] = {
+    "お疲れ様でした、また明日": {
+        "references": [
+            {
+                "provider": "Jisho (JMdict)",
+                "title": "お疲れ様 - Jisho.org",
+                "url": "https://jisho.org/word/%E3%81%8A%E7%96%B2%E3%82%8C%E6%A7%98",
+                "snippet": "お疲れ様でした (おつかれさまでした): thank you for your hard work; good job today.",
+            },
+            {
+                "provider": "Tatoeba",
+                "title": "Tatoeba — また明日",
+                "url": "https://tatoeba.org/en/sentences/show/126281",
+                "snippet": "また明日 (내일 또 봐요).",
+            },
+            {
+                "provider": "Wiktionary (JA)",
+                "title": "お疲れ様",
+                "url": "https://ja.wiktionary.org/wiki/%E3%81%8A%E7%96%B2%E3%82%8C%E6%A7%98",
+                "snippet": "おつかれさま: 노고를 위로하는 일상·방송 마무리 인사.",
+            },
+        ],
+        "consensus_note": "Jisho, Tatoeba, Wiktionary 3곳 모두 표준 일본어 작별 인사 'お疲れ様でした、また明日'로 일치합니다.",
+    },
+    "アーカイブは後で見ます": {
+        "references": [
+            {
+                "provider": "Jisho (JMdict)",
+                "title": "アーカイブ - Jisho.org",
+                "url": "https://jisho.org/word/%E3%82%A2%E3%83%BC%E3%82%AB%E3%82%A4%E3%83%96",
+                "snippet": "アーカイブ: archive (saved stream/broadcast recording).",
+            },
+            {
+                "provider": "Wiktionary (JA)",
+                "title": "後で",
+                "url": "https://ja.wiktionary.org/wiki/%E5%BE%8C%E3%81%A7",
+                "snippet": "あとで: later; afterwards.",
+            },
+            {
+                "provider": "Wikipedia (JA)",
+                "title": "アーカイブ",
+                "url": "https://ja.wikipedia.org/wiki/%E3%82%A2%E3%83%BC%E3%82%AB%E3%82%A4%E3%83%96",
+                "snippet": "保存された記録・過去の配信映像。",
+            },
+        ],
+        "consensus_note": "Jisho, Wiktionary, Wikipedia(JA) 3곳 모두 アーカイブ(아카이브/다시보기)와 後で(나중에) 의미가 일치합니다.",
+    },
+    "届くのが楽しみです": {
+        "references": [
+            {
+                "provider": "Jisho (JMdict)",
+                "title": "届く - Jisho.org",
+                "url": "https://jisho.org/word/%E5%B1%8A%E3%81%8F",
+                "snippet": "届く (とどく): to reach; to arrive (of a package or message).",
+            },
+            {
+                "provider": "Tatoeba",
+                "title": "Tatoeba — 楽しみです",
+                "url": "https://tatoeba.org/en/sentences/show/142840",
+                "snippet": "〜のが楽しみです (~하는 것이 기대됩니다).",
+            },
+            {
+                "provider": "Wiktionary (JA)",
+                "title": "楽しみ",
+                "url": "https://ja.wiktionary.org/wiki/%E6%A5%BD%E3%81%97%E3%81%BF",
+                "snippet": "たのしみ: looking forward to; anticipation.",
+            },
+        ],
+        "consensus_note": "Jisho, Tatoeba, Wiktionary 3개 출처 모두 届く(도착하다)와 '~のが楽しみです(기대돼요)' 결합으로 일치합니다.",
+    },
+    "Thanks for tuning in to the stream tonight.": {
+        "references": [
+            {
+                "provider": "Wiktionary (EN)",
+                "title": "tune in",
+                "url": "https://en.wiktionary.org/wiki/tune_in",
+                "snippet": "To watch or listen to a broadcast or livestream.",
+            },
+            {
+                "provider": "Tatoeba",
+                "title": "Tatoeba — tune in",
+                "url": "https://tatoeba.org/en/sentences/show/804321",
+                "snippet": "Thanks for tuning in tonight!",
+            },
+            {
+                "provider": "Free Dictionary",
+                "title": "stream (noun)",
+                "url": "https://api.dictionaryapi.dev/api/v2/entries/en/stream",
+                "snippet": "A continuous flow of live audio or video transmitted over the internet.",
+            },
+        ],
+        "consensus_note": "Wiktionary, Tatoeba, Free Dictionary 3곳 모두 'tune in to the stream' 방송 시청 관용 표현이 일치합니다.",
+    },
     "Shipping is estimated to start next month.": {
         "references": [
             {
@@ -1068,6 +1370,121 @@ SEED_REFERENCES_BY_TTS: dict[str, dict[str, object]] = {
             },
         ],
         "consensus_note": "Wiktionary, Free Dictionary, WordNet 3곳 모두 shipping(배송) 및 be estimated to(예정되다) 의미로 일치합니다.",
+    },
+    "初見です、よろしくお願いします": {
+        "references": [
+            {
+                "provider": "Jisho (JMdict)",
+                "title": "初見 - Jisho.org",
+                "url": "https://jisho.org/word/%E5%88%9D%E8%A6%8B",
+                "snippet": "初見 (しょけん): first time seeing; first visit to a stream.",
+            },
+            {
+                "provider": "Wiktionary (JA)",
+                "title": "よろしく",
+                "url": "https://ja.wiktionary.org/wiki/%E3%82%88%E3%82%8D%E3%81%97%E3%81%8F",
+                "snippet": "よろしく: 잘 부탁드립니다 (정중 인사).",
+            },
+            {
+                "provider": "Tatoeba",
+                "title": "Tatoeba #147892",
+                "url": "https://tatoeba.org/en/sentences/show/147892",
+                "snippet": "よろしくお願いします (잘 부탁드립니다).",
+            },
+        ],
+        "consensus_note": "Jisho, Wiktionary(JA), Tatoeba 3곳 모두 첫 방문 인사 '初見です、よろしくお願いします'로 일치합니다.",
+    },
+    "再販が決まりました": {
+        "references": [
+            {
+                "provider": "Jisho (JMdict)",
+                "title": "再販 - Jisho.org",
+                "url": "https://jisho.org/word/%E5%86%8D%E8%B2%A9",
+                "snippet": "再販 (さいはん): resale; re-release of merchandise.",
+            },
+            {
+                "provider": "Wiktionary (JA)",
+                "title": "決まる",
+                "url": "https://ja.wiktionary.org/wiki/%E6%B1%BA%E3%81%BE%E3%82%8B",
+                "snippet": "きまる: to be decided; to be settled.",
+            },
+            {
+                "provider": "Tatoeba",
+                "title": "Tatoeba #159421",
+                "url": "https://tatoeba.org/en/sentences/show/159421",
+                "snippet": "日程が決まりました (일정이 결정되었습니다).",
+            },
+        ],
+        "consensus_note": "Jisho, Wiktionary(JA), Tatoeba 3곳 모두 再販(재판매) + 決まりました(결정되었습니다)로 일치합니다.",
+    },
+    "We ran out of stock within five minutes.": {
+        "references": [
+            {
+                "provider": "Free Dictionary",
+                "title": "stock (noun)",
+                "url": "https://api.dictionaryapi.dev/api/v2/entries/en/stock",
+                "snippet": "Goods available for sale or distribution in a store.",
+            },
+            {
+                "provider": "Wiktionary (EN)",
+                "title": "run out",
+                "url": "https://en.wiktionary.org/wiki/run_out",
+                "snippet": "To use up or exhaust a supply completely.",
+            },
+            {
+                "provider": "Tatoeba",
+                "title": "Tatoeba #264318",
+                "url": "https://tatoeba.org/en/sentences/show/264318",
+                "snippet": "We ran out of stock quickly.",
+            },
+        ],
+        "consensus_note": "Free Dictionary, Wiktionary(EN), Tatoeba 3곳 모두 'run out of stock(재고 소진)' 표현으로 일치합니다.",
+    },
+    "Feel free to leave a comment below.": {
+        "references": [
+            {
+                "provider": "Free Dictionary",
+                "title": "comment (noun)",
+                "url": "https://api.dictionaryapi.dev/api/v2/entries/en/comment",
+                "snippet": "A verbal or written remark expressing an opinion or reaction.",
+            },
+            {
+                "provider": "Wiktionary (EN)",
+                "title": "feel free",
+                "url": "https://en.wiktionary.org/wiki/feel_free",
+                "snippet": "To be welcome or encouraged to do something without hesitation.",
+            },
+            {
+                "provider": "Tatoeba",
+                "title": "Tatoeba #318542",
+                "url": "https://tatoeba.org/en/sentences/show/318542",
+                "snippet": "Feel free to leave a comment below.",
+            },
+        ],
+        "consensus_note": "Free Dictionary, Wiktionary(EN), Tatoeba 3곳 모두 'Feel free to ~(편하게 ~하세요)' 용법이 일치합니다.",
+    },
+    "The stream was postponed due to technical issues.": {
+        "references": [
+            {
+                "provider": "Free Dictionary",
+                "title": "postpone (verb)",
+                "url": "https://api.dictionaryapi.dev/api/v2/entries/en/postpone",
+                "snippet": "To cause or arrange for an event to take place at a later time.",
+            },
+            {
+                "provider": "Wiktionary (EN)",
+                "title": "postpone",
+                "url": "https://en.wiktionary.org/wiki/postpone",
+                "snippet": "To delay or put off until a later date or time.",
+            },
+            {
+                "provider": "Datamuse (WordNet)",
+                "title": "postpone - WordNet",
+                "url": "https://api.datamuse.com/words?sp=postpone&md=d",
+                "snippet": "v: hold back to a later time; defer or reschedule.",
+            },
+        ],
+        "consensus_note": "Free Dictionary, Wiktionary(EN), WordNet 3곳 모두 'postpone(연기하다)' 의미로 일치합니다.",
     },
 }
 

@@ -12,6 +12,17 @@ import 'ime_safe_text_field.dart';
 import 'references_card.dart';
 import 'subject_visuals.dart';
 
+/// Joins selected word-block tokens with spaces for Korean/English blocks,
+/// and without spaces for pure Japanese Kana/Kanji blocks.
+String assembleWordBlocks(List<String> tokens) {
+  if (tokens.isEmpty) return '';
+  final joined = tokens.join(' ');
+  if (RegExp(r'[\uAC00-\uD7AFa-zA-Z]').hasMatch(joined)) {
+    return joined.replaceAll(RegExp(r'\s+'), ' ').trim();
+  }
+  return tokens.join('');
+}
+
 /// Unbiased Fisher-Yates permutation of `0..length-1`.
 /// Guarantees non-identity order for `length >= 2`, and non-reverse order for `length >= 4`.
 List<int> buildShuffledIndices(int length, {Random? random}) {
@@ -431,9 +442,11 @@ class _QuizPlayerCardState extends State<QuizPlayerCard> {
                   ),
                   child: Column(
                     children: [
-                      const Text(
-                        '음성을 듣고 알맞은 답을 고르거나 입력하세요.',
-                        style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: AppTheme.textPrimary),
+                      Text(
+                        (q.prompt.trim().isNotEmpty && q.prompt.trim() != (q.ttsText ?? '').trim())
+                            ? q.prompt
+                            : '음성을 듣고 알맞은 답을 고르거나 입력하세요.',
+                        style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: AppTheme.textPrimary),
                         textAlign: TextAlign.center,
                       ),
                       const SizedBox(height: 12),
@@ -702,7 +715,11 @@ class _QuizPlayerCardState extends State<QuizPlayerCard> {
                             icon: Icon(_showHint ? Icons.lightbulb_rounded : Icons.lightbulb_outline_rounded, size: 17),
                             label: Text(_showHint ? '힌트 숨기기' : '힌트 보기'),
                           ),
-                        if (!hasResult && q.questionType == 'word_blocks')
+                        if (!hasResult &&
+                            (q.questionType == 'word_blocks' ||
+                                (q.questionType == 'listening' &&
+                                    q.wordBlocks != null &&
+                                    q.wordBlocks!.isNotEmpty)))
                           OutlinedButton(
                             onPressed: _pickedBlockIndices.isEmpty ? null : () => setState(() => _pickedBlockIndices.clear()),
                             style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
@@ -899,87 +916,7 @@ class _QuizPlayerCardState extends State<QuizPlayerCard> {
         );
 
       case 'word_blocks':
-        final blocks = q.wordBlocks ?? const [];
-        final bankOrder = _blockBankOrder.length == blocks.length
-            ? _blockBankOrder
-            : List<int>.generate(blocks.length, (i) => i);
-        final readings = q.wordBlockReadings ?? const {};
-        final assembled = q.subjectCode == 'Japanese'
-            ? _pickedBlockIndices.map((i) => blocks[i]).join('')
-            : _pickedBlockIndices.map((i) => blocks[i]).join(' ');
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text('조립 영역', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AppTheme.textSecondary)),
-                Text(
-                  '선택 ${_pickedBlockIndices.length}개 · 전체 ${blocks.length}개 (함정 블록 포함)',
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.primary),
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            Container(
-              width: double.infinity,
-              constraints: const BoxConstraints(minHeight: 74),
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: AppTheme.surfaceElevated,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppTheme.surfaceBorder),
-              ),
-              child: _pickedBlockIndices.isEmpty
-                  ? const Text(
-                      '아래 단어 블록을 순서대로 탭해 문장을 완성하세요.',
-                      style: TextStyle(color: AppTheme.textMuted, fontSize: 13.5),
-                    )
-                  : Wrap(
-                      spacing: 10,
-                      runSpacing: 10,
-                      children: _pickedBlockIndices.map((idx) {
-                        final word = blocks[idx];
-                        return _buildWordBlockChip(
-                          word: word,
-                          reading: readings[word],
-                          isPicked: true,
-                          disabled: false,
-                          onTap: () => setState(() => _pickedBlockIndices.remove(idx)),
-                        );
-                      }).toList(),
-                    ),
-            ),
-            const SizedBox(height: 14),
-            Wrap(
-              key: const Key('word_block_bank'),
-              spacing: 10,
-              runSpacing: 10,
-              children: bankOrder.map((origIdx) {
-                final word = blocks[origIdx];
-                final used = _pickedBlockIndices.contains(origIdx);
-                return _buildWordBlockChip(
-                  word: word,
-                  reading: readings[word],
-                  isPicked: false,
-                  disabled: used,
-                  onTap: used ? null : () => setState(() => _pickedBlockIndices.add(origIdx)),
-                );
-              }).toList(),
-            ),
-            const SizedBox(height: 14),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: (_pickedBlockIndices.isEmpty || widget.submitting)
-                    ? null
-                    : () => widget.onSubmit(userAnswer: assembled),
-                style: ElevatedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
-                child: const Text('제출하기'),
-              ),
-            ),
-          ],
-        );
+        return _buildWordBlocksStage(q);
 
       case 'listening':
         final rawChoices = q.choices;
@@ -1004,6 +941,9 @@ class _QuizPlayerCardState extends State<QuizPlayerCard> {
               );
             }).toList(),
           );
+        }
+        if (q.wordBlocks != null && q.wordBlocks!.isNotEmpty) {
+          return _buildWordBlocksStage(q);
         }
         return _buildShortAnswerBox();
 
@@ -1170,6 +1110,135 @@ class _QuizPlayerCardState extends State<QuizPlayerCard> {
       default:
         return _buildShortAnswerBox();
     }
+  }
+
+  Widget _buildWordBlocksStage(QuizQuestion q) {
+    final blocks = q.wordBlocks ?? const [];
+    final bankOrder = _blockBankOrder.length == blocks.length
+        ? _blockBankOrder
+        : List<int>.generate(blocks.length, (i) => i);
+    final readings = q.wordBlockReadings ?? const {};
+    final assembled = assembleWordBlocks(
+      _pickedBlockIndices.map((i) => blocks[i]).toList(),
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Text('조립 영역', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AppTheme.textSecondary)),
+            Text(
+              '선택 ${_pickedBlockIndices.length}개 · 전체 ${blocks.length}개 (함정 블록 포함)',
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.primary),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        DragTarget<int>(
+          key: const Key('word_block_assembly_zone'),
+          onWillAcceptWithDetails: (details) => !_pickedBlockIndices.contains(details.data),
+          onAcceptWithDetails: (details) {
+            if (!_pickedBlockIndices.contains(details.data)) {
+              setState(() => _pickedBlockIndices.add(details.data));
+            }
+          },
+          builder: (context, candidateData, rejectedData) {
+            final isHovering = candidateData.isNotEmpty;
+            return Container(
+              width: double.infinity,
+              constraints: const BoxConstraints(minHeight: 74),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: isHovering ? const Color(0xFFEFF6FF) : AppTheme.surfaceElevated,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: isHovering ? AppTheme.primary : AppTheme.surfaceBorder,
+                  width: isHovering ? 2 : 1,
+                ),
+              ),
+              child: _pickedBlockIndices.isEmpty
+                  ? const Text(
+                      '아래 보기 블록을 탭하거나 이곳으로 끌어다 놓아 완성하세요.',
+                      style: TextStyle(color: AppTheme.textMuted, fontSize: 13.5),
+                    )
+                  : Wrap(
+                      spacing: 10,
+                      runSpacing: 10,
+                      children: _pickedBlockIndices.map((idx) {
+                        final word = blocks[idx];
+                        final chip = _buildWordBlockChip(
+                          word: word,
+                          reading: readings[word],
+                          isPicked: true,
+                          disabled: false,
+                          onTap: () => setState(() => _pickedBlockIndices.remove(idx)),
+                        );
+                        return Draggable<int>(
+                          data: idx,
+                          feedback: Material(
+                            color: Colors.transparent,
+                            child: Transform.scale(scale: 1.05, child: chip),
+                          ),
+                          childWhenDragging: Opacity(opacity: 0.35, child: chip),
+                          child: chip,
+                        );
+                      }).toList(),
+                    ),
+            );
+          },
+        ),
+        const SizedBox(height: 14),
+        DragTarget<int>(
+          onWillAcceptWithDetails: (details) => _pickedBlockIndices.contains(details.data),
+          onAcceptWithDetails: (details) {
+            if (_pickedBlockIndices.contains(details.data)) {
+              setState(() => _pickedBlockIndices.remove(details.data));
+            }
+          },
+          builder: (context, candidateData, rejectedData) {
+            return Wrap(
+              key: const Key('word_block_bank'),
+              spacing: 10,
+              runSpacing: 10,
+              children: bankOrder.map((origIdx) {
+                final word = blocks[origIdx];
+                final used = _pickedBlockIndices.contains(origIdx);
+                final chip = _buildWordBlockChip(
+                  word: word,
+                  reading: readings[word],
+                  isPicked: false,
+                  disabled: used,
+                  onTap: used ? null : () => setState(() => _pickedBlockIndices.add(origIdx)),
+                );
+                if (used) return chip;
+                return Draggable<int>(
+                  data: origIdx,
+                  feedback: Material(
+                    color: Colors.transparent,
+                    child: Transform.scale(scale: 1.05, child: chip),
+                  ),
+                  childWhenDragging: Opacity(opacity: 0.35, child: chip),
+                  child: chip,
+                );
+              }).toList(),
+            );
+          },
+        ),
+        const SizedBox(height: 14),
+        SizedBox(
+          width: double.infinity,
+          child: ElevatedButton(
+            onPressed: (_pickedBlockIndices.isEmpty || widget.submitting)
+                ? null
+                : () => widget.onSubmit(userAnswer: assembled),
+            style: ElevatedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+            child: const Text('제출하기'),
+          ),
+        ),
+      ],
+    );
   }
 
   Widget _buildShortAnswerBox() {

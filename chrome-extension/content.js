@@ -430,9 +430,14 @@
   }
 
   function joinWordBlocks(tokens) {
-    const joined = tokens.join(" ");
+    const cleaned = (tokens || []).map((t) => String(t ?? "").trim()).filter(Boolean);
+    if (cleaned.length === 0) return "";
+    const joined = cleaned.join(" ");
+    if (/[\uac00-\ud7af]/.test(joined)) {
+      return joined.replace(/\s+/g, " ").trim();
+    }
     const hasJapaneseOrCjk = /[\u3040-\u30ff\u3400-\u9faf]/.test(joined);
-    return hasJapaneseOrCjk ? tokens.join("") : tokens.join(" ").replace(/\s+/g, " ").trim();
+    return hasJapaneseOrCjk ? cleaned.join("") : joined.replace(/\s+/g, " ").trim();
   }
 
   function eqBarsHtml(phase) {
@@ -1124,17 +1129,17 @@
               ${selectedTokens.length === 0
                 ? `<span class="sg-wb-placeholder">아래 단어 블록을 순서대로 눌러 문장을 완성하세요</span>`
                 : state.selectedWordIndices.map((bankIdx) => `
-                    <button type="button" class="sg-wb-chip in-answer" data-remove-idx="${bankIdx}">
+                    <button type="button" class="sg-wb-chip in-answer" draggable="true" data-remove-idx="${bankIdx}">
                       ${renderWordBlockLabel(blocks[bankIdx], q)}
                     </button>
                   `).join("")}
             </div>
           </div>
           <div>
-            <div class="sg-wb-label">단어 블록 (함정 블록 포함)</div>
-            <div class="sg-wb-bank">
+            <div class="sg-wb-label">단어 블록 (함정 블록 포함 · 탭하거나 끌어다 놓기)</div>
+            <div class="sg-wb-bank" id="sg-wb-bank">
               ${availableIndices.map((bankIdx) => `
-                <button type="button" class="sg-wb-chip" data-add-idx="${bankIdx}">
+                <button type="button" class="sg-wb-chip" draggable="true" data-add-idx="${bankIdx}">
                   ${renderWordBlockLabel(blocks[bankIdx], q)}
                 </button>
               `).join("")}
@@ -1174,18 +1179,18 @@
         const availableIndices = state.wordBankOrder.filter((i) => !state.selectedWordIndices.includes(i));
         answerUi = `
           <div class="sg-wb-section">
-            <div class="sg-wb-answer">
+            <div class="sg-wb-answer" id="sg-wb-answer">
               ${selectedTokens.length === 0
-                ? `<span class="sg-wb-placeholder">들린 내용에 맞는 블록을 선택하세요</span>`
+                ? `<span class="sg-wb-placeholder">들린 내용에 맞는 블록을 탭하거나 끌어다 놓으세요</span>`
                 : state.selectedWordIndices.map((bankIdx) => `
-                    <button type="button" class="sg-wb-chip in-answer" data-remove-idx="${bankIdx}">
+                    <button type="button" class="sg-wb-chip in-answer" draggable="true" data-remove-idx="${bankIdx}">
                       ${renderWordBlockLabel(blocks[bankIdx], q)}
                     </button>
                   `).join("")}
             </div>
-            <div class="sg-wb-bank">
+            <div class="sg-wb-bank" id="sg-wb-bank">
               ${availableIndices.map((bankIdx) => `
-                <button type="button" class="sg-wb-chip" data-add-idx="${bankIdx}">
+                <button type="button" class="sg-wb-chip" draggable="true" data-add-idx="${bankIdx}">
                   ${renderWordBlockLabel(blocks[bankIdx], q)}
                 </button>
               `).join("")}
@@ -1456,13 +1461,18 @@
     }
 
     const showListeningHiddenNotice = q.question_type === "listening";
+    const promptTrimmed = String(q.prompt || "").trim();
+    const ttsTrimmed = String(q.tts_text || "").trim();
+    const displayPrompt = showListeningHiddenNotice
+      ? (promptTrimmed && promptTrimmed !== ttsTrimmed ? q.prompt : "음성을 듣고 알맞은 답을 선택하세요.")
+      : q.prompt;
     mount.innerHTML = `
       <div class="sg-backdrop">
         <div class="sg-card">
           ${buildHeaderHtml()}
           ${buildToolbarHtml(q)}
           <div class="sg-question-box">
-            <div class="sg-prompt">${renderPromptWithCode(q.prompt)}</div>
+            <div class="sg-prompt">${renderPromptWithCode(displayPrompt)}</div>
             ${showListeningHiddenNotice
               ? `<div class="sg-hidden-notice">원문 텍스트는 정답 제출 후 공개됩니다.</div>`
               : state.showFurigana && q.furigana_prompt && q.question_type !== "word_blocks"
@@ -1532,6 +1542,68 @@
         render();
       });
     });
+
+    // HTML5 drag-and-drop alongside click-to-toggle for word blocks
+    mount.querySelectorAll(".sg-wb-chip[draggable='true']").forEach((chip) => {
+      chip.addEventListener("dragstart", (e) => {
+        const addIdx = chip.getAttribute("data-add-idx");
+        const removeIdx = chip.getAttribute("data-remove-idx");
+        if (e.dataTransfer) {
+          e.dataTransfer.effectAllowed = "move";
+          if (addIdx !== null) {
+            e.dataTransfer.setData("text/plain", `add:${addIdx}`);
+          } else if (removeIdx !== null) {
+            e.dataTransfer.setData("text/plain", `remove:${removeIdx}`);
+          }
+        }
+      });
+    });
+
+    const answerZone = mount.querySelector("#sg-wb-answer");
+    if (answerZone) {
+      answerZone.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        answerZone.classList.add("drag-over");
+      });
+      answerZone.addEventListener("dragleave", () => {
+        answerZone.classList.remove("drag-over");
+      });
+      answerZone.addEventListener("drop", (e) => {
+        e.preventDefault();
+        answerZone.classList.remove("drag-over");
+        const payload = e.dataTransfer?.getData("text/plain") || "";
+        if (payload.startsWith("add:")) {
+          const idx = Number(payload.slice(4));
+          if (!Number.isNaN(idx) && !state.selectedWordIndices.includes(idx)) {
+            state.selectedWordIndices.push(idx);
+            render();
+          }
+        }
+      });
+    }
+
+    const bankZone = mount.querySelector("#sg-wb-bank");
+    if (bankZone) {
+      bankZone.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        bankZone.classList.add("drag-over");
+      });
+      bankZone.addEventListener("dragleave", () => {
+        bankZone.classList.remove("drag-over");
+      });
+      bankZone.addEventListener("drop", (e) => {
+        e.preventDefault();
+        bankZone.classList.remove("drag-over");
+        const payload = e.dataTransfer?.getData("text/plain") || "";
+        if (payload.startsWith("remove:")) {
+          const idx = Number(payload.slice(7));
+          if (!Number.isNaN(idx)) {
+            state.selectedWordIndices = state.selectedWordIndices.filter((i) => i !== idx);
+            render();
+          }
+        }
+      });
+    }
 
     mount.querySelector("#sg-wb-clear")?.addEventListener("click", () => {
       state.selectedWordIndices = [];

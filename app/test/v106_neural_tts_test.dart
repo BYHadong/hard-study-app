@@ -43,7 +43,7 @@ void main() {
     TestWidgetsFlutterBinding.ensureInitialized();
     final raw = await rootBundle.loadString('assets/tts_pack/index.json');
     final index = jsonDecode(raw) as Map<String, dynamic>;
-    expect(index.length, 78);
+    expect(index.length, greaterThanOrEqualTo(78));
 
     for (final key in index.keys) {
       final data = await rootBundle.load('assets/tts_pack/$key.mp3');

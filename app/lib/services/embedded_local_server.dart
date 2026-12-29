@@ -93,7 +93,11 @@ class EmbeddedLocalServer {
         final p = (sq['prompt'] as String? ?? '').trim();
         if (p.isNotEmpty) byPrompt[p] = sq;
         final t = (sq['tts_text'] as String? ?? '').trim();
-        if (t.isNotEmpty) byTts[t] = sq;
+        final subj = (sq['subject_code'] as String? ?? '').trim();
+        if (t.isNotEmpty) {
+          byTts[t] = sq;
+          if (subj.isNotEmpty) byTts['$subj::$t'] = sq;
+        }
       }
       seedByPrompt = byPrompt;
       seedByTts = byTts;
@@ -107,8 +111,8 @@ class EmbeddedLocalServer {
         if (decoded['questions'] is List && (decoded['questions'] as List).isNotEmpty) {
           _state = decoded;
           _ensureDefaultKeys();
-          _state['version'] = '1.0.9';
-          _migrateQuestionsInPlace(seedByPrompt: seedByPrompt, seedByTts: seedByTts);
+          _state['version'] = '1.0.10';
+          _migrateQuestionsInPlace(seedQuestions: seedQuestions, seedByPrompt: seedByPrompt, seedByTts: seedByTts);
           await _persist();
           return;
         }
@@ -123,7 +127,7 @@ class EmbeddedLocalServer {
     }
 
     _state = {
-      'version': '1.0.9',
+      'version': '1.0.10',
       'questions': questions,
       'materials': _defaultMaterials(),
       'attempts': <Map<String, dynamic>>[],
@@ -137,31 +141,58 @@ class EmbeddedLocalServer {
           ? 100
           : (questions.map((q) => (q['id'] as num?)?.toInt() ?? 0).reduce(max) + 1),
     };
-    _migrateQuestionsInPlace(seedByPrompt: seedByPrompt, seedByTts: seedByTts);
+    _migrateQuestionsInPlace(seedQuestions: seedQuestions, seedByPrompt: seedByPrompt, seedByTts: seedByTts);
     await _persist();
   }
 
   void _migrateQuestionsInPlace({
+    required List<Map<String, dynamic>> seedQuestions,
     required Map<String, Map<String, dynamic>> seedByPrompt,
     required Map<String, Map<String, dynamic>> seedByTts,
   }) {
     final questions = (_state['questions'] as List?)?.whereType<Map<String, dynamic>>().toList() ?? [];
+    final matchedSeedPrompts = <String>{};
+    final matchedSeedTts = <String>{};
     for (final q in questions) {
       final tags = (q['tags'] as List?)?.map((e) => e.toString()).toList() ?? const [];
       final isAiVerified = tags.contains('ai_verified');
       if (!isAiVerified) {
         final promptKey = (q['prompt'] as String? ?? '').trim();
         final ttsKey = (q['tts_text'] as String? ?? '').trim();
-        final seed = seedByPrompt[promptKey] ?? (ttsKey.isNotEmpty ? seedByTts[ttsKey] : null);
-        if (seed != null && seed['references'] is List) {
-          q['references'] = (seed['references'] as List)
-              .whereType<Map>()
-              .map((m) => Map<String, dynamic>.from(m))
-              .toList();
-          if (seed['consensus_note'] != null) {
-            q['consensus_note'] = seed['consensus_note'];
+        final subj = (q['subject_code'] as String? ?? '').trim();
+        final seed = (ttsKey.isNotEmpty ? seedByTts['$subj::$ttsKey'] : null) ??
+            (ttsKey.isNotEmpty ? seedByTts[ttsKey] : null) ??
+            seedByPrompt[promptKey];
+        if (seed != null) {
+          final sp = (seed['prompt'] as String? ?? '').trim();
+          final st = (seed['tts_text'] as String? ?? '').trim();
+          if (sp.isNotEmpty) matchedSeedPrompts.add(sp);
+          if (st.isNotEmpty) matchedSeedTts.add('$subj::$st');
+          for (final field in const [
+            'question_type',
+            'prompt',
+            'furigana_prompt',
+            'hint',
+            'choices',
+            'word_blocks',
+            'word_block_readings',
+            'answer',
+            'explanation',
+            'consensus_note',
+          ]) {
+            if (seed.containsKey(field)) {
+              q[field] = seed[field];
+            } else {
+              q.remove(field);
+            }
           }
-          q['verification_status'] = 'verified';
+          if (seed['references'] is List) {
+            q['references'] = (seed['references'] as List)
+                .whereType<Map>()
+                .map((m) => Map<String, dynamic>.from(m))
+                .toList();
+            q['verification_status'] = 'verified';
+          }
         }
       }
 
@@ -186,6 +217,34 @@ class EmbeddedLocalServer {
         }
       }
     }
+
+    if (questions.length >= 20) {
+      var nextId = questions.isEmpty
+          ? 100
+          : (questions.map((q) => (q['id'] as num?)?.toInt() ?? 0).reduce(max) + 1);
+      final usedIds = questions.map((q) => (q['id'] as num?)?.toInt() ?? -1).toSet();
+      final allSeeds = seedQuestions;
+      for (final sq in allSeeds) {
+        final sp = (sq['prompt'] as String? ?? '').trim();
+        final st = (sq['tts_text'] as String? ?? '').trim();
+        final subj = (sq['subject_code'] as String? ?? '').trim();
+        final alreadyPresent = st.isNotEmpty
+            ? matchedSeedTts.contains('$subj::$st')
+            : matchedSeedPrompts.contains(sp);
+        if (alreadyPresent) continue;
+        final copy = Map<String, dynamic>.from(sq);
+        final preferredId = (copy['id'] as num?)?.toInt();
+        if (preferredId == null || usedIds.contains(preferredId)) {
+          copy['id'] = nextId++;
+        }
+        usedIds.add((copy['id'] as num).toInt());
+        questions.add(copy);
+        if (sp.isNotEmpty) matchedSeedPrompts.add(sp);
+        if (st.isNotEmpty) matchedSeedTts.add('$subj::$st');
+      }
+      _state['next_question_id'] = nextId;
+    }
+
     _state['questions'] = questions;
   }
 
@@ -455,7 +514,20 @@ class EmbeddedLocalServer {
                     .toList(),
               ).families.length
             : 0);
-    return indep >= 3;
+    if (indep < 3) return false;
+    final subj = (q['subject_code'] as String? ?? '').trim();
+    final qType = (q['question_type'] as String? ?? '').trim();
+    if (subj == 'Japanese' || subj == 'English') {
+      if (qType == 'short_answer') return false;
+      if (qType == 'listening') {
+        final choices = q['choices'];
+        final blocks = q['word_blocks'];
+        final hasChoices = choices is List && choices.isNotEmpty;
+        final hasBlocks = blocks is List && blocks.isNotEmpty;
+        if (!hasChoices && !hasBlocks) return false;
+      }
+    }
+    return true;
   }
 
   Future<List<Map<String, dynamic>>> _verifyCandidateSources({
@@ -765,7 +837,7 @@ class EmbeddedLocalServer {
         await _sendJson(req.response, 200, {
           'status': 'ok',
           'mode': 'embedded_dart',
-          'version': '1.0.9',
+          'version': '1.0.10',
           'ollama_installed': ollama.ollamaInstalled,
           'ollama_available': ollama.ollamaAvailable,
           'ollama_model': ollama.ollamaModel,

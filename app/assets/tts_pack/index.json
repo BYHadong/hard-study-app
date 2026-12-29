@@ -466,5 +466,221 @@
     "rate": 1.2,
     "bytes": 17568,
     "text": "The merch finally arrived in perfect condition."
+  },
+  "06b4d75bfb5c4c95a1b3d882e96829dfc9cecda6c225a97c8ec4300bdf58580c": {
+    "lang": "ja-JP",
+    "rate": 0.8,
+    "bytes": 11520,
+    "text": "初見"
+  },
+  "1aa45d91426d9bf0b03092772c3ab80dee44eca9404ae9dd259164f4e70e5c03": {
+    "lang": "ja-JP",
+    "rate": 1.0,
+    "bytes": 11232,
+    "text": "初見"
+  },
+  "bd77fe8eeef47c8c6d833fb91f5dc2621aaf4608594a9635a43e7591aa5ee9f0": {
+    "lang": "ja-JP",
+    "rate": 1.2,
+    "bytes": 11232,
+    "text": "初見"
+  },
+  "2dd101ea090bbe7e6ca4c5aaf312d3dd8955e6c8c4657ef02528ea30c133ad6a": {
+    "lang": "ja-JP",
+    "rate": 0.8,
+    "bytes": 12240,
+    "text": "再販"
+  },
+  "6ade8c9114bc38f95b14d175f9583f983045a90448a0fdf2bc474984ea9e61b2": {
+    "lang": "ja-JP",
+    "rate": 1.0,
+    "bytes": 11232,
+    "text": "再販"
+  },
+  "08dfd4f3664e16714f5f47fcf8f59543cbc8f794052a04089ffb07709b1ba81e": {
+    "lang": "ja-JP",
+    "rate": 1.2,
+    "bytes": 11232,
+    "text": "再販"
+  },
+  "ad7554271464c2fa8a5181b580e7fb2bd6287d2f6a971fbcaac5425225cad3ff": {
+    "lang": "ja-JP",
+    "rate": 0.8,
+    "bytes": 11952,
+    "text": "完売"
+  },
+  "ed32802058b3879033c1facc160bbb550ffe00f100c1be643132e9d2247d1920": {
+    "lang": "ja-JP",
+    "rate": 1.0,
+    "bytes": 11232,
+    "text": "完売"
+  },
+  "44288acb9b3a7bfe1f6995a91f65fc924d8ce0f84291d0e8e9d7c2e3172b657c": {
+    "lang": "ja-JP",
+    "rate": 1.2,
+    "bytes": 11232,
+    "text": "完売"
+  },
+  "63bb2eb4614f84be6e22be7942affc71f742f2920e1ab540a1087fc190d5be70": {
+    "lang": "ja-JP",
+    "rate": 0.8,
+    "bytes": 11952,
+    "text": "告知"
+  },
+  "becb7c53164f41df2ea1f9b6a814370463cc39f6f42c6dc7ab3757e118529bdc": {
+    "lang": "ja-JP",
+    "rate": 1.0,
+    "bytes": 11232,
+    "text": "告知"
+  },
+  "51c6e89b4ecc3b15c011e512a7de5b4245dcfd2c890216679069d055c8815678": {
+    "lang": "ja-JP",
+    "rate": 1.2,
+    "bytes": 11232,
+    "text": "告知"
+  },
+  "60cf3d6ee5209c2ff839cafb46c00777dfb40b85961216d22ad037080f8e68e2": {
+    "lang": "ja-JP",
+    "rate": 0.8,
+    "bytes": 25344,
+    "text": "初見です、よろしくお願いします"
+  },
+  "55be0d0e1575cb6252ab5587832fe0db98450f08f7dac33ba0b5e954db906551": {
+    "lang": "ja-JP",
+    "rate": 1.0,
+    "bytes": 20448,
+    "text": "初見です、よろしくお願いします"
+  },
+  "d082f01d3c1f943862b5ae4be946fc8a73b415267bd9a6e812fd2deb28ca88ea": {
+    "lang": "ja-JP",
+    "rate": 1.2,
+    "bytes": 16992,
+    "text": "初見です、よろしくお願いします"
+  },
+  "440488b54c682fca039b8d0fa12a6edfdb3c29efbac401b96e57f7fa35b8de76": {
+    "lang": "ja-JP",
+    "rate": 0.8,
+    "bytes": 18288,
+    "text": "再販が決まりました"
+  },
+  "d94defaa7844b85e5ee8b73c2af37bd0755ce07a07d45f0835143a403fce1e2d": {
+    "lang": "ja-JP",
+    "rate": 1.0,
+    "bytes": 14688,
+    "text": "再販が決まりました"
+  },
+  "eaec2132745c478c792f29d4ed79358cf57cf85191ceef31f9840c06ea99efb5": {
+    "lang": "ja-JP",
+    "rate": 1.2,
+    "bytes": 12240,
+    "text": "再販が決まりました"
+  },
+  "0e887df81abb073dfa62ca6cbcf16a42a258207156c162fc57b860d8ff082b84": {
+    "lang": "en-US",
+    "rate": 0.8,
+    "bytes": 14112,
+    "text": "workaround"
+  },
+  "21feb0407ff8a1fcd351f562c07f030f73c04497a5af323a027cc56955ce46ae": {
+    "lang": "en-US",
+    "rate": 1.0,
+    "bytes": 11376,
+    "text": "workaround"
+  },
+  "6babb5a6c44c117a0f9661cab9cb00079bc3905b45914e48b23d121df6c1bce8": {
+    "lang": "en-US",
+    "rate": 1.2,
+    "bytes": 11232,
+    "text": "workaround"
+  },
+  "9c77b7cb2fb84e527260d89e556e297f498650ca00caee8eb07e26b0a5df1ea0": {
+    "lang": "en-US",
+    "rate": 0.8,
+    "bytes": 12960,
+    "text": "restock"
+  },
+  "ebbb2af3128169a146b36fef2f2295228d7734526d0465c497bf9f390e09ffb8": {
+    "lang": "en-US",
+    "rate": 1.0,
+    "bytes": 11232,
+    "text": "restock"
+  },
+  "ac144dc9c6c7b47022c619841e8905afe139c440e8ef395afb965a12c172b8b4": {
+    "lang": "en-US",
+    "rate": 1.2,
+    "bytes": 11232,
+    "text": "restock"
+  },
+  "1ec6faa5b0a8c84907c209cdfe769de56eaa4962e0d079a21c2bfbc5348569d3": {
+    "lang": "en-US",
+    "rate": 0.8,
+    "bytes": 13392,
+    "text": "deprecated"
+  },
+  "7b0901705ebd60a4bb89613fc3b438d2858e2c6148e6075f0dd7420e39f796a9": {
+    "lang": "en-US",
+    "rate": 1.0,
+    "bytes": 11232,
+    "text": "deprecated"
+  },
+  "b5458975773607526993f39490703dad1b25d6b3ac8520db3733a7ece047846e": {
+    "lang": "en-US",
+    "rate": 1.2,
+    "bytes": 11232,
+    "text": "deprecated"
+  },
+  "e1ed2bc7092b6af7e5b9bacc6092822ff0d7a37d25b2f2f730c81f2ae7d3e38e": {
+    "lang": "en-US",
+    "rate": 0.8,
+    "bytes": 24768,
+    "text": "We ran out of stock within five minutes."
+  },
+  "77b07f649a36735741f62d15ed9005be820850d08bec6403a7d724546682b92f": {
+    "lang": "en-US",
+    "rate": 1.0,
+    "bytes": 19872,
+    "text": "We ran out of stock within five minutes."
+  },
+  "1ea05e812c9dd5f72e4c96bf51c0cdbfff1c00fc6675692e54c94b675e424a35": {
+    "lang": "en-US",
+    "rate": 1.2,
+    "bytes": 16560,
+    "text": "We ran out of stock within five minutes."
+  },
+  "d136411efb6699fb1bdbd1bf5b0beebe0be8b41383f7b7920a0321144430a671": {
+    "lang": "en-US",
+    "rate": 0.8,
+    "bytes": 21312,
+    "text": "Feel free to leave a comment below."
+  },
+  "aa6a7d856cea5786b02456c240abb43fa131370cc2da6f4505a53d0ca3f2c948": {
+    "lang": "en-US",
+    "rate": 1.0,
+    "bytes": 17136,
+    "text": "Feel free to leave a comment below."
+  },
+  "a2e8bd2fd9e98050cd7b40c0773044be1ac81197f33d9b3611d84454de4a2453": {
+    "lang": "en-US",
+    "rate": 1.2,
+    "bytes": 14400,
+    "text": "Feel free to leave a comment below."
+  },
+  "ff0e1089842cec7c1d4199b0c374da32e0a840fccb8ae495ac921e3375e4cb9d": {
+    "lang": "en-US",
+    "rate": 0.8,
+    "bytes": 27792,
+    "text": "The stream was postponed due to technical issues."
+  },
+  "c41a63658202c98445807d82132bd04225c1030c95aba136be9f34a2b97fba97": {
+    "lang": "en-US",
+    "rate": 1.0,
+    "bytes": 22320,
+    "text": "The stream was postponed due to technical issues."
+  },
+  "81e24859b8abedbeb56812638465b18fafbca0ce5e512d7744b05b1270e30e53": {
+    "lang": "en-US",
+    "rate": 1.2,
+    "bytes": 18720,
+    "text": "The stream was postponed due to technical issues."
   }
 }

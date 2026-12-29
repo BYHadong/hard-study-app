@@ -264,50 +264,67 @@ def init_db(db_path: Path | None = None) -> None:
                         """
                         UPDATE questions
                         SET
+                            question_type = ?,
+                            prompt = ?,
                             furigana_prompt = ?,
                             hint = ?,
                             choices_json = ?,
                             word_blocks_json = ?,
                             word_block_readings_json = ?,
+                            answer = ?,
+                            explanation = ?,
                             references_json = ?,
                             consensus_note = ?,
                             verification_status = 'verified'
-                        WHERE source = 'seed' AND subject_id = ? AND prompt = ? AND tts_text = ?
+                        WHERE source = 'seed' AND subject_id = ? AND tts_text = ?
                         """,
                         (
+                            q["question_type"],
+                            q["prompt"],
                             q["furigana_prompt"],
                             q.get("hint"),
                             json.dumps(q["choices"], ensure_ascii=False) if q["choices"] is not None else None,
                             json.dumps(q["word_blocks"], ensure_ascii=False) if q["word_blocks"] is not None else None,
                             json.dumps(readings, ensure_ascii=False) if readings is not None else None,
+                            q["answer"],
+                            q["explanation"],
                             json.dumps(refs, ensure_ascii=False),
                             consensus,
                             sid,
-                            q["prompt"],
                             tts_text,
                         ),
                     )
+                    # Do NOT fall back to prompt-only matching when tts_text is set:
+                    # multiple listening questions share the exact same instruction prompt!
                 else:
                     cur = conn.execute(
                         """
                         UPDATE questions
                         SET
+                            question_type = ?,
+                            prompt = ?,
                             furigana_prompt = ?,
                             hint = ?,
                             choices_json = ?,
                             word_blocks_json = ?,
                             word_block_readings_json = ?,
+                            answer = ?,
+                            explanation = ?,
                             references_json = ?,
                             consensus_note = ?,
                             verification_status = 'verified'
                         WHERE source = 'seed' AND subject_id = ? AND prompt = ?
                         """,
                         (
+                            q["question_type"],
+                            q["prompt"],
                             q["furigana_prompt"],
                             q.get("hint"),
                             json.dumps(q["choices"], ensure_ascii=False) if q["choices"] is not None else None,
                             json.dumps(q["word_blocks"], ensure_ascii=False) if q["word_blocks"] is not None else None,
                             json.dumps(readings, ensure_ascii=False) if readings is not None else None,
+                            q["answer"],
+                            q["explanation"],
                             json.dumps(refs, ensure_ascii=False),
                             consensus,
                             sid,
@@ -320,24 +337,30 @@ def init_db(db_path: Path | None = None) -> None:
                             """
                             UPDATE questions
                             SET
+                                question_type = ?,
                                 prompt = ?,
                                 furigana_prompt = ?,
                                 hint = ?,
                                 choices_json = ?,
                                 word_blocks_json = ?,
                                 word_block_readings_json = ?,
+                                answer = ?,
+                                explanation = ?,
                                 references_json = ?,
                                 consensus_note = ?,
                                 verification_status = 'verified'
                             WHERE source = 'seed' AND subject_id = ? AND answer = ? AND question_type = ?
                             """,
                             (
+                                q["question_type"],
                                 q["prompt"],
                                 q["furigana_prompt"],
                                 q.get("hint"),
                                 json.dumps(q["choices"], ensure_ascii=False) if q["choices"] is not None else None,
                                 json.dumps(q["word_blocks"], ensure_ascii=False) if q["word_blocks"] is not None else None,
                                 json.dumps(readings, ensure_ascii=False) if readings is not None else None,
+                                q["answer"],
+                                q["explanation"],
                                 json.dumps(refs, ensure_ascii=False),
                                 consensus,
                                 sid,
