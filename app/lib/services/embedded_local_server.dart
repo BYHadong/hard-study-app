@@ -6,6 +6,7 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:http/http.dart' as http;
 import '../models/api_models.dart';
 import '../models/presets.dart';
+import 'edge_neural_tts.dart';
 import 'gpu_model_recommender.dart';
 import 'text_normalizer.dart';
 
@@ -87,7 +88,7 @@ class EmbeddedLocalServer {
     }
 
     _state = {
-      'version': '1.0.5',
+      'version': '1.0.6',
       'questions': questions,
       'materials': _defaultMaterials(),
       'attempts': <Map<String, dynamic>>[],
@@ -454,7 +455,7 @@ class EmbeddedLocalServer {
         await _sendJson(req.response, 200, {
           'status': 'ok',
           'mode': 'embedded_dart',
-          'version': '1.0.5',
+          'version': '1.0.6',
           'ollama_installed': ollama.ollamaInstalled,
           'ollama_available': ollama.ollamaAvailable,
           'ollama_model': ollama.ollamaModel,
@@ -1140,10 +1141,74 @@ class EmbeddedLocalServer {
         return;
       }
 
-      if (path == '/api/tts' || path.startsWith('/api/stt/')) {
+      if (path == '/api/tts' && method == 'GET') {
+        final rawText = req.uri.queryParameters['text'] ?? '';
+        final rawLang = req.uri.queryParameters['lang'] ?? 'ja-JP';
+        final rate = (double.tryParse(req.uri.queryParameters['rate'] ?? '1.0') ?? 1.0).clamp(0.6, 1.5);
+        final lang = rawLang.toLowerCase().startsWith('ja') ? 'ja-JP' : 'en-US';
+        final text = sanitizeTtsTextForLang(rawText, lang);
+        if (text.isEmpty) {
+          await _sendJson(req.response, 400, {'error': 'empty_text'});
+          return;
+        }
+        final keyHex = ttsSha256KeyHex(text, lang, rate);
+        final bundled = await BundledTtsAssetLoader.loadBundledMp3(text: text, lang: lang, rate: rate);
+        if (bundled != null) {
+          _setCors(req.response);
+          req.response.statusCode = 200;
+          req.response.headers.set('Content-Type', 'audio/mpeg');
+          req.response.headers.set('X-TTS-Cache', 'BUNDLED');
+          req.response.add(bundled);
+          await req.response.close();
+          return;
+        }
+        final cachedFile = EdgeNeuralTtsClient.cacheFileForKey(keyHex);
+        if (await cachedFile.exists() && await cachedFile.length() >= 1000) {
+          final bytes = await cachedFile.readAsBytes();
+          _setCors(req.response);
+          req.response.statusCode = 200;
+          req.response.headers.set('Content-Type', 'audio/mpeg');
+          req.response.headers.set('X-TTS-Cache', 'HIT');
+          req.response.add(bytes);
+          await req.response.close();
+          return;
+        }
+        final synth = await EdgeNeuralTtsClient.synthesizeMp3(text, lang: lang, rate: rate);
+        if (synth != null) {
+          _setCors(req.response);
+          req.response.statusCode = 200;
+          req.response.headers.set('Content-Type', 'audio/mpeg');
+          req.response.headers.set('X-TTS-Cache', 'MISS');
+          req.response.add(synth);
+          await req.response.close();
+          return;
+        }
         await _sendJson(req.response, 503, {
           'error': 'tts_unavailable',
           'fallback': 'client_native_tts',
+        });
+        return;
+      }
+
+      if (path == '/api/tts/prefetch' && method == 'POST') {
+        final body = await _readJsonBody(req);
+        final items = (body['items'] as List? ?? const []).whereType<Map<String, dynamic>>().toList();
+        var cached = 0;
+        for (final item in items.take(20)) {
+          final t = item['text'] as String? ?? '';
+          final l = item['lang'] as String? ?? 'ja-JP';
+          final r = (item['rate'] as num?)?.toDouble() ?? 1.0;
+          final bytes = await EdgeNeuralTtsClient.synthesizeMp3(t, lang: l, rate: r);
+          if (bytes != null) cached++;
+        }
+        await _sendJson(req.response, 200, {'ok': true, 'prefetched': cached});
+        return;
+      }
+
+      if (path.startsWith('/api/stt/')) {
+        await _sendJson(req.response, 503, {
+          'error': 'stt_unavailable',
+          'fallback': 'os_speech_to_text',
         });
         return;
       }

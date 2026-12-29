@@ -63,7 +63,7 @@ from .stt_engine import (
     stop_and_transcribe_mic,
     transcribe_audio_base64,
 )
-from .tts_engine import prewarm_tts_items, synthesize_tts
+from .tts_engine import prewarm_tts_items, sanitize_tts_text_for_lang, synthesize_tts
 
 
 def _collect_language_tts_items(
@@ -101,6 +101,9 @@ def _collect_language_tts_items(
         lang = str(r["tts_lang"] or ("en-US" if subj == "English" else "ja-JP"))
         if lang not in ("en-US", "ja-JP"):
             lang = "en-US" if subj == "English" else "ja-JP"
+        text = sanitize_tts_text_for_lang(text, lang)
+        if not text:
+            continue
         rates = (0.8, 1.0, 1.2) if lang == "en-US" else (0.8, 1.0)
         for rate in rates:
             items.append((text, lang, rate))
@@ -130,7 +133,7 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(
     title="Hard Study Working Backend",
-    version="1.0.5",
+    version="1.0.6",
     lifespan=lifespan,
 )
 
@@ -462,7 +465,7 @@ async def health():
 
     return {
         "status": "ok",
-        "version": "1.0.5",
+        "version": "1.0.6",
         "question_count": q_count,
         **ol,
     }

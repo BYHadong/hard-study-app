@@ -1,6 +1,7 @@
 import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 import '../models/api_models.dart';
+import '../services/edge_neural_tts.dart';
 import '../services/stt_service.dart';
 import '../services/tts_service.dart';
 import '../theme/app_theme.dart';
@@ -173,12 +174,19 @@ class _QuizPlayerCardState extends State<QuizPlayerCard> {
       await widget.ttsService.stop();
       return;
     }
-    final text = widget.question.ttsText ?? widget.question.prompt;
+    final rawText = widget.question.ttsText ?? widget.question.prompt;
     final lang = widget.question.ttsLang ?? (widget.question.subjectCode == 'English' ? 'en-US' : 'ja-JP');
+    final text = sanitizeTtsTextForLang(rawText, lang);
     final ok = await widget.ttsService.speak(text, lang: lang, rate: _playbackSpeed);
     if (!ok && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('이 환경에서는 음성을 재생할 수 없습니다.')),
+        SnackBar(
+          content: Text(
+            lang.startsWith('ja')
+                ? '오프라인 상태이며 시스템에 일본어(ja-JP) 음성이 없어 재생할 수 없습니다.'
+                : '오프라인 상태이며 시스템에 영어(en-US) 음성이 없어 재생할 수 없습니다.',
+          ),
+        ),
       );
     }
   }

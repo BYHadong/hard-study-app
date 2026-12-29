@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import io
+import re
 import wave
 from pathlib import Path
 from typing import Literal
@@ -39,6 +40,51 @@ def _atomic_write_bytes(target: Path, data: bytes) -> None:
     tmp = target.with_suffix(target.suffix + f".tmp.{id(data)}")
     tmp.write_bytes(data)
     tmp.replace(target)
+
+
+def sanitize_tts_text_for_lang(text: str, lang: str) -> str:
+    """
+    Clean TTS input while keeping pure Japanese/English (e.g. '切り抜き') identical so
+    existing SHA-256 cache keys remain valid:
+    - Strip control chars
+    - For Japanese: strip redundant inline pure-hiragana furigana right after Kanji
+      (e.g. '受注生産(じゅちゅうせいさん)' -> '受注生産'); if Korean Hangul is present,
+      extract quoted text containing Japanese chars, else strip Hangul runs.
+    - For English: if Korean Hangul is present, extract quoted text containing [A-Za-z]{2,},
+      else strip Hangul runs.
+    """
+    cleaned = re.sub(r"[\x00-\x1f\x7f]+", " ", text or "").strip()
+    if not cleaned:
+        return ""
+
+    low_lang = (lang or "").lower()
+    has_hangul = bool(re.search(r"[\uac00-\ud7af\u3130-\u318f]", cleaned))
+
+    if low_lang.startswith("ja"):
+        # Remove inline pure-hiragana reading directly after kanji: 漢字(かんじ) -> 漢字
+        cleaned = re.sub(
+            r"([\u4e00-\u9fff々]+)\s*[\(（][\u3040-\u309fー\s]+[\)）]",
+            r"\1",
+            cleaned,
+        )
+        if has_hangul:
+            quoted = re.findall(r"[「『\"']([^」』\"']+)[」』\"']", cleaned)
+            jp_quotes = [q.strip() for q in quoted if re.search(r"[\u3040-\u30ff\u4e00-\u9fff]", q)]
+            if jp_quotes:
+                cleaned = jp_quotes[0]
+            else:
+                cleaned = re.sub(r"[\uac00-\ud7af\u3130-\u318f]+", " ", cleaned)
+    elif low_lang.startswith("en"):
+        if has_hangul:
+            quoted = re.findall(r"[\"']([^\"']+)[\"']", cleaned)
+            en_quotes = [q.strip() for q in quoted if re.search(r"[A-Za-z]{2,}", q)]
+            if en_quotes:
+                cleaned = en_quotes[0]
+            else:
+                cleaned = re.sub(r"[\uac00-\ud7af\u3130-\u318f]+", " ", cleaned)
+
+    cleaned = re.sub(r"\s+", " ", cleaned).strip()
+    return cleaned
 
 
 def rate_to_edge_tts_str(rate: float) -> str:
@@ -104,6 +150,9 @@ async def synthesize_tts(
     Returns (audio_bytes, media_type, cache_hit).
     """
     TTS_CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    text = sanitize_tts_text_for_lang(text, lang)
+    if not text:
+        raise ValueError("TTS text is empty after sanitization")
     rate_str = rate_to_edge_tts_str(rate)
     key = _cache_key(text, lang, rate_str)
     mp3_path = TTS_CACHE_DIR / f"{key}.mp3"

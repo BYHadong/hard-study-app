@@ -1,21 +1,26 @@
-# Hard Study App v1.0.5
+# Hard Study App v1.0.6
 
 > 딴짓하기 전에 **독립 출처 3곳 이상 교차 검증된 문제**를 풀어야 잠금이 풀리는 로컬 AI 기반 자기계발 게이트키퍼  
 > *Local-first study gatekeeper for Chrome, Windows, and Android — powered by Ollama (`gemma4:e4b`, `keep_alive=0`) and strict 3+ independent source verification.*
 
 - **공식 소개 & 다운로드 페이지 (GitHub Pages):** https://byhadong.github.io/hard-study-app/
-- **v1.0.5 릴리스 (설치 파일 모음):** https://github.com/BYHadong/hard-study-app/releases/tag/v1.0.5
+- **v1.0.6 릴리스 (설치 파일 모음):** https://github.com/BYHadong/hard-study-app/releases/tag/v1.0.6
 
 ---
 
-## 직접 다운로드 (v1.0.5)
+## 직접 다운로드 (v1.0.6)
 
 | 플랫폼 | 파일 | 링크 |
 | :--- | :--- | :--- |
-| **Windows 설치 마법사** | `HardStudyApp-Setup-1.0.5-windows-x64.exe` | [다운로드](https://github.com/BYHadong/hard-study-app/releases/download/v1.0.5/HardStudyApp-Setup-1.0.5-windows-x64.exe) |
-| **Windows 포터블 번들** | `HardStudyApp-Portable-1.0.5-windows-x64.zip` | [다운로드](https://github.com/BYHadong/hard-study-app/releases/download/v1.0.5/HardStudyApp-Portable-1.0.5-windows-x64.zip) |
-| **Android APK** | `HardStudyApp-v1.0.5-android.apk` | [다운로드](https://github.com/BYHadong/hard-study-app/releases/download/v1.0.5/HardStudyApp-v1.0.5-android.apk) |
-| **Chrome 확장 프로그램** | `HardStudyGatekeeper-ChromeExt-1.0.5.zip` | [다운로드](https://github.com/BYHadong/hard-study-app/releases/download/v1.0.5/HardStudyGatekeeper-ChromeExt-1.0.5.zip) |
+| **Windows 설치 마법사** | `HardStudyApp-Setup-1.0.6-windows-x64.exe` | [다운로드](https://github.com/BYHadong/hard-study-app/releases/download/v1.0.6/HardStudyApp-Setup-1.0.6-windows-x64.exe) |
+| **Windows 포터블 번들** | `HardStudyApp-Portable-1.0.6-windows-x64.zip` | [다운로드](https://github.com/BYHadong/hard-study-app/releases/download/v1.0.6/HardStudyApp-Portable-1.0.6-windows-x64.zip) |
+| **Android APK** | `HardStudyApp-v1.0.6-android.apk` | [다운로드](https://github.com/BYHadong/hard-study-app/releases/download/v1.0.6/HardStudyApp-v1.0.6-android.apk) |
+| **Chrome 확장 프로그램** | `HardStudyGatekeeper-ChromeExt-1.0.6.zip` | [다운로드](https://github.com/BYHadong/hard-study-app/releases/download/v1.0.6/HardStudyGatekeeper-ChromeExt-1.0.6.zip) |
+
+### v1.0.6 주요 업데이트
+- **Zero-Python 신경망 TTS 전면 개편 (78개 내장 MP3 팩)**: 모든 시드 일본어·영어 문항(26문항 × `0.8x/1.0x/1.2x` = 78개, `1.33 MB`)을 앱에 기본 내장하고, pure-Dart `EdgeNeuralTtsClient`(`Sec-MS-GEC v2`) 및 `EmbeddedLocalServer` `/api/tts`로 Python 서버 없이도 자연스러운 신경망 음성을 재생합니다.
+- **Win32 MCI 네이티브 MP3 재생 & 언어 엄격 검증**: Windows `mciSendStringW`로 MP3를 직접 재생하며, 오프라인 OS TTS 폴백 시에도 `ja`/`en` 음성이 없는 언어는 오독을 방지하기 위해 재생을 차단하고 안내합니다.
+- **발음 정제 & 설정 테스트 버튼**: 중복 후리가나·혼합 한글을 발음 전에 정제하고, 설정 화면에 일본어(`切り抜き`)·영어 음성 테스트 버튼을 추가했습니다.
 
 ### v1.0.5 주요 업데이트
 - **PowerToys 스타일 최상위 고정(`Always On Top`) 커스텀 게임 경고창**: 기존 Win32 `MessageBoxW` 팝업을 `Campus Physics Lab` GDI+/DWM 프레임리스 경고창으로 교체하고, 250ms 최상위 재고정·`Alt+F4` 차단(빨간 테두리 펄스)·드래그 헤더·오늘 통계 KPI를 지원합니다.

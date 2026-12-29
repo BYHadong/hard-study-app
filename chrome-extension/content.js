@@ -344,12 +344,57 @@
     return `${lang}|${r}|${text}`;
   }
 
+  function sanitizeTtsTextForLang(rawText, lang) {
+    let text = String(rawText || "")
+      .replace(/[\u0000-\u001f\u007f]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (!text) return "";
+
+    const normLang = String(lang || "").toLowerCase();
+    const hasHangul = /[\uac00-\ud7af\u1100-\u11ff\u3130-\u318f]/.test(text);
+
+    if (normLang.startsWith("ja")) {
+      // Remove redundant inline pure-hiragana furigana immediately after kanji
+      text = text.replace(/([\u4e00-\u9fff々〆ヵヶ]+)\s*[(\uff08][\u3040-\u309f\u30fc\s]+[)\uff09]/g, "$1");
+      if (hasHangul) {
+        const quoted = Array.from(
+          text.matchAll(/[「『"']([^」』"']*[ぁ-んァ-ヶ一-龯][^」』"']*)[」』"']/g)
+        ).map((m) => m[1].trim()).filter(Boolean);
+        if (quoted.length > 0) {
+          text = quoted.join(" ");
+        } else {
+          text = text.replace(/[\uac00-\ud7af\u1100-\u11ff\u3130-\u318f]+/g, " ").replace(/\s+/g, " ").trim();
+        }
+      }
+      return text;
+    }
+
+    if (normLang.startsWith("en")) {
+      if (hasHangul) {
+        const quoted = Array.from(
+          text.matchAll(/["'「『]([^"'」』]*[A-Za-z]{2,}[^"'」』]*)["'」』]/g)
+        ).map((m) => m[1].trim()).filter(Boolean);
+        if (quoted.length > 0) {
+          text = quoted.join(" ");
+        } else {
+          text = text.replace(/[\uac00-\ud7af\u1100-\u11ff\u3130-\u318f]+/g, " ").replace(/\s+/g, " ").trim();
+        }
+      }
+      return text;
+    }
+
+    return text;
+  }
+
   function fetchTtsDataUrlCached(text, lang, rate = 1.0) {
-    const key = makeTtsCacheKey(text, lang, rate);
+    const cleanText = sanitizeTtsTextForLang(text, lang);
+    if (!cleanText) return Promise.resolve(null);
+    const key = makeTtsCacheKey(cleanText, lang, rate);
     if (ttsCache.has(key)) {
       return ttsCache.get(key);
     }
-    const promise = sendMessage({ type: "FETCH_TTS_AUDIO", text, lang, rate })
+    const promise = sendMessage({ type: "FETCH_TTS_AUDIO", text: cleanText, lang, rate })
       .then((res) => {
         if (res && res.ok && res.dataUrl) {
           return res.dataUrl;
@@ -369,9 +414,10 @@
     if (!q) return;
     const isAudioType = q.question_type === "listening" || q.question_type === "speaking";
     if (!isAudioType && !q.tts_text) return;
-    const text = q.tts_text || (isAudioType ? q.prompt : "");
-    if (!text) return;
     const lang = q.tts_lang || getStrictTargetLang(q);
+    const rawText = q.tts_text || (isAudioType ? q.prompt : "");
+    const text = sanitizeTtsTextForLang(rawText, lang);
+    if (!text) return;
     fetchTtsDataUrlCached(text, lang, 1.0);
     if (q.question_type === "listening") {
       fetchTtsDataUrlCached(text, lang, 0.8);
@@ -426,8 +472,9 @@
       return;
     }
 
-    const text = q.tts_text || q.prompt;
+    const rawText = q.tts_text || q.prompt;
     const lang = q.tts_lang || getStrictTargetLang(q);
+    const text = sanitizeTtsTextForLang(rawText, lang);
     if (!text) return;
 
     stopPlaybackAndMic();
@@ -468,17 +515,65 @@
     speakWithBrowserTts(text, lang, rate);
   }
 
-  function speakWithBrowserTts(text, lang, rate = 1.0) {
+  function waitForSpeechVoices(timeoutMs = 400) {
+    return new Promise((resolve) => {
+      if (!("speechSynthesis" in window)) {
+        resolve([]);
+        return;
+      }
+      const existing = window.speechSynthesis.getVoices();
+      if (existing && existing.length > 0) {
+        resolve(existing);
+        return;
+      }
+      let settled = false;
+      const done = () => {
+        if (settled) return;
+        settled = true;
+        window.speechSynthesis.removeEventListener("voiceschanged", onChange);
+        clearTimeout(timer);
+        resolve(window.speechSynthesis.getVoices() || []);
+      };
+      const onChange = () => done();
+      const timer = setTimeout(done, timeoutMs);
+      window.speechSynthesis.addEventListener("voiceschanged", onChange);
+    });
+  }
+
+  async function speakWithBrowserTts(text, lang, rate = 1.0) {
     if (!("speechSynthesis" in window)) {
       state.ttsPhase = "idle";
       state.audioStatus = "이 브라우저는 음성 합성을 지원하지 않습니다.";
       updateTtsUi();
       return;
     }
+    const cleanText = sanitizeTtsTextForLang(text, lang);
+    if (!cleanText) {
+      state.ttsPhase = "idle";
+      state.audioStatus = "재생할 대상 언어 텍스트가 없습니다.";
+      updateTtsUi();
+      return;
+    }
     try {
+      const voices = await waitForSpeechVoices(400);
+      const targetLang = String(lang || "ja-JP").toLowerCase();
+      const langPrefix = targetLang.startsWith("en") ? "en" : targetLang.startsWith("ja") ? "ja" : targetLang.split("-")[0];
+      const exactMatch = voices.find((v) => String(v.lang || "").toLowerCase().replace("_", "-") === targetLang);
+      const prefixMatch = voices.find((v) => String(v.lang || "").toLowerCase().startsWith(langPrefix));
+      const matchedVoice = exactMatch || prefixMatch || null;
+
+      if (!matchedVoice) {
+        const langLabel = langPrefix === "ja" ? "일본어" : langPrefix === "en" ? "영어" : lang;
+        state.ttsPhase = "idle";
+        state.audioStatus = `오프라인 상태이며 일치하는 ${langLabel} 브라우저 음성이 없어 재생을 중단했습니다.`;
+        updateTtsUi();
+        return;
+      }
+
       window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = lang || "ja-JP";
+      const utter = new SpeechSynthesisUtterance(cleanText);
+      utter.voice = matchedVoice;
+      utter.lang = matchedVoice.lang || lang || "ja-JP";
       utter.rate = rate;
       utter.onstart = () => {
         state.ttsPhase = "playing";

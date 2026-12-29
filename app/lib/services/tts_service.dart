@@ -1,21 +1,28 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:ffi';
-import 'dart:io' show Directory, File, Platform;
+import 'dart:io' show File, Platform;
 import 'dart:typed_data';
-import 'package:crypto/crypto.dart';
 import 'package:ffi/ffi.dart';
 import 'package:flutter/foundation.dart' show ValueListenable, ValueNotifier, kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'api_client.dart';
+import 'edge_neural_tts.dart';
 
 typedef _PlaySoundWNative = Int32 Function(Pointer<Utf16> pszSound, IntPtr hmod, Uint32 fdwSound);
 typedef _PlaySoundWDart = int Function(Pointer<Utf16> pszSound, int hmod, int fdwSound);
-
-const int _sndAsync = 0x0001;
-const int _sndNoDefault = 0x0002;
-const int _sndFilename = 0x00020000;
+typedef _MciSendStringWNative = Uint32 Function(
+  Pointer<Utf16> lpstrCommand,
+  Pointer<Utf16> lpstrReturnString,
+  Uint32 uReturnLength,
+  IntPtr hwndCallback,
+);
+typedef _MciSendStringWDart = int Function(
+  Pointer<Utf16> lpstrCommand,
+  Pointer<Utf16> lpstrReturnString,
+  int uReturnLength,
+  int hwndCallback,
+);
 
 enum TtsAudioPhase { idle, loading, playing }
 
@@ -62,6 +69,12 @@ Duration computeWavDuration(int byteLength, {int byteRate = 48000, Uint8List? wa
   return Duration(milliseconds: clampedMs);
 }
 
+/// Fallback duration estimator for 48kbps CBR MP3 (`6000 bytes/sec`).
+Duration computeMp3Duration(int byteLength) {
+  final rawMs = ((byteLength * 1000) / 6000.0).round();
+  return Duration(milliseconds: rawMs.clamp(500, 30000));
+}
+
 abstract class TtsService {
   ValueListenable<TtsPlaybackState> get playbackState;
   Future<bool> speak(String text, {String lang = 'ja-JP', double rate = 1.0});
@@ -73,12 +86,13 @@ class PlatformTtsService implements TtsService {
   static const MethodChannel _channel = MethodChannel('com.hardstudy/gate');
   final ApiClient? api;
   final ValueNotifier<TtsPlaybackState> _state = ValueNotifier(const TtsPlaybackState());
-  final Map<String, Future<({File? file, bool networkError})>> _inflight = {};
+  final Map<String, Future<File?>> _inflight = {};
 
   FlutterTts? _tts;
   bool _unavailable = false;
   DynamicLibrary? _winmm;
   _PlaySoundWDart? _playSoundW;
+  _MciSendStringWDart? _mciSendStringW;
   int _playToken = 0;
   Timer? _playbackTimer;
 
@@ -87,151 +101,181 @@ class PlatformTtsService implements TtsService {
   @override
   ValueListenable<TtsPlaybackState> get playbackState => _state;
 
-  String _cacheKey(String text, String lang, double rate) {
-    final rateKey = rate.clamp(0.6, 1.5).toStringAsFixed(2);
-    return sha256.convert(utf8.encode('$lang|$rateKey|$text')).toString().substring(0, 24);
-  }
-
-  Future<File> _cacheFileFor(String key) async {
-    final cacheDir = Directory('${Directory.systemTemp.path}${Platform.pathSeparator}hard_study_tts_cache');
-    if (!await cacheDir.exists()) {
-      await cacheDir.create(recursive: true);
+  Future<File> _cacheFileFor(String keyHex) async {
+    final dir = EdgeNeuralTtsClient.cacheDirectory();
+    if (!await dir.exists()) {
+      await dir.create(recursive: true);
     }
-    return File('${cacheDir.path}${Platform.pathSeparator}$key.wav');
+    return File('${dir.path}${Platform.pathSeparator}$keyHex.mp3');
   }
 
-  Future<({File? file, bool networkError})> _ensureCachedWav(
-    String text, {
+  Future<File?> _ensureCachedMp3(
+    String cleanText, {
     required String lang,
     required double rate,
   }) async {
-    final key = _cacheKey(text, lang, rate);
-    final wavFile = await _cacheFileFor(key);
-    if (await wavFile.exists() && await wavFile.length() >= 44) {
-      return (file: wavFile, networkError: false);
+    final normalizedLang = lang.toLowerCase().startsWith('ja') ? 'ja-JP' : 'en-US';
+    final keyHex = ttsSha256KeyHex(cleanText, normalizedLang, rate);
+    final mp3File = await _cacheFileFor(keyHex);
+    if (await mp3File.exists() && await mp3File.length() >= 1000) {
+      return mp3File;
     }
 
-    final existing = _inflight[key];
-    if (existing != null) {
-      return existing;
-    }
+    final existing = _inflight[keyHex];
+    if (existing != null) return existing;
 
     final future = () async {
       try {
-        final detailed = await api!.fetchTtsAudioDetailed(
-          text: text,
-          lang: lang,
+        // 1. Bundled 78 neural MP3 assets (zero network, instant)
+        final bundled = await BundledTtsAssetLoader.loadBundledMp3(
+          text: cleanText,
+          lang: normalizedLang,
           rate: rate,
-          format: 'wav',
         );
-        final bytes = detailed.bytes;
-        if (bytes == null || bytes.length < 44) {
-          return (file: null, networkError: detailed.networkError);
+        if (bundled != null && bundled.length >= 1000) {
+          await mp3File.writeAsBytes(bundled, flush: true);
+          return mp3File;
         }
-        await wavFile.writeAsBytes(bytes, flush: true);
-        return (file: wavFile, networkError: false);
+
+        // 2. Backend `/api/tts?format=mp3`
+        if (api != null) {
+          final detailed = await api!.fetchTtsAudioDetailed(
+            text: cleanText,
+            lang: normalizedLang,
+            rate: rate,
+            format: 'mp3',
+          );
+          final bytes = detailed.bytes;
+          if (bytes != null && bytes.length >= 1000) {
+            await mp3File.writeAsBytes(bytes, flush: true);
+            return mp3File;
+          }
+        }
+
+        // 3. Direct zero-Python Microsoft Edge Neural WebSocket synthesis
+        final direct = await EdgeNeuralTtsClient.synthesizeMp3(
+          cleanText,
+          lang: normalizedLang,
+          rate: rate,
+        );
+        if (direct != null && direct.length >= 1000) {
+          await mp3File.writeAsBytes(direct, flush: true);
+          return mp3File;
+        }
+        return null;
       } catch (_) {
-        return (file: null, networkError: false);
+        return null;
       } finally {
-        _inflight.remove(key);
+        _inflight.remove(keyHex);
       }
     }();
 
-    _inflight[key] = future;
+    _inflight[keyHex] = future;
     return future;
   }
 
   @override
   Future<void> prefetch(String text, {String lang = 'ja-JP', double rate = 1.0}) async {
-    final cleaned = text.trim();
-    if (cleaned.isEmpty || kIsWeb || api == null) return;
+    if (kIsWeb) return;
+    final clean = sanitizeTtsTextForLang(text, lang);
+    if (clean.isEmpty) return;
     final clampedRate = rate.clamp(0.6, 1.5);
-    await _ensureCachedWav(cleaned, lang: lang, rate: clampedRate);
+    await _ensureCachedMp3(clean, lang: lang, rate: clampedRate);
   }
 
   @override
   Future<bool> speak(String text, {String lang = 'ja-JP', double rate = 1.0}) async {
-    final cleaned = text.trim();
-    if (cleaned.isEmpty) return false;
+    final normalizedLang = lang.toLowerCase().startsWith('ja') ? 'ja-JP' : 'en-US';
+    final clean = sanitizeTtsTextForLang(text, normalizedLang);
+    if (clean.isEmpty) return false;
     final clampedRate = rate.clamp(0.6, 1.5);
 
     final token = ++_playToken;
     _playbackTimer?.cancel();
     _stopNativeOnly();
 
-    var shouldFallbackOffline = api == null || kIsWeb;
-
-    // 1. Try neural cached WAV from Python backend (/api/tts?format=wav)
-    if (!kIsWeb && api != null) {
-      final key = _cacheKey(cleaned, lang, clampedRate);
-      final maybeFile = await _cacheFileFor(key);
-      final hasLocalCache = await maybeFile.exists() && await maybeFile.length() >= 44;
+    if (!kIsWeb) {
+      final keyHex = ttsSha256KeyHex(clean, normalizedLang, clampedRate);
+      final maybeFile = await _cacheFileFor(keyHex);
+      final hasLocalCache = await maybeFile.exists() && await maybeFile.length() >= 1000;
 
       if (!hasLocalCache) {
         _state.value = TtsPlaybackState(
           phase: TtsAudioPhase.loading,
-          activeText: cleaned,
-          activeLang: lang,
+          activeText: clean,
+          activeLang: normalizedLang,
           rate: clampedRate,
         );
       }
 
-      final fetched = await _ensureCachedWav(cleaned, lang: lang, rate: clampedRate);
+      final file = await _ensureCachedMp3(clean, lang: normalizedLang, rate: clampedRate);
       if (token != _playToken) return false;
 
-      if (fetched.file != null) {
-        final bytes = await fetched.file!.readAsBytes();
-        final duration = computeWavDuration(bytes.length, wavBytes: bytes);
-        final played = await _playNativeFile(fetched.file!.path);
-        if (played && token == _playToken) {
+      if (file != null) {
+        final bytes = await file.readAsBytes();
+        final played = await _playNativeMp3(file.path);
+        if (played.ok && token == _playToken) {
+          final dur = played.duration ?? computeMp3Duration(bytes.length);
           _state.value = TtsPlaybackState(
             phase: TtsAudioPhase.playing,
-            activeText: cleaned,
-            activeLang: lang,
+            activeText: clean,
+            activeLang: normalizedLang,
             rate: clampedRate,
-            duration: duration,
+            duration: dur,
           );
-          _playbackTimer = Timer(duration, () {
+          _playbackTimer = Timer(dur, () {
             if (_playToken == token) {
               _state.value = const TtsPlaybackState();
             }
           });
           return true;
         }
-        return false;
-      }
-
-      // CRITICAL: Never fall back to robotic Windows SAPI5 when backend is reachable!
-      shouldFallbackOffline = fetched.networkError;
-      if (!shouldFallbackOffline) {
-        if (_playToken == token) {
-          _state.value = const TtsPlaybackState();
-        }
-        return false;
       }
     }
 
-    // 2. Offline fallback only (api == null or SocketException/ClientException)
-    if (!shouldFallbackOffline || _unavailable) {
-      if (_playToken == token) {
-        _state.value = const TtsPlaybackState();
-      }
+    // 4. Strictly validated OS FlutterTts fallback ONLY if an exact matching language voice exists!
+    // NEVER speak Japanese with a Korean/English voice!
+    if (_unavailable) {
+      if (_playToken == token) _state.value = const TtsPlaybackState();
       return false;
     }
 
     try {
       _tts ??= FlutterTts();
-      await _tts!.setLanguage(lang);
+      final prefix = normalizedLang.startsWith('ja') ? 'ja' : 'en';
+      final voices = await _tts!.getVoices;
+      Map<String, String>? matchedVoice;
+      if (voices is List) {
+        for (final v in voices) {
+          if (v is Map) {
+            final locale = (v['locale'] ?? v['language'] ?? '').toString().toLowerCase();
+            if (locale.startsWith(prefix)) {
+              matchedVoice = {
+                'name': (v['name'] ?? '').toString(),
+                'locale': (v['locale'] ?? normalizedLang).toString(),
+              };
+              break;
+            }
+          }
+        }
+      }
+      if (matchedVoice == null || matchedVoice['name']!.isEmpty) {
+        if (_playToken == token) _state.value = const TtsPlaybackState();
+        return false;
+      }
+
+      await _tts!.setVoice(matchedVoice);
       await _tts!.setSpeechRate((0.48 * clampedRate).clamp(0.25, 0.9));
       if (token != _playToken) return false;
+
       _state.value = TtsPlaybackState(
         phase: TtsAudioPhase.playing,
-        activeText: cleaned,
-        activeLang: lang,
+        activeText: clean,
+        activeLang: normalizedLang,
         rate: clampedRate,
         duration: const Duration(seconds: 3),
       );
-      await _tts!.speak(cleaned);
+      await _tts!.speak(clean);
       _playbackTimer = Timer(const Duration(seconds: 3), () {
         if (_playToken == token) {
           _state.value = const TtsPlaybackState();
@@ -240,49 +284,78 @@ class PlatformTtsService implements TtsService {
       return true;
     } catch (_) {
       _unavailable = true;
-      if (_playToken == token) {
-        _state.value = const TtsPlaybackState();
-      }
+      if (_playToken == token) _state.value = const TtsPlaybackState();
       return false;
     }
   }
 
-  Future<bool> _playNativeFile(String path) async {
+  Future<({bool ok, Duration? duration})> _playNativeMp3(String path) async {
     if (Platform.isWindows) {
-      return _playWavWindows(path);
+      return _playMp3WindowsMci(path);
     }
     if (Platform.isAndroid) {
       try {
         final ok = await _channel.invokeMethod<bool>('playAudioFile', {'path': path});
-        return ok ?? false;
+        return (ok: ok ?? false, duration: null);
       } catch (_) {
-        return false;
+        return (ok: false, duration: null);
       }
     }
-    return false;
+    return (ok: false, duration: null);
   }
 
-  bool _playWavWindows(String path) {
+  String _mciSend(String command) {
+    _winmm ??= DynamicLibrary.open('winmm.dll');
+    _mciSendStringW ??= _winmm!.lookupFunction<_MciSendStringWNative, _MciSendStringWDart>('mciSendStringW');
+    final cmdPtr = command.toNativeUtf16();
+    final retPtr = calloc<Uint16>(256).cast<Utf16>();
     try {
-      _winmm ??= DynamicLibrary.open('winmm.dll');
-      _playSoundW ??= _winmm!.lookupFunction<_PlaySoundWNative, _PlaySoundWDart>('PlaySoundW');
-      final ptr = path.toNativeUtf16();
-      try {
-        final rc = _playSoundW!(ptr, 0, _sndFilename | _sndAsync | _sndNoDefault);
-        return rc != 0;
-      } finally {
-        calloc.free(ptr);
+      final rc = _mciSendStringW!(cmdPtr, retPtr, 255, 0);
+      if (rc != 0) return '__ERR_$rc';
+      return retPtr.toDartString().trim();
+    } finally {
+      calloc.free(cmdPtr);
+      calloc.free(retPtr);
+    }
+  }
+
+  ({bool ok, Duration? duration}) _playMp3WindowsMci(String path) {
+    try {
+      _mciSend('close hardstudy_tts');
+      final openRes = _mciSend('open "$path" type mpegvideo alias hardstudy_tts');
+      if (openRes.startsWith('__ERR_')) {
+        return (ok: false, duration: null);
       }
+      _mciSend('set hardstudy_tts time format milliseconds');
+      final lenStr = _mciSend('status hardstudy_tts length');
+      final ms = int.tryParse(lenStr);
+      final playRes = _mciSend('play hardstudy_tts');
+      if (playRes.startsWith('__ERR_')) {
+        return (ok: false, duration: null);
+      }
+      return (
+        ok: true,
+        duration: (ms != null && ms > 0) ? Duration(milliseconds: ms.clamp(500, 30000)) : null,
+      );
     } catch (_) {
-      return false;
+      return (ok: false, duration: null);
     }
   }
 
   void _stopNativeOnly() {
     if (!kIsWeb) {
       try {
-        if (Platform.isWindows && _playSoundW != null) {
-          _playSoundW!(nullptr, 0, 0);
+        if (Platform.isWindows) {
+          if (_mciSendStringW != null) {
+            _mciSend('close hardstudy_tts');
+          }
+          if (_playSoundW != null) {
+            _playSoundW!(nullptr, 0, 0);
+          } else {
+            _winmm ??= DynamicLibrary.open('winmm.dll');
+            _playSoundW = _winmm!.lookupFunction<_PlaySoundWNative, _PlaySoundWDart>('PlaySoundW');
+            _playSoundW!(nullptr, 0, 0);
+          }
         }
       } catch (_) {}
     }

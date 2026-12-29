@@ -1,0 +1,470 @@
+{
+  "06cbce9160a222b1c868e56dde3a606cc8e95a06820fc1fad2c8d750a8fce602": {
+    "lang": "ja-JP",
+    "rate": 0.8,
+    "bytes": 15408,
+    "text": "受注生産"
+  },
+  "b56e617eb4247ef04fb4f998e69c12a9cf2713677f861b07608908fbf85c950f": {
+    "lang": "ja-JP",
+    "rate": 1.0,
+    "bytes": 12384,
+    "text": "受注生産"
+  },
+  "95f0e185caa9f05c0e2162e83b1bb37064ff269107337b4f1769684db51eaf6c": {
+    "lang": "ja-JP",
+    "rate": 1.2,
+    "bytes": 11232,
+    "text": "受注生産"
+  },
+  "f72947e98bbae1272ac128f14aff9e4f41abfb8c6b4cec82c5bc981a989e323c": {
+    "lang": "ja-JP",
+    "rate": 0.8,
+    "bytes": 12672,
+    "text": "切り抜き"
+  },
+  "091810adecdc802c911846216b2657bbda032c56ba3b5151eb30614e8ff68d55": {
+    "lang": "ja-JP",
+    "rate": 1.0,
+    "bytes": 11232,
+    "text": "切り抜き"
+  },
+  "804686d1f1a2a032af6e5ef1fba98c940b2d65884bbbd438269020707830ed58": {
+    "lang": "ja-JP",
+    "rate": 1.2,
+    "bytes": 11232,
+    "text": "切り抜き"
+  },
+  "715f586c523bd6245b2c9a400f3b2330b39904a4a58badcdcf94d266903c11a0": {
+    "lang": "ja-JP",
+    "rate": 0.8,
+    "bytes": 28800,
+    "text": "通販の予約期間がもうすぐ終わります"
+  },
+  "04f81301cb2608f142ec238ecacecfc0e11dcf413554ba0c12b48bf4d5833cf8": {
+    "lang": "ja-JP",
+    "rate": 1.0,
+    "bytes": 23184,
+    "text": "通販の予約期間がもうすぐ終わります"
+  },
+  "c979aa5acdefc35506104e6b95356a1214dbbbe7b6da2a2d00347478cbde295d": {
+    "lang": "ja-JP",
+    "rate": 1.2,
+    "bytes": 19296,
+    "text": "通販の予約期間がもうすぐ終わります"
+  },
+  "40a54b6f7b268fe177f4da19e67d42d019042e068200774f1244f404f14c3f27": {
+    "lang": "ja-JP",
+    "rate": 0.8,
+    "bytes": 12672,
+    "text": "待機所"
+  },
+  "5ed0f6962129d78c9c10643b22ce29addca6bb742f450b778be37dab5b910a0b": {
+    "lang": "ja-JP",
+    "rate": 1.0,
+    "bytes": 11232,
+    "text": "待機所"
+  },
+  "b1812f201f7e0dd4821c1d02493058839e71e23b53dd1ac54551b225901d59b9": {
+    "lang": "ja-JP",
+    "rate": 1.2,
+    "bytes": 11232,
+    "text": "待機所"
+  },
+  "f53492f27914ed6619d01061804f60693351688950ea1b5e939f73a9296177c9": {
+    "lang": "ja-JP",
+    "rate": 0.8,
+    "bytes": 28800,
+    "text": "今夜の配信、絶対見に行きます"
+  },
+  "6875a42ccd2de29cdbe09a067bbebe1b5653567b895bec9ae4bb861f14b27e7d": {
+    "lang": "ja-JP",
+    "rate": 1.0,
+    "bytes": 23184,
+    "text": "今夜の配信、絶対見に行きます"
+  },
+  "648847ae39fcbedd78af0c93f5eec81742c16afaec5c1694eadf9d11e5b01292": {
+    "lang": "ja-JP",
+    "rate": 1.2,
+    "bytes": 19296,
+    "text": "今夜の配信、絶対見に行きます"
+  },
+  "ed1073ed79341640a07fdfd462f8018eee46602b1c902b7eb9a163b424e97ca0": {
+    "lang": "ja-JP",
+    "rate": 0.8,
+    "bytes": 24192,
+    "text": "このグッズは通販限定です"
+  },
+  "c731951b59da0bfd7cfa6cf05ae6972c42c852f613ce56d0b6d7b30df655cab0": {
+    "lang": "ja-JP",
+    "rate": 1.0,
+    "bytes": 19440,
+    "text": "このグッズは通販限定です"
+  },
+  "38384153e7f70ac13bcc88bf79c29108263e3ce172f7eaa4a662ce2d5506b1f7": {
+    "lang": "ja-JP",
+    "rate": 1.2,
+    "bytes": 16272,
+    "text": "このグッズは通販限定です"
+  },
+  "bce5c90a2c445cab31ff5ddf4821cb32f84203df7814481351ede6fcacc2b239": {
+    "lang": "ja-JP",
+    "rate": 0.8,
+    "bytes": 34560,
+    "text": "さっき上がった切り抜き、本当に面白かったです"
+  },
+  "65387de36ab3f2c81054a60fe3dd6b8a7a5ff7dda044f058ab606bf733a38fae": {
+    "lang": "ja-JP",
+    "rate": 1.0,
+    "bytes": 27792,
+    "text": "さっき上がった切り抜き、本当に面白かったです"
+  },
+  "a3b5754116c08004ebed71be13430e0a5ad2a59ccb5ce13dcc0ac8ccfc0226a8": {
+    "lang": "ja-JP",
+    "rate": 1.2,
+    "bytes": 23184,
+    "text": "さっき上がった切り抜き、本当に面白かったです"
+  },
+  "90ef7258c032abbacd2131f0911b09985e9484cf16b8b9ed171c7d1b25818df7": {
+    "lang": "ja-JP",
+    "rate": 0.8,
+    "bytes": 14400,
+    "text": "同時視聴"
+  },
+  "d04af5a52e10b0acc342e7cc38ae4443911d4f3807219da03d790a87adbbdf06": {
+    "lang": "ja-JP",
+    "rate": 1.0,
+    "bytes": 11664,
+    "text": "同時視聴"
+  },
+  "9479ca08a71e18fa7f8d47e1556f72b8c42faebb38d8cdbdfdcb7543fd2e234c": {
+    "lang": "ja-JP",
+    "rate": 1.2,
+    "bytes": 11232,
+    "text": "同時視聴"
+  },
+  "34a214bc45f36d89ce0a0037374bca5bbf18d99cebd59ca5df1acde3a9c1b9af": {
+    "lang": "ja-JP",
+    "rate": 0.8,
+    "bytes": 23760,
+    "text": "お疲れ様でした、また明日"
+  },
+  "b5724446d7bd10c4f2cbffa4691911ccc37dde7464adf8ffefb226aa3d740cc6": {
+    "lang": "ja-JP",
+    "rate": 1.0,
+    "bytes": 19008,
+    "text": "お疲れ様でした、また明日"
+  },
+  "a63e30c840b9ce8ddf23c23f3db6a55331700bda93ea2ee05dc2a987024f5e0b": {
+    "lang": "ja-JP",
+    "rate": 1.2,
+    "bytes": 15984,
+    "text": "お疲れ様でした、また明日"
+  },
+  "127bd19f033be2d85a97be32e986bbbce79a507826cb4ef12a667e991ddb7505": {
+    "lang": "ja-JP",
+    "rate": 0.8,
+    "bytes": 20016,
+    "text": "アーカイブは後で見ます"
+  },
+  "e6b514925c44a4a33d6212eb7e17a5eef602b172b267c586d63b7dccd66055ae": {
+    "lang": "ja-JP",
+    "rate": 1.0,
+    "bytes": 15984,
+    "text": "アーカイブは後で見ます"
+  },
+  "ae2933252d2a6409932570f0df9ad90b8fdce51d8ccdf3f49659c233b5fa1ff4": {
+    "lang": "ja-JP",
+    "rate": 1.2,
+    "bytes": 13392,
+    "text": "アーカイブは後で見ます"
+  },
+  "56f03867b72ef8451829dde4315d2c5dbf9cb04adaa0f12fa11c2fa73a9a0872": {
+    "lang": "ja-JP",
+    "rate": 0.8,
+    "bytes": 19008,
+    "text": "届くのが楽しみです"
+  },
+  "e1ce43a71bb19eae06cc7623c25c996fe18a35775efbb19d8b0bf9cf5eef2560": {
+    "lang": "ja-JP",
+    "rate": 1.0,
+    "bytes": 15264,
+    "text": "届くのが楽しみです"
+  },
+  "0006ce4f3e28e0990d2e16bd55a4c8f61d3b84502712ff32d85204f749c7adaa": {
+    "lang": "ja-JP",
+    "rate": 1.2,
+    "bytes": 12816,
+    "text": "届くのが楽しみです"
+  },
+  "b58ad0ebdc21fe1cdb998eff1ee064453b382e15f8b930f2a442594fd799ec7f": {
+    "lang": "ja-JP",
+    "rate": 0.8,
+    "bytes": 23904,
+    "text": "今夜の配信、楽しみです！"
+  },
+  "79f2c9e7b027bd61c37d263d3de7c5e767996beb50bfa68082ab2abd76862ea8": {
+    "lang": "ja-JP",
+    "rate": 1.0,
+    "bytes": 19152,
+    "text": "今夜の配信、楽しみです！"
+  },
+  "d68679534c6628b2761df7ccb5abe0c2683a67ab8e1efe5248f3063fddf06dc4": {
+    "lang": "ja-JP",
+    "rate": 1.2,
+    "bytes": 15984,
+    "text": "今夜の配信、楽しみです！"
+  },
+  "79b08f95e29cd153128bfffce59ccdb156aeabe498f28a6e91491cddd84b3d3d": {
+    "lang": "ja-JP",
+    "rate": 0.8,
+    "bytes": 20448,
+    "text": "推しへの愛が止まりません"
+  },
+  "6cff2347d27df97b33944bd8d4b6fb8197ece13542b51b0284253f53510bda95": {
+    "lang": "ja-JP",
+    "rate": 1.0,
+    "bytes": 16416,
+    "text": "推しへの愛が止まりません"
+  },
+  "f81ca5b938431cabe72aac239c33fbfa7e91daea4c1d5c79cea1b92172df9f21": {
+    "lang": "ja-JP",
+    "rate": 1.2,
+    "bytes": 13824,
+    "text": "推しへの愛が止まりません"
+  },
+  "d71eeb7b139292387a831312da4dafd393e86983a71013280d9fe885a7c33c06": {
+    "lang": "ja-JP",
+    "rate": 0.8,
+    "bytes": 21024,
+    "text": "このグッズ、予約しました"
+  },
+  "38fe5acda7515e1f237636f477a9472c38a0a499e7b53074af4421605932c062": {
+    "lang": "ja-JP",
+    "rate": 1.0,
+    "bytes": 16992,
+    "text": "このグッズ、予約しました"
+  },
+  "2ae9aaafb6b0c46e6b01f1f3d5f37cb6c2d92f8943309b61825e091a780254e2": {
+    "lang": "ja-JP",
+    "rate": 1.2,
+    "bytes": 14112,
+    "text": "このグッズ、予約しました"
+  },
+  "30187d4479f8ba54a81bd0f93a887e4302c52dddfde4a0067a5fcd11b2269778": {
+    "lang": "en-US",
+    "rate": 0.8,
+    "bytes": 16416,
+    "text": "made-to-order merch"
+  },
+  "2b420b8e4415da41d99fbf9d17bcfd53332b2acba2340284407d5ca131f5cb5e": {
+    "lang": "en-US",
+    "rate": 1.0,
+    "bytes": 13248,
+    "text": "made-to-order merch"
+  },
+  "5be8ad0082a10f2f73d9cdb653f9316f4179fc210c7ce6340ea5b50f9d8cb8e8": {
+    "lang": "en-US",
+    "rate": 1.2,
+    "bytes": 11232,
+    "text": "made-to-order merch"
+  },
+  "38067ae612363077adf6d4ea3e4d984cc41251f8cd817d510eae299fd282b343": {
+    "lang": "en-US",
+    "rate": 0.8,
+    "bytes": 22176,
+    "text": "Your order is currently in transit."
+  },
+  "d151b20e58f17c3be2f13616a4b30639cb3e6585a4c202898f7a69300fa2c9c3": {
+    "lang": "en-US",
+    "rate": 1.0,
+    "bytes": 17856,
+    "text": "Your order is currently in transit."
+  },
+  "3c7d42a7c5c48a7fe6d2b1aba7289c74b3ab3962e9e7514a3013c808302ab1d6": {
+    "lang": "en-US",
+    "rate": 1.2,
+    "bytes": 14976,
+    "text": "Your order is currently in transit."
+  },
+  "873f117fc419e67013f20e67b3e46d39c7e6ceebeaee84744a842380dc0a6464": {
+    "lang": "en-US",
+    "rate": 0.8,
+    "bytes": 21456,
+    "text": "I'll push a hotfix after lunch."
+  },
+  "0899e5896660086249d8bcb0d195513381ab7a4c2137115b692a87ba1e2c153f": {
+    "lang": "en-US",
+    "rate": 1.0,
+    "bytes": 17280,
+    "text": "I'll push a hotfix after lunch."
+  },
+  "586cf1b47689e6abd268b9b13b59eea9cf16833255c95c0dffb4e0394a6964ba": {
+    "lang": "en-US",
+    "rate": 1.2,
+    "bytes": 14400,
+    "text": "I'll push a hotfix after lunch."
+  },
+  "6839785f7f5aec23d9da7664b317ae1c867905cc8167afe5cae377d93cebcc27": {
+    "lang": "en-US",
+    "rate": 0.8,
+    "bytes": 24912,
+    "text": "Drop a timestamp if you catch a funny clip!"
+  },
+  "1ad8c17eafa3d88a11f1a7cc73cd8d3806dc466442d8c967a3a60023be67b7ff": {
+    "lang": "en-US",
+    "rate": 1.0,
+    "bytes": 16560,
+    "text": "Drop a timestamp if you catch a funny clip!"
+  },
+  "9157b5fb50bb994d9e8e946a927d425daee92d3ecd2562aa5bdd9f4db4b98b19": {
+    "lang": "en-US",
+    "rate": 1.2,
+    "bytes": 16704,
+    "text": "Drop a timestamp if you catch a funny clip!"
+  },
+  "922dd787b8165f1594a1f90e9e200b874d8d079c9a20e5256350f8cf3cb7206c": {
+    "lang": "en-US",
+    "rate": 0.8,
+    "bytes": 18720,
+    "text": "Can you reproduce this bug?"
+  },
+  "3dd48fc95ab083756facc6d34e391ee92a32a3b665337cfc5f684611fda6fc6d": {
+    "lang": "en-US",
+    "rate": 1.0,
+    "bytes": 14976,
+    "text": "Can you reproduce this bug?"
+  },
+  "c7fb1a96a34c4f56a87fd82271a687806016f1a2e4f777faa890c73b50f1dd79": {
+    "lang": "en-US",
+    "rate": 1.2,
+    "bytes": 12528,
+    "text": "Can you reproduce this bug?"
+  },
+  "8a4676f4d982978cfea8a50cdfc99d1bf3d0254c93cfe9371ca6fbbe8cfb0841": {
+    "lang": "en-US",
+    "rate": 0.8,
+    "bytes": 23760,
+    "text": "The pre-order window closes on Friday."
+  },
+  "6161cd98378a011da7fffcaf35ef760e6f0aada823d3be575566dcb5368cefff": {
+    "lang": "en-US",
+    "rate": 1.0,
+    "bytes": 19008,
+    "text": "The pre-order window closes on Friday."
+  },
+  "8b56fec895e6a47c12769caf2275ed580f04bb494ac79856fc41ef9610a7d7ec": {
+    "lang": "en-US",
+    "rate": 1.2,
+    "bytes": 15984,
+    "text": "The pre-order window closes on Friday."
+  },
+  "2b4675c16be80f5bda9fcd323a1bdc0be45c345e5d60e8db7c8c8da22439e980": {
+    "lang": "en-US",
+    "rate": 0.8,
+    "bytes": 12816,
+    "text": "catch up"
+  },
+  "7990683531a9bac1a752c01cf8bd4c2ec6310ebd48501da5453c65325b9b1b9d": {
+    "lang": "en-US",
+    "rate": 1.0,
+    "bytes": 11232,
+    "text": "catch up"
+  },
+  "ac15adc057a67cea7c76a3e7a03b55d4a1842a76f702d1a5dc905ad1936d3be2": {
+    "lang": "en-US",
+    "rate": 1.2,
+    "bytes": 11232,
+    "text": "catch up"
+  },
+  "0296a416b5e5bc4d871696822cc37f5c3b374332fb1c1ebe6ba3da8903708dac": {
+    "lang": "en-US",
+    "rate": 0.8,
+    "bytes": 22608,
+    "text": "Thanks for tuning in to the stream tonight."
+  },
+  "e679e32aba8660f0441a6c1de5ae7b26d344a47ef0bd0c8cc0f0acc9fc24d1a4": {
+    "lang": "en-US",
+    "rate": 1.0,
+    "bytes": 18144,
+    "text": "Thanks for tuning in to the stream tonight."
+  },
+  "ec7a7bce83e289aab2ab3f192021d4f2b9f7fd291ab6aa7fc6f3fcf4778c27f8": {
+    "lang": "en-US",
+    "rate": 1.2,
+    "bytes": 15120,
+    "text": "Thanks for tuning in to the stream tonight."
+  },
+  "8032ce45d19133806f5ce41da6dc62c9e8b90ac18a8336f782b4a33eed5e6c68": {
+    "lang": "en-US",
+    "rate": 0.8,
+    "bytes": 24624,
+    "text": "Shipping is estimated to start next month."
+  },
+  "d1fd8ae7dc2ac3f138fb4f2d8847ff4b7551e9c52c2c7263c4da1657701a5049": {
+    "lang": "en-US",
+    "rate": 1.0,
+    "bytes": 19728,
+    "text": "Shipping is estimated to start next month."
+  },
+  "eef32bbc1d2a7afa2493e1c0a494d467b7ba2be27bef4345181ba8ce0e933858": {
+    "lang": "en-US",
+    "rate": 1.2,
+    "bytes": 16560,
+    "text": "Shipping is estimated to start next month."
+  },
+  "94ea34c6a92a1e379dbf651c8a30f18ee2d525c80ad9f3e6f97045fd81550306": {
+    "lang": "en-US",
+    "rate": 0.8,
+    "bytes": 22896,
+    "text": "Let's review the pull request together."
+  },
+  "9ab7027aac243ea24681db01e859050f100c7bf970743841ddb76042ff6b318e": {
+    "lang": "en-US",
+    "rate": 1.0,
+    "bytes": 18432,
+    "text": "Let's review the pull request together."
+  },
+  "3af0595d3e74f14e423150a6209fc4eeac703cd21dc011f3416b7c904010bd79": {
+    "lang": "en-US",
+    "rate": 1.2,
+    "bytes": 15408,
+    "text": "Let's review the pull request together."
+  },
+  "43106decc14fc87c17e79674c44d2d3866209fb6242333b02d2e349290467097": {
+    "lang": "en-US",
+    "rate": 0.8,
+    "bytes": 22032,
+    "text": "I caught up on the archive this morning."
+  },
+  "02670ca8968144dbe2317a50bdc971a547ec25dbe9923f813fa9c01fa70304dc": {
+    "lang": "en-US",
+    "rate": 1.0,
+    "bytes": 17712,
+    "text": "I caught up on the archive this morning."
+  },
+  "2a620d28c16c45c0e5e00175f841fdf0906de57750706c41b476d7834199d442": {
+    "lang": "en-US",
+    "rate": 1.2,
+    "bytes": 14832,
+    "text": "I caught up on the archive this morning."
+  },
+  "90812676c860e8686c9ccd8bad7332f6382939b5d9f4f082909c8522d0741bcf": {
+    "lang": "en-US",
+    "rate": 0.8,
+    "bytes": 26208,
+    "text": "The merch finally arrived in perfect condition."
+  },
+  "f95819eec9d5784a55a917e566f0a5824950780c18ae57bc90d8040bebde6302": {
+    "lang": "en-US",
+    "rate": 1.0,
+    "bytes": 21024,
+    "text": "The merch finally arrived in perfect condition."
+  },
+  "b65f33cefdc2e0b4a45d9f697bdf4685bcf14bc2ec4b56bf629f3cdae858eb1e": {
+    "lang": "en-US",
+    "rate": 1.2,
+    "bytes": 17568,
+    "text": "The merch finally arrived in perfect condition."
+  }
+}

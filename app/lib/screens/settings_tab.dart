@@ -1516,6 +1516,63 @@ class _SettingsTabState extends State<SettingsTab> {
               ],
             ),
           ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              OutlinedButton.icon(
+                key: const Key('test_ja_tts_button'),
+                onPressed: () async {
+                  final ok = await widget.controller.tts.speak('切り抜き', lang: 'ja-JP', rate: 1.0);
+                  if (!mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        ok
+                            ? '일본어 뉴럴 음성(切り抜き) 재생 중입니다.'
+                            : '일본어(ja-JP) 음성을 재생할 수 없습니다. 인터넷 연결을 확인하세요.',
+                      ),
+                    ),
+                  );
+                },
+                style: OutlinedButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  foregroundColor: AppTheme.primary,
+                  backgroundColor: Colors.white,
+                  side: const BorderSide(color: Color(0xFF93C5FD)),
+                  padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+                ),
+                icon: const Icon(Icons.volume_up_rounded, size: 15),
+                label: const Text('🔊 일본어 음성 테스트 (切り抜き)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+              ),
+              OutlinedButton.icon(
+                key: const Key('test_en_tts_button'),
+                onPressed: () async {
+                  final ok = await widget.controller.tts.speak('Could you drop the repro steps?', lang: 'en-US', rate: 1.0);
+                  if (!mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        ok
+                            ? '영어 뉴럴 음성 테스트 재생 중입니다.'
+                            : '영어(en-US) 음성을 재생할 수 없습니다. 인터넷 연결을 확인하세요.',
+                      ),
+                    ),
+                  );
+                },
+                style: OutlinedButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  foregroundColor: AppTheme.primary,
+                  backgroundColor: Colors.white,
+                  side: const BorderSide(color: Color(0xFF93C5FD)),
+                  padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+                ),
+                icon: const Icon(Icons.volume_up_rounded, size: 15),
+                label: const Text('🔊 영어 음성 테스트', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+              ),
+            ],
+          ),
         ],
       ),
     );

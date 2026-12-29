@@ -29,7 +29,7 @@ def test_health_and_seed_counts(client: TestClient):
     assert resp.status_code == 200
     data = resp.json()
     assert data["status"] == "ok"
-    assert data["version"] == "1.0.5"
+    assert data["version"] == "1.0.6"
     assert data["ollama_available"] is True
     assert data["ollama_model"] == "gemma4:e4b"
     assert data["ollama_model_pulled"] is True
@@ -464,6 +464,26 @@ def test_tts_voices_failover_and_prefetch(client: TestClient, tmp_path: Path, mo
     assert get_wav.status_code == 200
     assert get_wav.content[:4] == b"RIFF"
     assert get_wav.headers.get("X-TTS-Cache") == "HIT"
+
+
+def test_sanitize_tts_text_for_lang():
+    from app.tts_engine import sanitize_tts_text_for_lang
+
+    # Pure Japanese and English stay untouched (preserving SHA-256 cache keys)
+    assert sanitize_tts_text_for_lang("切り抜き", "ja-JP") == "切り抜き"
+    assert sanitize_tts_text_for_lang("Can you reproduce this bug?", "en-US") == "Can you reproduce this bug?"
+
+    # Redundant inline furigana after kanji is stripped
+    assert sanitize_tts_text_for_lang("受注生産(じゅちゅうせいさん)", "ja-JP") == "受注生産"
+    assert sanitize_tts_text_for_lang("通販（つうはん）の予約", "ja-JP") == "通販の予約"
+
+    # Mixed Korean prompts extract quoted target-language sentences
+    assert sanitize_tts_text_for_lang('다음 문장을 말해보세요: "今夜の配信、楽しみです！"', "ja-JP") == "今夜の配信、楽しみです！"
+    assert sanitize_tts_text_for_lang("방송 용어 「切り抜き」를 읽어보세요", "ja-JP") == "切り抜き"
+    assert sanitize_tts_text_for_lang('해석해 보세요: "made-to-order merch"', "en-US") == "made-to-order merch"
+
+    # Control characters stripped
+    assert sanitize_tts_text_for_lang("Hello\x00\nworld\t!", "en-US") == "Hello world !"
 
 
 def test_word_blocks_and_choices_shuffled_without_order_leak(client: TestClient):
