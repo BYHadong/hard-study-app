@@ -19,10 +19,12 @@ namespace HardStudySetup
     {
         public const string AppName = "Hard Study App";
         public const string AppFolderName = "HardStudyApp";
-        public const string DisplayVersion = "1.0.3";
+        public const string DisplayVersion = "1.0.4";
         public const string Publisher = "BYHadong";
         public const string ExeName = "hard_study_app.exe";
         public const string UninstallKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\HardStudyApp";
+        public const string RunKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
+        public const string RunValueName = "HardStudyApp";
         public const string PayloadResourceName = "HardStudyApp.payload.zip";
 
         // Campus Physics Lab Palette
@@ -273,6 +275,12 @@ namespace HardStudySetup
             AssertEqual("FormatCleanVersion(1.0.1.0)", "1.0.1", InstallerEngine.FormatCleanVersion("1.0.1.0"), failures);
             AssertEqual("FormatCleanVersion(v1.0.1)", "1.0.1", InstallerEngine.FormatCleanVersion("v1.0.1"), failures);
             AssertEqual("FormatCleanVersion(V1.2.3.4+build9)", "1.2.3.4", InstallerEngine.FormatCleanVersion("V1.2.3.4+build9"), failures);
+            AssertEqual(
+                "FormatStartupCommand",
+                "\"D:\\HardStudyApp\\hard_study_app.exe\" --background",
+                InstallerEngine.FormatStartupCommand(@"D:\HardStudyApp\hard_study_app.exe"),
+                failures
+            );
 
             // IsExcludedBuildDirectory tests
             if (!InstallerEngine.IsExcludedBuildDirectory(@"d:\project\hard_study_working\app\build\windows\x64\runner\Release"))
@@ -1454,8 +1462,9 @@ namespace HardStudySetup
 
             if (registerUninstall)
             {
-                if (progressCallback != null) progressCallback(97, "Windows 프로그램 목록 등록 중...");
+                if (progressCallback != null) progressCallback(97, "Windows 프로그램 목록 및 시작 프로그램 등록 중...");
                 RegisterUninstallEntry(targetDir, uninstallExePath, mainExePath);
+                RegisterStartupEntry(mainExePath);
             }
 
             if (progressCallback != null) progressCallback(100, "설치가 완료되었습니다.");
@@ -1488,6 +1497,18 @@ namespace HardStudySetup
             try
             {
                 Registry.LocalMachine.DeleteSubKeyTree(AppInfo.UninstallKeyPath, false);
+            }
+            catch { }
+
+            try
+            {
+                using (RegistryKey runKey = Registry.CurrentUser.OpenSubKey(AppInfo.RunKeyPath, true))
+                {
+                    if (runKey != null)
+                    {
+                        runKey.DeleteValue(AppInfo.RunValueName, false);
+                    }
+                }
             }
             catch { }
 
@@ -1533,6 +1554,41 @@ namespace HardStudySetup
                 }
                 catch { }
             }
+        }
+
+        public static string FormatStartupCommand(string mainExePath)
+        {
+            return string.Format("\"{0}\" --background", mainExePath);
+        }
+
+        private static void RegisterStartupEntry(string mainExePath)
+        {
+            try
+            {
+                using (RegistryKey key = Registry.CurrentUser.CreateSubKey(AppInfo.RunKeyPath))
+                {
+                    if (key != null)
+                    {
+                        key.SetValue(AppInfo.RunValueName, FormatStartupCommand(mainExePath), RegistryValueKind.String);
+                    }
+                }
+            }
+            catch { }
+
+            // Remove any legacy Startup folder shortcut to avoid duplicate launches.
+            try
+            {
+                string startupDir = Environment.GetFolderPath(Environment.SpecialFolder.Startup);
+                if (!string.IsNullOrEmpty(startupDir))
+                {
+                    string legacyLink = Path.Combine(startupDir, AppInfo.AppName + ".lnk");
+                    if (File.Exists(legacyLink))
+                    {
+                        File.Delete(legacyLink);
+                    }
+                }
+            }
+            catch { }
         }
 
         private static void RegisterUninstallEntry(string targetDir, string uninstallExePath, string mainExePath)
@@ -1612,6 +1668,7 @@ namespace HardStudySetup
         private CheckBox _desktopChk;
         private CheckBox _startMenuChk;
         private CheckBox _launchChk;
+        private CheckBox _startupChk;
         private ProgressBar _progressBar;
         private Label _statusLabel;
         private Button _installBtn;
@@ -1686,7 +1743,7 @@ namespace HardStudySetup
         private void InitializeUi(string defaultDir, bool createDesktop, bool createStartMenu, bool launchAfter)
         {
             this.Text = "Hard Study App v" + AppInfo.DisplayVersion + " 설치 마법사";
-            this.Size = new Size(560, 434);
+            this.Size = new Size(560, 460);
             this.FormBorderStyle = FormBorderStyle.FixedDialog;
             this.MaximizeBox = false;
             this.StartPosition = FormStartPosition.CenterScreen;
@@ -1744,7 +1801,7 @@ namespace HardStudySetup
             // Content Card
             Panel bodyCard = new Panel();
             bodyCard.BackColor = AppInfo.Surface;
-            bodyCard.Bounds = new Rectangle(20, 102, 504, 222);
+            bodyCard.Bounds = new Rectangle(20, 102, 504, 248);
             bodyCard.Paint += delegate(object s, PaintEventArgs e)
             {
                 using (Pen p = new Pen(AppInfo.Border, 1))
@@ -1801,8 +1858,16 @@ namespace HardStudySetup
             _launchChk.ForeColor = AppInfo.Ink;
             _launchChk.Location = new Point(18, 146);
 
+            _startupChk = new CheckBox();
+            _startupChk.Text = "Windows 시작 시 백그라운드 자동 실행 (강제 고정)";
+            _startupChk.Checked = true;
+            _startupChk.Enabled = false;
+            _startupChk.AutoSize = true;
+            _startupChk.ForeColor = AppInfo.Primary;
+            _startupChk.Location = new Point(18, 171);
+
             _progressBar = new ProgressBar();
-            _progressBar.Bounds = new Rectangle(18, 178, 468, 14);
+            _progressBar.Bounds = new Rectangle(18, 204, 468, 14);
             _progressBar.Minimum = 0;
             _progressBar.Maximum = 100;
             _progressBar.Value = 0;
@@ -1812,7 +1877,7 @@ namespace HardStudySetup
             _statusLabel.Font = new Font("Malgun Gothic", 8.5f, FontStyle.Regular);
             _statusLabel.ForeColor = AppInfo.Muted;
             _statusLabel.AutoSize = false;
-            _statusLabel.Bounds = new Rectangle(18, 196, 468, 18);
+            _statusLabel.Bounds = new Rectangle(18, 222, 468, 18);
 
             bodyCard.Controls.Add(pathLabel);
             bodyCard.Controls.Add(_pathBox);
@@ -1821,13 +1886,14 @@ namespace HardStudySetup
             bodyCard.Controls.Add(_desktopChk);
             bodyCard.Controls.Add(_startMenuChk);
             bodyCard.Controls.Add(_launchChk);
+            bodyCard.Controls.Add(_startupChk);
             bodyCard.Controls.Add(_progressBar);
             bodyCard.Controls.Add(_statusLabel);
 
             // Footer buttons
             _installBtn = new Button();
             _installBtn.Text = "설치 시작";
-            _installBtn.Bounds = new Rectangle(304, 340, 114, 34);
+            _installBtn.Bounds = new Rectangle(304, 366, 114, 34);
             _installBtn.FlatStyle = FlatStyle.Flat;
             _installBtn.FlatAppearance.BorderSize = 0;
             _installBtn.BackColor = AppInfo.Primary;
@@ -1837,7 +1903,7 @@ namespace HardStudySetup
 
             _cancelBtn = new Button();
             _cancelBtn.Text = "취소";
-            _cancelBtn.Bounds = new Rectangle(428, 340, 96, 34);
+            _cancelBtn.Bounds = new Rectangle(428, 366, 96, 34);
             _cancelBtn.FlatStyle = FlatStyle.Flat;
             _cancelBtn.FlatAppearance.BorderColor = AppInfo.Border;
             _cancelBtn.BackColor = AppInfo.Surface;

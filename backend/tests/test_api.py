@@ -29,7 +29,7 @@ def test_health_and_seed_counts(client: TestClient):
     assert resp.status_code == 200
     data = resp.json()
     assert data["status"] == "ok"
-    assert data["version"] == "1.0.3"
+    assert data["version"] == "1.0.4"
     assert data["ollama_available"] is True
     assert data["ollama_model"] == "gemma4:e4b"
     assert data["ollama_model_pulled"] is True

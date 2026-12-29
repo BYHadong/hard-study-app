@@ -340,6 +340,10 @@ class _SettingsTabState extends State<SettingsTab> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 _buildMobileHeader(),
+                if (!kIsWeb && (Platform.isWindows || widget.controller.windowsSystemStatus.supported)) ...[
+                  const SizedBox(height: 12),
+                  _buildWindowsStartupAndTrayCard(),
+                ],
                 const SizedBox(height: 12),
                 _buildDomainsCard(),
                 const SizedBox(height: 12),
@@ -387,6 +391,8 @@ class _SettingsTabState extends State<SettingsTab> {
                       Expanded(
                         child: Column(
                           children: [
+                            _buildWindowsStartupAndTrayCard(),
+                            const SizedBox(height: 14),
                             _buildWifiGateCard(isPc: true),
                             const SizedBox(height: 14),
                             _buildOfflinePackCard(),
@@ -889,6 +895,163 @@ class _SettingsTabState extends State<SettingsTab> {
     );
   }
 
+  Widget _buildWindowsStartupAndTrayCard() {
+    final sys = widget.controller.windowsSystemStatus;
+    final runCmd = sys.startupCommand.isNotEmpty
+        ? sys.startupCommand
+        : r'HKCU\Software\Microsoft\Windows\CurrentVersion\Run\HardStudyApp --background';
+
+    void showLockedNotice() {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('강제 학습 정책: Windows 시작 시 자동 실행 옵션은 해제할 수 없도록 잠겨 있습니다.'),
+        ),
+      );
+    }
+
+    return Container(
+      key: const Key('windows_startup_tray_card'),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppTheme.surfaceElevated,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppTheme.hairline),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              const Text(
+                'Windows 시작 프로그램 & 백그라운드 상시 감시',
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppTheme.textPrimary),
+              ),
+              _miniPill(
+                '● 트레이 백그라운드 작동 중',
+                const Color(0xFF047857),
+                const Color(0xFFECFDF5),
+                const Color(0xFFA7F3D0),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          // Locked mandatory auto-start row
+          Material(
+            color: const Color(0xFFEFF6FF),
+            borderRadius: BorderRadius.circular(9),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(9),
+              onTap: showLockedNotice,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(9),
+                  border: Border.all(color: const Color(0xFFBFDBFE)),
+                ),
+                child: Row(
+                  children: [
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 4,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Text(
+                                'Windows 부팅 시 자동 실행',
+                                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppTheme.textPrimary),
+                              ),
+                              Text(
+                                '🔒 강제 고정 · 해제 불가',
+                                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: AppTheme.primary),
+                              ),
+                            ],
+                          ),
+                          SizedBox(height: 2),
+                          Text(
+                            'PC를 켜면 작업 표시줄 트레이에서 게임·웹 학습 게이트 감시가 자동으로 시작됩니다.',
+                            style: TextStyle(fontSize: 11.5, color: Color(0xFF334155), fontWeight: FontWeight.w600),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Switch(
+                      key: const Key('mandatory_startup_switch'),
+                      value: true,
+                      onChanged: null,
+                      thumbColor: WidgetStateProperty.all(Colors.white),
+                      trackColor: WidgetStateProperty.all(AppTheme.primary),
+                      trackOutlineColor: WidgetStateProperty.all(AppTheme.primary),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          // Close-to-tray row
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
+            decoration: BoxDecoration(
+              color: AppTheme.surface,
+              borderRadius: BorderRadius.circular(9),
+              border: Border.all(color: AppTheme.hairline),
+            ),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                const Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '창 닫기(✕) 시 작업 표시줄 트레이로 숨기기',
+                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AppTheme.textPrimary),
+                    ),
+                    SizedBox(height: 2),
+                    Text(
+                      '🔒 상시 유지 · 트레이 아이콘 클릭으로 언제든 복원',
+                      style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B), fontWeight: FontWeight.w600),
+                    ),
+                  ],
+                ),
+                OutlinedButton.icon(
+                  key: const Key('hide_to_tray_button'),
+                  onPressed: widget.controller.hideWindowToTray,
+                  style: OutlinedButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    foregroundColor: AppTheme.primary,
+                    backgroundColor: Colors.white,
+                    side: const BorderSide(color: Color(0xFF93C5FD)),
+                    padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+                  ),
+                  icon: const Icon(Icons.visibility_off_outlined, size: 15),
+                  label: const Text('지금 트레이로 숨기기', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            runCmd,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontFamily: 'Consolas', fontSize: 11, color: AppTheme.textMuted),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildWifiGateCard({required bool isPc}) {
     final c = widget.controller;
     final gate = c.gateStatus;
@@ -1171,8 +1334,11 @@ class _SettingsTabState extends State<SettingsTab> {
             ],
           ),
           const SizedBox(height: 10),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               RichText(
                 text: TextSpan(

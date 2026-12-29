@@ -16,6 +16,7 @@ import 'stt_service.dart';
 import 'text_normalizer.dart';
 import 'tts_service.dart';
 import 'win32_file_picker.dart';
+import 'windows_system_bridge.dart';
 
 class AppController extends ChangeNotifier {
   final OfflineStore store;
@@ -23,6 +24,7 @@ class AppController extends ChangeNotifier {
   final TtsService tts;
   final SttService stt;
   final AndroidGateBridge gateBridge;
+  final WindowsSystemBridge windowsSystem;
 
   bool _initializing = true;
   bool get initializing => _initializing;
@@ -122,12 +124,22 @@ class AppController extends ChangeNotifier {
   AndroidGateStatus _gateStatus = AndroidGateStatus.unsupported();
   AndroidGateStatus get gateStatus => _gateStatus;
 
+  // Windows Startup & System Tray
+  WindowsSystemStatus _windowsSystemStatus = WindowsSystemStatus.unsupported();
+  WindowsSystemStatus get windowsSystemStatus => _windowsSystemStatus;
+
+  bool get _isRealWindowsDesktopApp =>
+      !kIsWeb &&
+      Platform.isWindows &&
+      !Platform.resolvedExecutable.toLowerCase().contains('flutter_tester');
+
   AppController({
     required this.store,
     required this.api,
     required this.tts,
     required this.stt,
     required this.gateBridge,
+    this.windowsSystem = const WindowsSystemBridge(),
   });
 
   static String defaultBackendUrl() {
@@ -156,8 +168,14 @@ class AppController extends ChangeNotifier {
     }
 
     await checkHealth();
-    if (!_online && !kIsWeb && Platform.isWindows && _shouldAutoStartEmbeddedServer(api.baseUrl)) {
-      await _startEmbeddedDesktopEngine();
+    if (_isRealWindowsDesktopApp) {
+      _windowsSystemStatus = await windowsSystem.ensureStartupRegistered();
+      if (!_online && _shouldAutoStartEmbeddedServer(api.baseUrl)) {
+        await _startEmbeddedDesktopEngine();
+      }
+      if (_shouldAutoStartEmbeddedServer(api.baseUrl)) {
+        _ensureEmbeddedWatcherStarted();
+      }
     }
     if (_online) {
       await Future.wait([
@@ -170,6 +188,9 @@ class AppController extends ChangeNotifier {
       if (_pendingSyncCount > 0) {
         await uploadPendingSync();
       }
+    }
+    if (_isRealWindowsDesktopApp) {
+      await _updateTrayTooltip();
     }
 
     if (_activeGatePackage != null) {
@@ -212,19 +233,42 @@ class AppController extends ChangeNotifier {
     return trimmed.contains('127.0.0.1:8765') || trimmed.contains('localhost:8765');
   }
 
+  void _ensureEmbeddedWatcherStarted() {
+    _embeddedWatcher ??= EmbeddedGameWatcher(
+      getWatchedExes: () => _settings.watchedGameExes,
+      isSilentMode: () => silentMode,
+      onGameEvent: (exe, action) async {
+        await api.recordGameEvent(exe: exe, action: action);
+        if (action == 'cancelled') {
+          await windowsSystem.showFromTray();
+          await startQuizSession(count: 3);
+        }
+      },
+    );
+    if (!_embeddedWatcher!.isRunning) {
+      _embeddedWatcher!.start();
+    }
+  }
+
+  Future<void> _updateTrayTooltip() async {
+    final gCount = _settings.watchedGameExes.length;
+    final dCount = _settings.blockedDomains.length;
+    await windowsSystem.updateTrayTooltip(
+      'Hard Study — 감시 중 (게임 $gCount개 · 웹 $dCount개)',
+    );
+  }
+
+  Future<void> hideWindowToTray() async {
+    await windowsSystem.hideToTray();
+  }
+
   Future<void> _startEmbeddedDesktopEngine() async {
     _embeddedServer ??= EmbeddedLocalServer();
     final ok = await _embeddedServer!.start(preferredPort: 8765);
     if (!ok) return;
     api.baseUrl = _embeddedServer!.baseUrl;
     await checkHealth();
-
-    _embeddedWatcher ??= EmbeddedGameWatcher(
-      getWatchedExes: () => _settings.watchedGameExes,
-      isSilentMode: () => silentMode,
-      onGameEvent: (exe, action) => api.recordGameEvent(exe: exe, action: action),
-    );
-    _embeddedWatcher!.start();
+    _ensureEmbeddedWatcherStarted();
   }
 
   Future<void> checkHealth() async {
@@ -920,6 +964,9 @@ class AppController extends ChangeNotifier {
     try {
       _settings = await api.updateSettings(updated);
       _online = true;
+      if (_isRealWindowsDesktopApp) {
+        await _updateTrayTooltip();
+      }
       notifyListeners();
       return true;
     } catch (_) {

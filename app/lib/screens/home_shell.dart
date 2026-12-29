@@ -254,6 +254,41 @@ class _HomeShellState extends State<HomeShell> {
                   '$ssid · $qCount문항',
                   style: const TextStyle(fontSize: 11.5, color: AppTheme.textMuted),
                 ),
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFECFDF5),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: const Color(0xFFA7F3D0)),
+                  ),
+                  child: Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          '작업 표시줄 백그라운드 감시 ON',
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFF047857),
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: '트레이로 숨기기',
+                        visualDensity: VisualDensity.compact,
+                        constraints: const BoxConstraints(),
+                        padding: const EdgeInsets.all(2),
+                        onPressed: c.hideWindowToTray,
+                        icon: const Icon(
+                          Icons.vertical_align_bottom_rounded,
+                          size: 16,
+                          color: Color(0xFF047857),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ],
             ),
           ),
