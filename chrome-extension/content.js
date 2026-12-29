@@ -187,13 +187,18 @@
   function stopPlaybackAndMic() {
     cleanupVad();
     if (state.audioEl) {
+      const oldAudio = state.audioEl;
+      state.audioEl = null;
       try {
-        state.audioEl.pause();
-        state.audioEl.src = "";
+        oldAudio.onplay = null;
+        oldAudio.onended = null;
+        oldAudio.onerror = null;
+        oldAudio.pause();
+        oldAudio.currentTime = 0;
+        oldAudio.src = "";
       } catch {
         // Ignore
       }
-      state.audioEl = null;
     }
     try {
       if (window.speechSynthesis) {
@@ -491,19 +496,24 @@
     if (dataUrl) {
       try {
         const audio = new Audio(dataUrl);
+        audio.currentTime = 0;
         state.audioEl = audio;
         audio.onplay = () => {
+          if (state.audioEl !== audio) return;
           state.ttsPhase = "playing";
           state.audioStatus = "음성 재생 중... (다시 누르면 중지)";
           updateTtsUi();
         };
         audio.onended = () => {
+          if (state.audioEl !== audio) return;
           state.ttsPhase = "idle";
           state.audioStatus = "재생 완료 · 다시 듣기 가능";
           state.audioEl = null;
           updateTtsUi();
         };
         audio.onerror = () => {
+          if (state.audioEl !== audio) return;
+          state.audioEl = null;
           speakWithBrowserTts(text, lang, rate);
         };
         await audio.play();

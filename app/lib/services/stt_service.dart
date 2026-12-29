@@ -1,11 +1,13 @@
 import 'dart:async';
-import 'dart:io' show Platform;
+import 'dart:io' show Directory, Platform;
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 import 'api_client.dart';
 import 'text_normalizer.dart';
+import 'windows_native_stt.dart';
+import 'windows_system_bridge.dart';
 
 class SttStopResult {
   final String transcript;
@@ -24,6 +26,7 @@ class SttStopResult {
 }
 
 abstract class SttService {
+  String? get lastError => null;
   Future<bool> ensureInitialized();
   Future<bool> startListening({
     required String localeId,
@@ -38,13 +41,16 @@ abstract class SttService {
 class PlatformSttService implements SttService {
   static const MethodChannel _channel = MethodChannel('com.hardstudy/gate');
   final ApiClient? api;
+  final WindowsSystemBridge _windowsBridge;
 
   SpeechToText? _speech;
   bool _initialized = false;
   bool _available = false;
   bool _neuralActive = false;
+  bool _winNativeActive = false;
   bool _androidRecording = false;
   String _activeLocale = 'ja-JP';
+  String? _lastError;
   void Function(String text, bool isFinal)? _activeCallback;
   void Function(String phase)? _activePhaseCallback;
   void Function(SttStopResult? result)? _activeAutoStopCallback;
@@ -53,10 +59,17 @@ class PlatformSttService implements SttService {
   Timer? _pollTimer;
   bool _pollInFlight = false;
 
-  PlatformSttService({this.api});
+  PlatformSttService({
+    this.api,
+    WindowsSystemBridge? windowsBridge,
+  }) : _windowsBridge = windowsBridge ?? const WindowsSystemBridge();
 
   @override
-  bool get isListening => _neuralActive || _androidRecording || (_speech?.isListening ?? false);
+  String? get lastError => _lastError;
+
+  @override
+  bool get isListening =>
+      _neuralActive || _winNativeActive || _androidRecording || (_speech?.isListening ?? false);
 
   @override
   Future<bool> ensureInitialized() async {
@@ -89,42 +102,73 @@ class PlatformSttService implements SttService {
     void Function(SttStopResult? result)? onAutoStopped,
   }) async {
     _cancelPolling();
+    _lastError = null;
     final token = ++_sessionToken;
     _activeLocale = localeId;
     _activeCallback = onResult;
     _activePhaseCallback = onPhaseChanged;
     _activeAutoStopCallback = onAutoStopped;
 
-    // 1. On Windows with backend online, use direct PC mic -> faster-whisper-small + 2s silence VAD
-    if (!kIsWeb && api != null) {
+    // 1. On Windows, try backend/embedded `/api/stt/record/start` first.
+    if (!kIsWeb && Platform.isWindows && api != null) {
       try {
-        if (Platform.isWindows) {
-          final started = await api!.startSttRecording(
-            lang: localeId,
-            maxSeconds: 15,
-            silenceTimeoutSec: 2.0,
-          );
-          if (started && token == _sessionToken) {
-            _neuralActive = true;
-            _activePhaseCallback?.call('listening');
-            _startWindowsPolling(token);
-            return true;
-          }
-        } else if (Platform.isAndroid) {
-          final started = await _channel.invokeMethod<bool>('startMicRecording');
-          if (started == true && token == _sessionToken) {
-            _androidRecording = true;
-            _activePhaseCallback?.call('listening');
-            _startAndroidAmplitudeVad(token);
-            return true;
-          }
+        final started = await api!.startSttRecording(
+          lang: localeId,
+          maxSeconds: 15,
+          silenceTimeoutSec: 2.0,
+        );
+        if (started && token == _sessionToken) {
+          _neuralActive = true;
+          _activePhaseCallback?.call('listening');
+          _startBackendPolling(token);
+          return true;
         }
       } catch (_) {}
     }
 
-    // 2. Fallback to offline OS SpeechToText with strict target locale resolution + 2s pause
+    // 2. Direct Win32 waveIn + whisper.cpp CLI fallback (works even when api == null!).
+    if (!kIsWeb && Platform.isWindows) {
+      final devCount = await _windowsBridge.getNativeMicDeviceCount();
+      if (devCount <= 0) {
+        _lastError = '연결된 마이크 입력 장치가 없습니다. Windows 마이크 연결 및 권한을 확인해 주세요.';
+        return false;
+      }
+      final wavPath =
+          '${Directory.systemTemp.path}${Platform.pathSeparator}hs_direct_mic_${DateTime.now().millisecondsSinceEpoch}.wav';
+      final startRes = await _windowsBridge.startNativeMicRecording(
+        outputPath: wavPath,
+        maxSeconds: 15,
+        silenceTimeoutSec: 2.0,
+      );
+      if (startRes['ok'] == true && token == _sessionToken) {
+        _winNativeActive = true;
+        _activePhaseCallback?.call('listening');
+        _startWinNativePolling(token);
+        return true;
+      }
+      _lastError = '마이크를 열 수 없습니다. Windows 마이크 개인정보 권한을 확인해 주세요.';
+      return false;
+    }
+
+    // 3. On Android, use MediaRecorder + amplitude VAD -> upload to Whisper backend.
+    if (!kIsWeb && Platform.isAndroid && api != null) {
+      try {
+        final started = await _channel.invokeMethod<bool>('startMicRecording');
+        if (started == true && token == _sessionToken) {
+          _androidRecording = true;
+          _activePhaseCallback?.call('listening');
+          _startAndroidAmplitudeVad(token);
+          return true;
+        }
+      } catch (_) {}
+    }
+
+    // 4. Offline OS SpeechToText fallback
     final ok = await ensureInitialized();
-    if (!ok || _speech == null || token != _sessionToken) return false;
+    if (!ok || _speech == null || token != _sessionToken) {
+      _lastError = '음성 인식(STT) 서비스를 초기화할 수 없습니다.';
+      return false;
+    }
     try {
       final resolvedLocale = await _resolveSpeechLocale(localeId);
       _activePhaseCallback?.call('listening');
@@ -155,12 +199,14 @@ class PlatformSttService implements SttService {
       );
       return true;
     } catch (_) {
+      _lastError = '마이크 듣기 시작에 실패했습니다.';
       return false;
     }
   }
 
-  void _startWindowsPolling(int token) {
+  void _startBackendPolling(int token) {
     var notifiedSpeech = false;
+    var notifiedTranscribing = false;
     _pollTimer = Timer.periodic(const Duration(milliseconds: 220), (_) async {
       if (token != _sessionToken || !_neuralActive || _pollInFlight || api == null) return;
       _pollInFlight = true;
@@ -172,6 +218,10 @@ class PlatformSttService implements SttService {
           notifiedSpeech = true;
           _activePhaseCallback?.call('speech_detected');
         }
+        if (res['recording'] == false && res['completed'] != true && !notifiedTranscribing) {
+          notifiedTranscribing = true;
+          _activePhaseCallback?.call('transcribing');
+        }
 
         if (res['completed'] == true) {
           _cancelPolling();
@@ -180,7 +230,7 @@ class PlatformSttService implements SttService {
           final cleaned = TextNormalizer.sanitizeTranscriptForLanguage(raw, _activeLocale);
           final stopResult = SttStopResult(
             transcript: cleaned,
-            engine: res['engine'] as String? ?? 'faster-whisper-small',
+            engine: res['engine'] as String? ?? 'whisper-cpp',
             lowVolumeWarning: res['low_volume_warning'] as bool? ?? false,
             micLevel: (res['mic_level'] as num?)?.toDouble() ?? 0.0,
             stopReason: res['stop_reason'] as String? ?? 'silence_timeout',
@@ -191,7 +241,50 @@ class PlatformSttService implements SttService {
           _activeAutoStopCallback?.call(stopResult);
         }
       } catch (_) {
-        // Keep polling gracefully on transient error.
+      } finally {
+        _pollInFlight = false;
+      }
+    });
+  }
+
+  void _startWinNativePolling(int token) {
+    var notifiedSpeech = false;
+    _pollTimer = Timer.periodic(const Duration(milliseconds: 220), (_) async {
+      if (token != _sessionToken || !_winNativeActive || _pollInFlight) return;
+      _pollInFlight = true;
+      try {
+        final st = await _windowsBridge.pollNativeMicRecording();
+        if (token != _sessionToken) return;
+
+        if (st['speech_detected'] == true && !notifiedSpeech) {
+          notifiedSpeech = true;
+          _activePhaseCallback?.call('speech_detected');
+        }
+
+        if (st['completed'] == true) {
+          _cancelPolling();
+          _winNativeActive = false;
+          _activePhaseCallback?.call('transcribing');
+          final wavPath = st['wav_path'] as String? ?? '';
+          final transcript = await WindowsNativeWhisperStt.instance.transcribeWavFile(
+            wavPath,
+            lang: _activeLocale,
+          );
+          final cleaned = transcript ?? '';
+          if (cleaned.isNotEmpty) {
+            _activeCallback?.call(cleaned, true);
+          }
+          _activeAutoStopCallback?.call(
+            SttStopResult(
+              transcript: cleaned,
+              engine: 'whisper-cpp-base-q5_1',
+              lowVolumeWarning: st['low_volume_warning'] as bool? ?? false,
+              micLevel: (st['mic_level'] as num?)?.toDouble() ?? 0.0,
+              stopReason: st['stop_reason'] as String? ?? 'silence_timeout',
+            ),
+          );
+        }
+      } catch (_) {
       } finally {
         _pollInFlight = false;
       }
@@ -298,7 +391,7 @@ class PlatformSttService implements SttService {
     _sessionToken++;
     _cancelPolling();
 
-    // 1. Windows Neural Whisper stop
+    // 1. Backend / Embedded `/api/stt/record/stop`
     if (_neuralActive && api != null) {
       _neuralActive = false;
       final res = await api!.stopSttRecording();
@@ -308,7 +401,7 @@ class PlatformSttService implements SttService {
         _activeCallback?.call(cleaned, true);
         return SttStopResult(
           transcript: cleaned,
-          engine: res['engine'] as String? ?? 'faster-whisper-small',
+          engine: res['engine'] as String? ?? 'whisper-cpp',
           lowVolumeWarning: res['low_volume_warning'] as bool? ?? false,
           micLevel: (res['mic_level'] as num?)?.toDouble() ?? 0.0,
           stopReason: res['stop_reason'] as String? ?? 'manual_stop',
@@ -317,12 +410,34 @@ class PlatformSttService implements SttService {
       return null;
     }
 
-    // 2. Android MediaRecorder stop -> upload base64 m4a to Whisper backend
+    // 2. Direct Win32 waveIn + whisper.cpp CLI stop
+    if (_winNativeActive) {
+      _winNativeActive = false;
+      final st = await _windowsBridge.stopNativeMicRecording();
+      final wavPath = st['wav_path'] as String? ?? '';
+      final transcript = await WindowsNativeWhisperStt.instance.transcribeWavFile(
+        wavPath,
+        lang: _activeLocale,
+      );
+      final cleaned = transcript ?? '';
+      if (cleaned.isNotEmpty) {
+        _activeCallback?.call(cleaned, true);
+      }
+      return SttStopResult(
+        transcript: cleaned,
+        engine: 'whisper-cpp-base-q5_1',
+        lowVolumeWarning: st['low_volume_warning'] as bool? ?? false,
+        micLevel: (st['mic_level'] as num?)?.toDouble() ?? 0.0,
+        stopReason: st['stop_reason'] as String? ?? 'manual_stop',
+      );
+    }
+
+    // 3. Android MediaRecorder stop
     if (_androidRecording) {
       return _stopAndroidAndTranscribe();
     }
 
-    // 3. Offline plugin stop
+    // 4. Offline plugin stop
     if (_speech != null) {
       try {
         await _speech!.stop();
@@ -334,11 +449,18 @@ class PlatformSttService implements SttService {
 
 class NoopSttService implements SttService {
   final bool shouldStartSucceed;
+  final String? failureMessage;
   void Function(String text, bool isFinal)? _lastOnResult;
   void Function(String phase)? _lastOnPhaseChanged;
   void Function(SttStopResult? result)? _lastOnAutoStopped;
 
-  NoopSttService({this.shouldStartSucceed = false});
+  NoopSttService({
+    this.shouldStartSucceed = false,
+    this.failureMessage,
+  });
+
+  @override
+  String? get lastError => failureMessage;
 
   @override
   bool get isListening => false;

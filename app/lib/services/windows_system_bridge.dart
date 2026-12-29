@@ -59,6 +59,8 @@ class WindowsSystemBridge {
     required String nudgeMessage,
     required bool isPreview,
   })? onShowGameAlert;
+  final Future<({bool ok, int durationMs, int errorCode})> Function(String path)? onPlayAudioFile;
+  final Future<bool> Function()? onStopAudioFile;
 
   const WindowsSystemBridge({
     this.onGetStatus,
@@ -66,6 +68,8 @@ class WindowsSystemBridge {
     this.onShowFromTray,
     this.onUpdateTooltip,
     this.onShowGameAlert,
+    this.onPlayAudioFile,
+    this.onStopAudioFile,
   });
 
   bool get _isWindows => !kIsWeb && Platform.isWindows;
@@ -157,5 +161,106 @@ class WindowsSystemBridge {
     } catch (_) {
       return null;
     }
+  }
+
+  Future<({bool ok, int durationMs, int errorCode})> playAudioFile(String path) async {
+    if (onPlayAudioFile != null) return onPlayAudioFile!(path);
+    if (!_isWindows) return (ok: false, durationMs: 0, errorCode: -1);
+    try {
+      final res = await _channel.invokeMapMethod<dynamic, dynamic>('playAudioFile', {'path': path});
+      if (res != null) {
+        return (
+          ok: res['ok'] as bool? ?? false,
+          durationMs: (res['duration_ms'] as num?)?.toInt() ?? 0,
+          errorCode: (res['error_code'] as num?)?.toInt() ?? 0,
+        );
+      }
+    } catch (_) {}
+    return (ok: false, durationMs: 0, errorCode: -1);
+  }
+
+  Future<bool> stopAudioFile() async {
+    if (onStopAudioFile != null) return onStopAudioFile!();
+    if (!_isWindows) return false;
+    try {
+      return await _channel.invokeMethod<bool>('stopAudioFile') ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<Map<String, dynamic>> getAudioPlaybackStatus() async {
+    if (!_isWindows) return const {'playing': false, 'mode': 'unsupported'};
+    try {
+      final res = await _channel.invokeMapMethod<dynamic, dynamic>('getAudioPlaybackStatus');
+      if (res != null) {
+        return {
+          'playing': res['playing'] as bool? ?? false,
+          'mode': res['mode'] as String? ?? 'stopped',
+        };
+      }
+    } catch (_) {}
+    return const {'playing': false, 'mode': 'error'};
+  }
+
+  Future<int> getNativeMicDeviceCount() async {
+    if (!_isWindows) return 0;
+    try {
+      return await _channel.invokeMethod<int>('getNativeMicDeviceCount') ?? 0;
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  Future<bool> openMicPrivacySettings() async {
+    if (!_isWindows) return false;
+    try {
+      return await _channel.invokeMethod<bool>('openMicPrivacySettings') ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<Map<String, dynamic>> startNativeMicRecording({
+    required String outputPath,
+    int maxSeconds = 15,
+    double silenceTimeoutSec = 2.0,
+    double noSpeechTimeoutSec = 6.0,
+  }) async {
+    if (!_isWindows) return const {'ok': false, 'error_code': -1, 'device_count': 0};
+    try {
+      final res = await _channel.invokeMapMethod<dynamic, dynamic>('startNativeMicRecording', {
+        'output_path': outputPath,
+        'max_seconds': maxSeconds,
+        'silence_timeout_sec': silenceTimeoutSec,
+        'no_speech_timeout_sec': noSpeechTimeoutSec,
+      });
+      if (res != null) {
+        return {
+          'ok': res['ok'] as bool? ?? false,
+          'error_code': (res['error_code'] as num?)?.toInt() ?? 0,
+          'device_count': (res['device_count'] as num?)?.toInt() ?? 0,
+        };
+      }
+    } catch (_) {}
+    return const {'ok': false, 'error_code': -1, 'device_count': 0};
+  }
+
+  Future<Map<String, dynamic>> pollNativeMicRecording() async {
+    if (!_isWindows) return const {'recording': false, 'completed': false};
+    try {
+      final res = await _channel.invokeMapMethod<dynamic, dynamic>('pollNativeMicRecording');
+      if (res != null) return Map<String, dynamic>.from(res);
+    } catch (_) {}
+    return const {'recording': false, 'completed': false};
+  }
+
+  Future<Map<String, dynamic>> stopNativeMicRecording() async {
+    if (!_isWindows) return const {'recording': false, 'completed': false};
+    try {
+      final res = await _channel.invokeMapMethod<dynamic, dynamic>('stopNativeMicRecording');
+      if (res != null) return Map<String, dynamic>.from(res);
+    } catch (_) {}
+    return const {'recording': false, 'completed': false};
   }
 }

@@ -278,6 +278,129 @@ bool FlutterWindow::OnCreate() {
               });
           return;
         }
+        if (method == "playAudioFile") {
+          std::wstring path;
+          const auto* args =
+              std::get_if<flutter::EncodableMap>(call.arguments());
+          if (args != nullptr) {
+            auto it = args->find(flutter::EncodableValue("path"));
+            if (it != args->end()) {
+              if (const auto* s = std::get_if<std::string>(&it->second)) {
+                path = Utf8ToWide(*s);
+              }
+            }
+          }
+          int duration_ms = 0;
+          int err_code = 0;
+          bool ok = PlayNativeAudio(path, &duration_ms, &err_code);
+          flutter::EncodableMap resp;
+          resp[flutter::EncodableValue("ok")] = flutter::EncodableValue(ok);
+          resp[flutter::EncodableValue("duration_ms")] =
+              flutter::EncodableValue(duration_ms);
+          resp[flutter::EncodableValue("error_code")] =
+              flutter::EncodableValue(err_code);
+          result->Success(flutter::EncodableValue(resp));
+          return;
+        }
+        if (method == "stopAudioFile") {
+          StopNativeAudio();
+          result->Success(flutter::EncodableValue(true));
+          return;
+        }
+        if (method == "getAudioPlaybackStatus") {
+          bool playing = false;
+          std::string mode = "stopped";
+          if (!active_mci_alias_.empty()) {
+            wchar_t ret[64] = {0};
+            std::wstring cmd = L"status " + active_mci_alias_ + L" mode";
+            if (::mciSendStringW(cmd.c_str(), ret, 63, nullptr) == 0) {
+              mode = WideToUtf8(std::wstring(ret));
+              playing = (mode == "playing");
+            }
+          }
+          flutter::EncodableMap resp;
+          resp[flutter::EncodableValue("playing")] =
+              flutter::EncodableValue(playing);
+          resp[flutter::EncodableValue("mode")] = flutter::EncodableValue(mode);
+          result->Success(flutter::EncodableValue(resp));
+          return;
+        }
+        if (method == "getNativeMicDeviceCount") {
+          result->Success(flutter::EncodableValue(MicRecorder::GetDeviceCount()));
+          return;
+        }
+        if (method == "openMicPrivacySettings") {
+          ::ShellExecuteW(nullptr, L"open", L"ms-settings:privacy-microphone",
+                          nullptr, nullptr, SW_SHOWNORMAL);
+          result->Success(flutter::EncodableValue(true));
+          return;
+        }
+        if (method == "startNativeMicRecording") {
+          std::wstring wav_path;
+          int max_seconds = 15;
+          double silence_timeout_sec = 2.0;
+          double no_speech_timeout_sec = 6.0;
+          const auto* args =
+              std::get_if<flutter::EncodableMap>(call.arguments());
+          if (args != nullptr) {
+            auto it_p = args->find(flutter::EncodableValue("output_path"));
+            if (it_p != args->end()) {
+              if (const auto* s = std::get_if<std::string>(&it_p->second)) {
+                wav_path = Utf8ToWide(*s);
+              }
+            }
+            auto it_m = args->find(flutter::EncodableValue("max_seconds"));
+            if (it_m != args->end()) {
+              if (const auto* v = std::get_if<int32_t>(&it_m->second)) {
+                max_seconds = static_cast<int>(*v);
+              }
+            }
+            auto it_s = args->find(flutter::EncodableValue("silence_timeout_sec"));
+            if (it_s != args->end()) {
+              if (const auto* d = std::get_if<double>(&it_s->second)) {
+                silence_timeout_sec = *d;
+              }
+            }
+            auto it_n =
+                args->find(flutter::EncodableValue("no_speech_timeout_sec"));
+            if (it_n != args->end()) {
+              if (const auto* d = std::get_if<double>(&it_n->second)) {
+                no_speech_timeout_sec = *d;
+              }
+            }
+          }
+          if (!mic_recorder_) {
+            mic_recorder_ = std::make_unique<MicRecorder>();
+          }
+          int err_code = 0;
+          bool ok = mic_recorder_->Start(wav_path, max_seconds,
+                                         silence_timeout_sec,
+                                         no_speech_timeout_sec, &err_code);
+          flutter::EncodableMap resp;
+          resp[flutter::EncodableValue("ok")] = flutter::EncodableValue(ok);
+          resp[flutter::EncodableValue("error_code")] =
+              flutter::EncodableValue(err_code);
+          resp[flutter::EncodableValue("device_count")] =
+              flutter::EncodableValue(MicRecorder::GetDeviceCount());
+          result->Success(flutter::EncodableValue(resp));
+          return;
+        }
+        if (method == "pollNativeMicRecording") {
+          MicPollStatus st;
+          if (mic_recorder_) {
+            st = mic_recorder_->Poll();
+          }
+          result->Success(flutter::EncodableValue(MicPollToMap(st)));
+          return;
+        }
+        if (method == "stopNativeMicRecording") {
+          MicPollStatus st;
+          if (mic_recorder_) {
+            st = mic_recorder_->Stop();
+          }
+          result->Success(flutter::EncodableValue(MicPollToMap(st)));
+          return;
+        }
         if (method == "updateTrayTooltip") {
           const auto* args =
               std::get_if<flutter::EncodableMap>(call.arguments());
@@ -313,6 +436,8 @@ bool FlutterWindow::OnCreate() {
 }
 
 void FlutterWindow::OnDestroy() {
+  StopNativeAudio();
+  mic_recorder_.reset();
   game_alert_window_.reset();
   RemoveTrayIcon();
   system_channel_ = nullptr;
@@ -442,6 +567,96 @@ void FlutterWindow::ShowTrayContextMenu() {
       ::DestroyWindow(hwnd);
     }
   }
+}
+
+flutter::EncodableMap FlutterWindow::MicPollToMap(const MicPollStatus& st) {
+  flutter::EncodableMap map;
+  map[flutter::EncodableValue("recording")] =
+      flutter::EncodableValue(st.recording);
+  map[flutter::EncodableValue("completed")] =
+      flutter::EncodableValue(st.completed);
+  map[flutter::EncodableValue("speech_detected")] =
+      flutter::EncodableValue(st.speech_detected);
+  map[flutter::EncodableValue("silence_elapsed_sec")] =
+      flutter::EncodableValue(st.silence_elapsed_sec);
+  map[flutter::EncodableValue("live_level")] =
+      flutter::EncodableValue(st.live_level);
+  map[flutter::EncodableValue("mic_level")] =
+      flutter::EncodableValue(st.mic_level);
+  map[flutter::EncodableValue("low_volume_warning")] =
+      flutter::EncodableValue(st.low_volume_warning);
+  map[flutter::EncodableValue("stop_reason")] =
+      flutter::EncodableValue(st.stop_reason);
+  map[flutter::EncodableValue("wav_path")] =
+      flutter::EncodableValue(WideToUtf8(st.wav_path));
+  return map;
+}
+
+void FlutterWindow::StopNativeAudio() {
+  ::PlaySoundW(nullptr, nullptr, 0);
+  if (!active_mci_alias_.empty()) {
+    std::wstring stop_cmd = L"stop " + active_mci_alias_;
+    std::wstring close_cmd = L"close " + active_mci_alias_;
+    ::mciSendStringW(stop_cmd.c_str(), nullptr, 0, nullptr);
+    ::mciSendStringW(close_cmd.c_str(), nullptr, 0, nullptr);
+    active_mci_alias_.clear();
+  }
+}
+
+bool FlutterWindow::PlayNativeAudio(const std::wstring& path,
+                                    int* out_duration_ms, int* out_err) {
+  StopNativeAudio();
+  if (out_duration_ms != nullptr) {
+    *out_duration_ms = 0;
+  }
+  if (out_err != nullptr) {
+    *out_err = 0;
+  }
+
+  if (path.empty() ||
+      ::GetFileAttributesW(path.c_str()) == INVALID_FILE_ATTRIBUTES) {
+    if (out_err != nullptr) {
+      *out_err = ERROR_FILE_NOT_FOUND;
+    }
+    return false;
+  }
+
+  const std::wstring alias = L"hs_tts_" + std::to_wstring(++mci_seq_);
+  const std::wstring open_cmd =
+      L"open \"" + path + L"\" type mpegvideo alias " + alias;
+  MCIERROR rc = ::mciSendStringW(open_cmd.c_str(), nullptr, 0, nullptr);
+  if (rc != 0) {
+    const std::wstring close_cmd = L"close " + alias;
+    ::mciSendStringW(close_cmd.c_str(), nullptr, 0, nullptr);
+    if (out_err != nullptr) {
+      *out_err = static_cast<int>(rc);
+    }
+    return false;
+  }
+
+  const std::wstring fmt_cmd = L"set " + alias + L" time format milliseconds";
+  ::mciSendStringW(fmt_cmd.c_str(), nullptr, 0, nullptr);
+
+  wchar_t len_buf[64] = {0};
+  const std::wstring len_cmd = L"status " + alias + L" length";
+  if (::mciSendStringW(len_cmd.c_str(), len_buf, 63, nullptr) == 0 &&
+      out_duration_ms != nullptr) {
+    *out_duration_ms = _wtoi(len_buf);
+  }
+
+  const std::wstring play_cmd = L"play " + alias;
+  rc = ::mciSendStringW(play_cmd.c_str(), nullptr, 0, nullptr);
+  if (rc != 0) {
+    const std::wstring close_cmd = L"close " + alias;
+    ::mciSendStringW(close_cmd.c_str(), nullptr, 0, nullptr);
+    if (out_err != nullptr) {
+      *out_err = static_cast<int>(rc);
+    }
+    return false;
+  }
+
+  active_mci_alias_ = alias;
+  return true;
 }
 
 flutter::EncodableMap FlutterWindow::BuildSystemStatusMap() {

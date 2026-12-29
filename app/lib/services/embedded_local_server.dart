@@ -9,19 +9,31 @@ import '../models/presets.dart';
 import 'edge_neural_tts.dart';
 import 'gpu_model_recommender.dart';
 import 'text_normalizer.dart';
+import 'windows_native_stt.dart';
+import 'windows_system_bridge.dart';
 
 class EmbeddedLocalServer {
   final String? storagePath;
   final List<Map<String, dynamic>>? initialQuestions;
+  final bool enableWhisperWarmup;
   HttpServer? _server;
   int _port = 0;
 
   Map<String, dynamic> _state = {};
   final Random _rng = Random();
 
+  // STT session state (memoized per session so concurrent polls never transcribe twice)
+  final WindowsSystemBridge _windowsBridge = const WindowsSystemBridge();
+  int _sttSessionId = 0;
+  String _sttLang = 'ja-JP';
+  bool _sttTranscribing = false;
+  Map<String, dynamic>? _sttFinalizedResult;
+  int _sttFinalizedSessionId = -1;
+
   EmbeddedLocalServer({
     this.storagePath,
     this.initialQuestions,
+    this.enableWhisperWarmup = true,
   });
 
   bool get isRunning => _server != null;
@@ -51,6 +63,9 @@ class EmbeddedLocalServer {
     }
     _port = _server!.port;
     _server!.listen(_handleRequest, onError: (_) {});
+    if (enableWhisperWarmup && Platform.isWindows) {
+      unawaited(WindowsNativeWhisperStt.instance.warmupInBackground());
+    }
     return true;
   }
 
@@ -88,7 +103,7 @@ class EmbeddedLocalServer {
     }
 
     _state = {
-      'version': '1.0.6',
+      'version': '1.0.7',
       'questions': questions,
       'materials': _defaultMaterials(),
       'attempts': <Map<String, dynamic>>[],
@@ -455,7 +470,7 @@ class EmbeddedLocalServer {
         await _sendJson(req.response, 200, {
           'status': 'ok',
           'mode': 'embedded_dart',
-          'version': '1.0.6',
+          'version': '1.0.7',
           'ollama_installed': ollama.ollamaInstalled,
           'ollama_available': ollama.ollamaAvailable,
           'ollama_model': ollama.ollamaModel,
@@ -1205,11 +1220,168 @@ class EmbeddedLocalServer {
         return;
       }
 
-      if (path.startsWith('/api/stt/')) {
-        await _sendJson(req.response, 503, {
-          'error': 'stt_unavailable',
-          'fallback': 'os_speech_to_text',
+      if (path == '/api/stt/status' && method == 'GET') {
+        final cli = await WindowsNativeWhisperStt.findWhisperCli();
+        final modelReady = await WindowsNativeWhisperStt.instance.isModelReady();
+        final devCount = await _windowsBridge.getNativeMicDeviceCount();
+        await _sendJson(req.response, 200, {
+          'ok': true,
+          'engine': 'whisper-cpp-base-q5_1',
+          'cli_found': cli != null,
+          'model_ready': modelReady,
+          'mic_device_count': devCount,
+          'download_progress': WindowsNativeWhisperStt.instance.downloadProgress.value,
         });
+        return;
+      }
+
+      if (path == '/api/stt/record/start' && method == 'POST') {
+        final body = await _readJsonBody(req);
+        _sttLang = body['lang'] as String? ?? 'ja-JP';
+        final maxSec = (body['max_seconds'] as num?)?.toInt() ?? 15;
+        final silenceSec = (body['silence_timeout_sec'] as num?)?.toDouble() ?? 2.0;
+        final sid = ++_sttSessionId;
+        _sttTranscribing = false;
+        _sttFinalizedResult = null;
+        _sttFinalizedSessionId = -1;
+
+        final wavPath =
+            '${Directory.systemTemp.path}${Platform.pathSeparator}hs_srv_mic_$sid.wav';
+        final startRes = await _windowsBridge.startNativeMicRecording(
+          outputPath: wavPath,
+          maxSeconds: maxSec,
+          silenceTimeoutSec: silenceSec,
+        );
+        if (startRes['ok'] == true) {
+          await _sendJson(req.response, 200, {'ok': true, 'session_id': sid});
+        } else {
+          await _sendJson(req.response, 503, {
+            'ok': false,
+            'error': 'mic_open_failed',
+            'error_code': startRes['error_code'],
+            'device_count': startRes['device_count'],
+          });
+        }
+        return;
+      }
+
+      if (path == '/api/stt/record/poll' && method == 'GET') {
+        final sid = _sttSessionId;
+        if (_sttFinalizedSessionId == sid && _sttFinalizedResult != null) {
+          await _sendJson(req.response, 200, _sttFinalizedResult!);
+          return;
+        }
+        final st = await _windowsBridge.pollNativeMicRecording();
+        final completed = st['completed'] == true;
+        if (!completed) {
+          await _sendJson(req.response, 200, {
+            'ok': true,
+            'recording': st['recording'] == true,
+            'completed': false,
+            'speech_detected': st['speech_detected'] == true,
+            'silence_elapsed_sec': st['silence_elapsed_sec'] ?? 0.0,
+            'live_level': st['live_level'] ?? 0.0,
+          });
+          return;
+        }
+
+        if (_sttTranscribing) {
+          await _sendJson(req.response, 200, {
+            'ok': true,
+            'recording': false,
+            'completed': false,
+            'speech_detected': st['speech_detected'] == true,
+            'silence_elapsed_sec': st['silence_elapsed_sec'] ?? 0.0,
+            'live_level': 0.0,
+          });
+          return;
+        }
+
+        _sttTranscribing = true;
+        try {
+          final wavPath = st['wav_path'] as String? ?? '';
+          final transcript = await WindowsNativeWhisperStt.instance.transcribeWavFile(
+            wavPath,
+            lang: _sttLang,
+          );
+          final result = {
+            'ok': true,
+            'recording': false,
+            'completed': true,
+            'transcript': transcript ?? '',
+            'engine': 'whisper-cpp-base-q5_1',
+            'low_volume_warning': st['low_volume_warning'] == true,
+            'mic_level': st['mic_level'] ?? 0.0,
+            'stop_reason': st['stop_reason'] ?? 'silence_timeout',
+          };
+          _sttFinalizedSessionId = sid;
+          _sttFinalizedResult = result;
+          await _sendJson(req.response, 200, result);
+        } finally {
+          _sttTranscribing = false;
+        }
+        return;
+      }
+
+      if (path == '/api/stt/record/stop' && method == 'POST') {
+        final sid = _sttSessionId;
+        if (_sttFinalizedSessionId == sid && _sttFinalizedResult != null) {
+          await _sendJson(req.response, 200, _sttFinalizedResult!);
+          return;
+        }
+        final st = await _windowsBridge.stopNativeMicRecording();
+        final wavPath = st['wav_path'] as String? ?? '';
+        final transcript = await WindowsNativeWhisperStt.instance.transcribeWavFile(
+          wavPath,
+          lang: _sttLang,
+        );
+        final result = {
+          'ok': true,
+          'recording': false,
+          'completed': true,
+          'transcript': transcript ?? '',
+          'engine': 'whisper-cpp-base-q5_1',
+          'low_volume_warning': st['low_volume_warning'] == true,
+          'mic_level': st['mic_level'] ?? 0.0,
+          'stop_reason': st['stop_reason'] ?? 'manual_stop',
+        };
+        _sttFinalizedSessionId = sid;
+        _sttFinalizedResult = result;
+        await _sendJson(req.response, 200, result);
+        return;
+      }
+
+      if (path == '/api/stt/transcribe' && method == 'POST') {
+        final body = await _readJsonBody(req);
+        final b64 = body['audio_base64'] as String? ?? '';
+        final lang = body['lang'] as String? ?? 'ja-JP';
+        if (b64.isEmpty) {
+          await _sendJson(req.response, 400, {'ok': false, 'error': 'empty_audio'});
+          return;
+        }
+        final tmpWav = File(
+          '${Directory.systemTemp.path}${Platform.pathSeparator}hs_upload_${DateTime.now().millisecondsSinceEpoch}.wav',
+        );
+        try {
+          await tmpWav.writeAsBytes(base64Decode(b64), flush: true);
+          final transcript = await WindowsNativeWhisperStt.instance.transcribeWavFile(
+            tmpWav.path,
+            lang: lang,
+          );
+          if (transcript == null) {
+            await _sendJson(req.response, 503, {'ok': false, 'error': 'whisper_unavailable'});
+            return;
+          }
+          await _sendJson(req.response, 200, {
+            'ok': true,
+            'transcript': transcript,
+            'engine': 'whisper-cpp-base-q5_1',
+          });
+        } finally {
+          if (await tmpWav.exists()) {
+            await tmpWav.delete();
+          }
+        }
         return;
       }
 

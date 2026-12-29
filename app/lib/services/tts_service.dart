@@ -1,28 +1,12 @@
 import 'dart:async';
-import 'dart:ffi';
 import 'dart:io' show File, Platform;
 import 'dart:typed_data';
-import 'package:ffi/ffi.dart';
 import 'package:flutter/foundation.dart' show ValueListenable, ValueNotifier, kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'api_client.dart';
 import 'edge_neural_tts.dart';
-
-typedef _PlaySoundWNative = Int32 Function(Pointer<Utf16> pszSound, IntPtr hmod, Uint32 fdwSound);
-typedef _PlaySoundWDart = int Function(Pointer<Utf16> pszSound, int hmod, int fdwSound);
-typedef _MciSendStringWNative = Uint32 Function(
-  Pointer<Utf16> lpstrCommand,
-  Pointer<Utf16> lpstrReturnString,
-  Uint32 uReturnLength,
-  IntPtr hwndCallback,
-);
-typedef _MciSendStringWDart = int Function(
-  Pointer<Utf16> lpstrCommand,
-  Pointer<Utf16> lpstrReturnString,
-  int uReturnLength,
-  int hwndCallback,
-);
+import 'windows_system_bridge.dart';
 
 enum TtsAudioPhase { idle, loading, playing }
 
@@ -85,18 +69,19 @@ abstract class TtsService {
 class PlatformTtsService implements TtsService {
   static const MethodChannel _channel = MethodChannel('com.hardstudy/gate');
   final ApiClient? api;
+  final WindowsSystemBridge _windowsBridge;
   final ValueNotifier<TtsPlaybackState> _state = ValueNotifier(const TtsPlaybackState());
   final Map<String, Future<File?>> _inflight = {};
 
   FlutterTts? _tts;
   bool _unavailable = false;
-  DynamicLibrary? _winmm;
-  _PlaySoundWDart? _playSoundW;
-  _MciSendStringWDart? _mciSendStringW;
   int _playToken = 0;
   Timer? _playbackTimer;
 
-  PlatformTtsService({this.api});
+  PlatformTtsService({
+    this.api,
+    WindowsSystemBridge? windowsBridge,
+  }) : _windowsBridge = windowsBridge ?? const WindowsSystemBridge();
 
   @override
   ValueListenable<TtsPlaybackState> get playbackState => _state;
@@ -192,7 +177,7 @@ class PlatformTtsService implements TtsService {
 
     final token = ++_playToken;
     _playbackTimer?.cancel();
-    _stopNativeOnly();
+    await _stopNativeOnly();
 
     if (!kIsWeb) {
       final keyHex = ttsSha256KeyHex(clean, normalizedLang, clampedRate);
@@ -223,8 +208,9 @@ class PlatformTtsService implements TtsService {
             rate: clampedRate,
             duration: dur,
           );
-          _playbackTimer = Timer(dur, () {
+          _playbackTimer = Timer(dur + const Duration(milliseconds: 80), () {
             if (_playToken == token) {
+              unawaited(_stopNativeOnly());
               _state.value = const TtsPlaybackState();
             }
           });
@@ -264,6 +250,7 @@ class PlatformTtsService implements TtsService {
         return false;
       }
 
+      await _tts!.stop();
       await _tts!.setVoice(matchedVoice);
       await _tts!.setSpeechRate((0.48 * clampedRate).clamp(0.25, 0.9));
       if (token != _playToken) return false;
@@ -291,7 +278,12 @@ class PlatformTtsService implements TtsService {
 
   Future<({bool ok, Duration? duration})> _playNativeMp3(String path) async {
     if (Platform.isWindows) {
-      return _playMp3WindowsMci(path);
+      // Runs mciSendStringW on the Win32 STA Main Platform Thread (fixes MCIERR_DRIVER_INTERNAL 266!)
+      final res = await _windowsBridge.playAudioFile(path);
+      return (
+        ok: res.ok,
+        duration: res.durationMs > 0 ? Duration(milliseconds: res.durationMs.clamp(500, 30000)) : null,
+      );
     }
     if (Platform.isAndroid) {
       try {
@@ -304,75 +296,22 @@ class PlatformTtsService implements TtsService {
     return (ok: false, duration: null);
   }
 
-  String _mciSend(String command) {
-    _winmm ??= DynamicLibrary.open('winmm.dll');
-    _mciSendStringW ??= _winmm!.lookupFunction<_MciSendStringWNative, _MciSendStringWDart>('mciSendStringW');
-    final cmdPtr = command.toNativeUtf16();
-    final retPtr = calloc<Uint16>(256).cast<Utf16>();
+  Future<void> _stopNativeOnly() async {
+    if (kIsWeb) return;
     try {
-      final rc = _mciSendStringW!(cmdPtr, retPtr, 255, 0);
-      if (rc != 0) return '__ERR_$rc';
-      return retPtr.toDartString().trim();
-    } finally {
-      calloc.free(cmdPtr);
-      calloc.free(retPtr);
-    }
-  }
-
-  ({bool ok, Duration? duration}) _playMp3WindowsMci(String path) {
-    try {
-      _mciSend('close hardstudy_tts');
-      final openRes = _mciSend('open "$path" type mpegvideo alias hardstudy_tts');
-      if (openRes.startsWith('__ERR_')) {
-        return (ok: false, duration: null);
+      if (Platform.isWindows) {
+        await _windowsBridge.stopAudioFile();
+      } else if (Platform.isAndroid) {
+        await _channel.invokeMethod<void>('stopAudioFile');
       }
-      _mciSend('set hardstudy_tts time format milliseconds');
-      final lenStr = _mciSend('status hardstudy_tts length');
-      final ms = int.tryParse(lenStr);
-      final playRes = _mciSend('play hardstudy_tts');
-      if (playRes.startsWith('__ERR_')) {
-        return (ok: false, duration: null);
-      }
-      return (
-        ok: true,
-        duration: (ms != null && ms > 0) ? Duration(milliseconds: ms.clamp(500, 30000)) : null,
-      );
-    } catch (_) {
-      return (ok: false, duration: null);
-    }
-  }
-
-  void _stopNativeOnly() {
-    if (!kIsWeb) {
-      try {
-        if (Platform.isWindows) {
-          if (_mciSendStringW != null) {
-            _mciSend('close hardstudy_tts');
-          }
-          if (_playSoundW != null) {
-            _playSoundW!(nullptr, 0, 0);
-          } else {
-            _winmm ??= DynamicLibrary.open('winmm.dll');
-            _playSoundW = _winmm!.lookupFunction<_PlaySoundWNative, _PlaySoundWDart>('PlaySoundW');
-            _playSoundW!(nullptr, 0, 0);
-          }
-        }
-      } catch (_) {}
-    }
+    } catch (_) {}
   }
 
   @override
   Future<void> stop() async {
     _playToken++;
     _playbackTimer?.cancel();
-    _stopNativeOnly();
-    if (!kIsWeb) {
-      try {
-        if (Platform.isAndroid) {
-          await _channel.invokeMethod<void>('stopAudioFile');
-        }
-      } catch (_) {}
-    }
+    await _stopNativeOnly();
     if (_tts != null) {
       try {
         await _tts!.stop();

@@ -7,10 +7,15 @@
 #include <flutter/method_channel.h>
 #include <flutter/standard_method_codec.h>
 
+#include <windows.h>
+#include <mmsystem.h>
+
+#include <cstdint>
 #include <memory>
 #include <string>
 
 #include "game_alert_window.h"
+#include "mic_recorder.h"
 #include "win32_window.h"
 
 // A window that hosts a Flutter view with Windows startup registration and
@@ -38,11 +43,19 @@ class FlutterWindow : public Win32Window {
   void RestoreFromTray();
   void ShowTrayContextMenu();
   flutter::EncodableMap BuildSystemStatusMap();
+  void StopNativeAudio();
+  bool PlayNativeAudio(const std::wstring& path, int* out_duration_ms,
+                       int* out_err);
+  flutter::EncodableMap MicPollToMap(const MicPollStatus& st);
 
   flutter::DartProject project_;
   std::unique_ptr<flutter::FlutterViewController> flutter_controller_;
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> system_channel_;
   std::unique_ptr<GameAlertWindow> game_alert_window_;
+  std::unique_ptr<MicRecorder> mic_recorder_;
+
+  std::wstring active_mci_alias_;
+  uint64_t mci_seq_ = 0;
 
   bool start_in_background_ = false;
   bool allow_quit_ = false;

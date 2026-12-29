@@ -1571,6 +1571,51 @@ class _SettingsTabState extends State<SettingsTab> {
                 icon: const Icon(Icons.volume_up_rounded, size: 15),
                 label: const Text('🔊 영어 음성 테스트', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
               ),
+              OutlinedButton.icon(
+                key: const Key('test_stt_mic_button'),
+                onPressed: () async {
+                  final messenger = ScaffoldMessenger.of(context);
+                  messenger.showSnackBar(
+                    const SnackBar(content: Text('3초간 마이크(STT) 테스트를 시작합니다. 말씀해 보세요!')),
+                  );
+                  final started = await widget.controller.stt.startListening(
+                    localeId: 'en-US',
+                    onResult: (_, _) {},
+                  );
+                  if (!mounted) return;
+                  if (!started) {
+                    messenger.showSnackBar(
+                      SnackBar(
+                        content: Text(widget.controller.stt.lastError ?? '마이크를 열 수 없습니다.'),
+                      ),
+                    );
+                    return;
+                  }
+                  await Future<void>.delayed(const Duration(seconds: 3));
+                  final stopRes = await widget.controller.stt.stopListening();
+                  if (!mounted) return;
+                  final text = stopRes?.transcript ?? '';
+                  final level = ((stopRes?.micLevel ?? 0.0) * 100).toStringAsFixed(0);
+                  messenger.showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        text.isNotEmpty
+                            ? 'STT 인식 성공: "$text" (피크 레벨 $level%)'
+                            : '음성이 감지되지 않았습니다. (피크 레벨 $level%)',
+                      ),
+                    ),
+                  );
+                },
+                style: OutlinedButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  foregroundColor: AppTheme.primary,
+                  backgroundColor: Colors.white,
+                  side: const BorderSide(color: Color(0xFF93C5FD)),
+                  padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+                ),
+                icon: const Icon(Icons.mic_rounded, size: 15),
+                label: const Text('마이크(STT) 인식 테스트', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+              ),
             ],
           ),
         ],

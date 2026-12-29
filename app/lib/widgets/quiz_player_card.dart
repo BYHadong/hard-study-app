@@ -1,9 +1,12 @@
+import 'dart:io' show Platform;
 import 'dart:math';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import '../models/api_models.dart';
 import '../services/edge_neural_tts.dart';
 import '../services/stt_service.dart';
 import '../services/tts_service.dart';
+import '../services/windows_system_bridge.dart';
 import '../theme/app_theme.dart';
 import 'ime_safe_text_field.dart';
 import 'references_card.dart';
@@ -94,6 +97,7 @@ class _QuizPlayerCardState extends State<QuizPlayerCard> {
   bool _showFurigana = false;
   bool _showBlockFurigana = true;
   bool _listeningMic = false;
+  bool _startingMic = false;
   bool _analyzingStt = false;
   double _playbackSpeed = 1.0;
   String? _sttHint;
@@ -152,6 +156,7 @@ class _QuizPlayerCardState extends State<QuizPlayerCard> {
       _showFurigana = false;
       _showBlockFurigana = widget.question.subjectCode == 'Japanese';
       _listeningMic = false;
+      _startingMic = false;
       _analyzingStt = false;
       _sttHint = null;
       _selectedChoice = null;
@@ -170,7 +175,7 @@ class _QuizPlayerCardState extends State<QuizPlayerCard> {
   }
 
   Future<void> _playTts() async {
-    if (widget.ttsService.playbackState.value.isPlaying) {
+    if (widget.ttsService.playbackState.value.isActive) {
       await widget.ttsService.stop();
       return;
     }
@@ -207,6 +212,7 @@ class _QuizPlayerCardState extends State<QuizPlayerCard> {
     if (!mounted) return;
     setState(() {
       _listeningMic = false;
+      _startingMic = false;
       _analyzingStt = false;
       if (stopRes != null) {
         if (stopRes.transcript.isNotEmpty) {
@@ -226,6 +232,7 @@ class _QuizPlayerCardState extends State<QuizPlayerCard> {
   }
 
   Future<void> _toggleMic() async {
+    if (_startingMic) return;
     final locale = widget.question.subjectCode == 'English' ? 'en-US' : 'ja-JP';
     final langLabel = locale == 'en-US' ? '영어 고정' : '일본어 고정';
 
@@ -239,6 +246,16 @@ class _QuizPlayerCardState extends State<QuizPlayerCard> {
       _applySttResult(stopRes, langLabel);
       return;
     }
+
+    // Stop any active TTS playback before opening microphone
+    if (widget.ttsService.playbackState.value.isActive) {
+      await widget.ttsService.stop();
+    }
+
+    setState(() {
+      _startingMic = true;
+      _sttHint = '마이크 준비 중... ($langLabel)';
+    });
 
     final started = await widget.sttService.startListening(
       localeId: locale,
@@ -266,16 +283,31 @@ class _QuizPlayerCardState extends State<QuizPlayerCard> {
     if (!mounted) return;
     if (started) {
       setState(() {
+        _startingMic = false;
         _listeningMic = true;
         _analyzingStt = false;
         _sttHint = '듣는 중... 말을 멈추고 2초 뒤 자동 완료 ($langLabel)';
       });
     } else {
+      final errMsg = widget.sttService.lastError ??
+          '마이크(STT)를 사용할 수 없어 아래 입력창에 직접 입력해 제출할 수 있습니다.';
       setState(() {
+        _startingMic = false;
         _listeningMic = false;
         _analyzingStt = false;
-        _sttHint = '마이크(STT)를 사용할 수 없어 아래 입력창에 직접 입력해 제출할 수 있습니다.';
+        _sttHint = errMsg;
       });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(errMsg),
+          action: (!kIsWeb && Platform.isWindows)
+              ? SnackBarAction(
+                  label: '권한 설정',
+                  onPressed: () => const WindowsSystemBridge().openMicPrivacySettings(),
+                )
+              : null,
+        ),
+      );
     }
   }
 

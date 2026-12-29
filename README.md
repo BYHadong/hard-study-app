@@ -1,21 +1,26 @@
-# Hard Study App v1.0.6
+# Hard Study App v1.0.7
 
 > 딴짓하기 전에 **독립 출처 3곳 이상 교차 검증된 문제**를 풀어야 잠금이 풀리는 로컬 AI 기반 자기계발 게이트키퍼  
 > *Local-first study gatekeeper for Chrome, Windows, and Android — powered by Ollama (`gemma4:e4b`, `keep_alive=0`) and strict 3+ independent source verification.*
 
 - **공식 소개 & 다운로드 페이지 (GitHub Pages):** https://byhadong.github.io/hard-study-app/
-- **v1.0.6 릴리스 (설치 파일 모음):** https://github.com/BYHadong/hard-study-app/releases/tag/v1.0.6
+- **v1.0.7 릴리스 (설치 파일 모음):** https://github.com/BYHadong/hard-study-app/releases/tag/v1.0.7
 
 ---
 
-## 직접 다운로드 (v1.0.6)
+## 직접 다운로드 (v1.0.7)
 
 | 플랫폼 | 파일 | 링크 |
 | :--- | :--- | :--- |
-| **Windows 설치 마법사** | `HardStudyApp-Setup-1.0.6-windows-x64.exe` | [다운로드](https://github.com/BYHadong/hard-study-app/releases/download/v1.0.6/HardStudyApp-Setup-1.0.6-windows-x64.exe) |
-| **Windows 포터블 번들** | `HardStudyApp-Portable-1.0.6-windows-x64.zip` | [다운로드](https://github.com/BYHadong/hard-study-app/releases/download/v1.0.6/HardStudyApp-Portable-1.0.6-windows-x64.zip) |
-| **Android APK** | `HardStudyApp-v1.0.6-android.apk` | [다운로드](https://github.com/BYHadong/hard-study-app/releases/download/v1.0.6/HardStudyApp-v1.0.6-android.apk) |
-| **Chrome 확장 프로그램** | `HardStudyGatekeeper-ChromeExt-1.0.6.zip` | [다운로드](https://github.com/BYHadong/hard-study-app/releases/download/v1.0.6/HardStudyGatekeeper-ChromeExt-1.0.6.zip) |
+| **Windows 설치 마법사** | `HardStudyApp-Setup-1.0.7-windows-x64.exe` | [다운로드](https://github.com/BYHadong/hard-study-app/releases/download/v1.0.7/HardStudyApp-Setup-1.0.7-windows-x64.exe) |
+| **Windows 포터블 번들** | `HardStudyApp-Portable-1.0.7-windows-x64.zip` | [다운로드](https://github.com/BYHadong/hard-study-app/releases/download/v1.0.7/HardStudyApp-Portable-1.0.7-windows-x64.zip) |
+| **Android APK** | `HardStudyApp-v1.0.7-android.apk` | [다운로드](https://github.com/BYHadong/hard-study-app/releases/download/v1.0.7/HardStudyApp-v1.0.7-android.apk) |
+| **Chrome 확장 프로그램** | `HardStudyGatekeeper-ChromeExt-1.0.7.zip` | [다운로드](https://github.com/BYHadong/hard-study-app/releases/download/v1.0.7/HardStudyGatekeeper-ChromeExt-1.0.7.zip) |
+
+### v1.0.7 주요 업데이트
+- **Win32 STA 메인 스레드 신경망 TTS 연속 재생 수정**: Dart FFI 스레드에서 발생하던 `MCIERR_DRIVER_INTERNAL (266)` 오류를 Win32 메인 플랫폼 스레드 `mciSendStringW` + 고유 별칭(`hs_tts_<seq>`)으로 해결하여 2회·3회 이상 연속 재생 및 중도 정지 후 재재생을 완벽히 지원합니다.
+- **Zero-Python 내장 `whisper.cpp` 네이티브 마이크 STT**: Windows `winmm.lib` `waveInOpen` `MicRecorder`(16 kHz, 2초 무음 자동 종료, DC/고역 통과/AGC)와 번들 `whisper-cli.exe`(`b5907`)를 연동하여 Python 서버 없이도 Windows에서 직접 영어/일본어 음성 인식이 동작합니다. 설정 화면에 `마이크(STT) 인식 테스트` 버튼도 추가했습니다.
+- **Chrome 확장 프로그램 반복 TTS 재생 수정**: 이전 `Audio` 핸들러 분리/정리 및 클릭별 새 `Audio` 인스턴스 생성으로 반복 재생 실패를 해결했습니다.
 
 ### v1.0.6 주요 업데이트
 - **Zero-Python 신경망 TTS 전면 개편 (78개 내장 MP3 팩)**: 모든 시드 일본어·영어 문항(26문항 × `0.8x/1.0x/1.2x` = 78개, `1.33 MB`)을 앱에 기본 내장하고, pure-Dart `EdgeNeuralTtsClient`(`Sec-MS-GEC v2`) 및 `EmbeddedLocalServer` `/api/tts`로 Python 서버 없이도 자연스러운 신경망 음성을 재생합니다.
