@@ -221,6 +221,63 @@ bool FlutterWindow::OnCreate() {
           result->Success(flutter::EncodableValue(true));
           return;
         }
+        if (method == "showGameAlert") {
+          GameAlertParams params;
+          const auto* args =
+              std::get_if<flutter::EncodableMap>(call.arguments());
+          if (args != nullptr) {
+            auto read_str = [args](const char* key) -> std::wstring {
+              auto it = args->find(flutter::EncodableValue(key));
+              if (it != args->end()) {
+                if (const auto* s = std::get_if<std::string>(&it->second)) {
+                  return Utf8ToWide(*s);
+                }
+              }
+              return std::wstring();
+            };
+            auto read_int = [args](const char* key) -> int {
+              auto it = args->find(flutter::EncodableValue(key));
+              if (it != args->end()) {
+                if (const auto* v = std::get_if<int32_t>(&it->second)) {
+                  return static_cast<int>(*v);
+                }
+                if (const auto* v64 = std::get_if<int64_t>(&it->second)) {
+                  return static_cast<int>(*v64);
+                }
+              }
+              return 0;
+            };
+            auto read_bool = [args](const char* key) -> bool {
+              auto it = args->find(flutter::EncodableValue(key));
+              if (it != args->end()) {
+                if (const auto* b = std::get_if<bool>(&it->second)) {
+                  return *b;
+                }
+              }
+              return false;
+            };
+            params.display_name = read_str("display_name");
+            params.exe_name = read_str("exe_name");
+            params.nudge_message = read_str("nudge_message");
+            params.today_solved = read_int("today_solved");
+            params.today_skipped = read_int("today_skipped");
+            params.defended_count = read_int("defended_count");
+            params.today_proceeded = read_int("today_proceeded");
+            params.is_preview = read_bool("is_preview");
+          }
+          if (!game_alert_window_) {
+            game_alert_window_ = std::make_unique<GameAlertWindow>();
+          }
+          auto shared_result = std::shared_ptr<
+              flutter::MethodResult<flutter::EncodableValue>>(
+              std::move(result));
+          game_alert_window_->Show(
+              GetHandle(), params,
+              [shared_result](const std::string& decision) {
+                shared_result->Success(flutter::EncodableValue(decision));
+              });
+          return;
+        }
         if (method == "updateTrayTooltip") {
           const auto* args =
               std::get_if<flutter::EncodableMap>(call.arguments());
@@ -256,6 +313,7 @@ bool FlutterWindow::OnCreate() {
 }
 
 void FlutterWindow::OnDestroy() {
+  game_alert_window_.reset();
   RemoveTrayIcon();
   system_channel_ = nullptr;
   if (flutter_controller_) {

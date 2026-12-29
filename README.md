@@ -1,21 +1,25 @@
-# Hard Study App v1.0.4
+# Hard Study App v1.0.5
 
 > 딴짓하기 전에 **독립 출처 3곳 이상 교차 검증된 문제**를 풀어야 잠금이 풀리는 로컬 AI 기반 자기계발 게이트키퍼  
 > *Local-first study gatekeeper for Chrome, Windows, and Android — powered by Ollama (`gemma4:e4b`, `keep_alive=0`) and strict 3+ independent source verification.*
 
 - **공식 소개 & 다운로드 페이지 (GitHub Pages):** https://byhadong.github.io/hard-study-app/
-- **v1.0.4 릴리스 (설치 파일 모음):** https://github.com/BYHadong/hard-study-app/releases/tag/v1.0.4
+- **v1.0.5 릴리스 (설치 파일 모음):** https://github.com/BYHadong/hard-study-app/releases/tag/v1.0.5
 
 ---
 
-## 직접 다운로드 (v1.0.4)
+## 직접 다운로드 (v1.0.5)
 
 | 플랫폼 | 파일 | 링크 |
 | :--- | :--- | :--- |
-| **Windows 설치 마법사** | `HardStudyApp-Setup-1.0.4-windows-x64.exe` | [다운로드](https://github.com/BYHadong/hard-study-app/releases/download/v1.0.4/HardStudyApp-Setup-1.0.4-windows-x64.exe) |
-| **Windows 포터블 번들** | `HardStudyApp-Portable-1.0.4-windows-x64.zip` | [다운로드](https://github.com/BYHadong/hard-study-app/releases/download/v1.0.4/HardStudyApp-Portable-1.0.4-windows-x64.zip) |
-| **Android APK** | `HardStudyApp-v1.0.4-android.apk` | [다운로드](https://github.com/BYHadong/hard-study-app/releases/download/v1.0.4/HardStudyApp-v1.0.4-android.apk) |
-| **Chrome 확장 프로그램** | `HardStudyGatekeeper-ChromeExt-1.0.4.zip` | [다운로드](https://github.com/BYHadong/hard-study-app/releases/download/v1.0.4/HardStudyGatekeeper-ChromeExt-1.0.4.zip) |
+| **Windows 설치 마법사** | `HardStudyApp-Setup-1.0.5-windows-x64.exe` | [다운로드](https://github.com/BYHadong/hard-study-app/releases/download/v1.0.5/HardStudyApp-Setup-1.0.5-windows-x64.exe) |
+| **Windows 포터블 번들** | `HardStudyApp-Portable-1.0.5-windows-x64.zip` | [다운로드](https://github.com/BYHadong/hard-study-app/releases/download/v1.0.5/HardStudyApp-Portable-1.0.5-windows-x64.zip) |
+| **Android APK** | `HardStudyApp-v1.0.5-android.apk` | [다운로드](https://github.com/BYHadong/hard-study-app/releases/download/v1.0.5/HardStudyApp-v1.0.5-android.apk) |
+| **Chrome 확장 프로그램** | `HardStudyGatekeeper-ChromeExt-1.0.5.zip` | [다운로드](https://github.com/BYHadong/hard-study-app/releases/download/v1.0.5/HardStudyGatekeeper-ChromeExt-1.0.5.zip) |
+
+### v1.0.5 주요 업데이트
+- **PowerToys 스타일 최상위 고정(`Always On Top`) 커스텀 게임 경고창**: 기존 Win32 `MessageBoxW` 팝업을 `Campus Physics Lab` GDI+/DWM 프레임리스 경고창으로 교체하고, 250ms 최상위 재고정·`Alt+F4` 차단(빨간 테두리 펄스)·드래그 헤더·오늘 통계 KPI를 지원합니다.
+- **경고창 미리보기 테스트 & 퀴즈 탭 자동 이동**: 설정 화면의 `경고창 미리보기 테스트` 버튼으로 언제든 동작을 확인할 수 있으며, `'방어 성공'` 선택 시 `홈 · 미션` 탭으로 자동 이동해 3문제 세트를 시작합니다.
 
 ### v1.0.4 주요 업데이트
 - **Windows 시작 프로그램 강제 자동 실행 (`--background`)**: 설치 마법사 및 앱 실행 시 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\HardStudyApp`에 자동 등록되며, 설정 화면에서 해제할 수 없도록 잠금 처리되었습니다.

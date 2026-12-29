@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Hard Study Working - Study Gatekeeper",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "유튜브/라프텔/넷플릭스/티빙/치지직/코네 등 엔터테인먼트 사이트 접속 시 4스킬 퀴즈 통행세를 통과해야 열어주는 로컬 학습 게이트키퍼",
   "icons": {
     "16": "icons/icon16.png",

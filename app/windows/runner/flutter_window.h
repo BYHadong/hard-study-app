@@ -10,6 +10,7 @@
 #include <memory>
 #include <string>
 
+#include "game_alert_window.h"
 #include "win32_window.h"
 
 // A window that hosts a Flutter view with Windows startup registration and
@@ -41,6 +42,7 @@ class FlutterWindow : public Win32Window {
   flutter::DartProject project_;
   std::unique_ptr<flutter::FlutterViewController> flutter_controller_;
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> system_channel_;
+  std::unique_ptr<GameAlertWindow> game_alert_window_;
 
   bool start_in_background_ = false;
   bool allow_quit_ = false;

@@ -98,6 +98,8 @@ def test_game_display_names() -> None:
     assert get_game_display_name("LeagueClient.exe") == "리그 오브 레전드 / TFT"
     assert get_game_display_name("League of Legends.exe") == "리그 오브 레전드 / TFT"
     assert get_game_display_name("LOSTARK.exe") == "로스트아크"
+    assert get_game_display_name("stove.exe") == "스토브 클라이언트"
+    assert get_game_display_name("STOVE.EXE") == "스토브 클라이언트"
     assert get_game_display_name("steam.exe") == "Steam"
     assert get_game_display_name("Lethal Company.exe") == "리썰 컴퍼니"
     assert get_game_display_name("UnknownGame.exe") == "UnknownGame.exe"
@@ -171,8 +173,8 @@ def test_build_game_event_payload_validation() -> None:
 
 def test_dialog_helpers_and_labels() -> None:
     assert HEADLINE == "잠깐! 진짜 지금 게임 실행할 거야?"
-    assert BTN_CANCEL_LABEL == "잠깐, 퀴즈 1세트 먼저 풀기"
-    assert BTN_PROCEED_LABEL == "응, 알고 있어 (기록하고 계속하기)"
+    assert BTN_CANCEL_LABEL == "⚡ 퀴즈 1세트 먼저 풀고 게임하겠다 (방어 성공)"
+    assert BTN_PROCEED_LABEL == "통계 박제 감수하고 그냥 게임하겠다 (강행 기록)"
 
     offline_summary, offline_nudge = format_stats_line(None)
     assert "오프라인" in offline_summary

@@ -19,6 +19,34 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   int _selectedIndex = 0;
 
+  @override
+  void initState() {
+    super.initState();
+    widget.controller.addListener(_handlePendingTabSwitch);
+  }
+
+  @override
+  void didUpdateWidget(covariant HomeShell oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller) {
+      oldWidget.controller.removeListener(_handlePendingTabSwitch);
+      widget.controller.addListener(_handlePendingTabSwitch);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.controller.removeListener(_handlePendingTabSwitch);
+    super.dispose();
+  }
+
+  void _handlePendingTabSwitch() {
+    final target = widget.controller.consumePendingTabIndex();
+    if (target != null && target != _selectedIndex && mounted) {
+      setState(() => _selectedIndex = target.clamp(0, _destinations.length - 1));
+    }
+  }
+
   static const _destinations = [
     (icon: Icons.bolt_rounded, label: '홈 · 미션'),
     (icon: Icons.menu_book_rounded, label: '교재 · AI'),

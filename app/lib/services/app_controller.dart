@@ -128,6 +128,18 @@ class AppController extends ChangeNotifier {
   WindowsSystemStatus _windowsSystemStatus = WindowsSystemStatus.unsupported();
   WindowsSystemStatus get windowsSystemStatus => _windowsSystemStatus;
 
+  int? _pendingTabIndex;
+  void requestTabSwitch(int index) {
+    _pendingTabIndex = index;
+    notifyListeners();
+  }
+
+  int? consumePendingTabIndex() {
+    final idx = _pendingTabIndex;
+    _pendingTabIndex = null;
+    return idx;
+  }
+
   bool get _isRealWindowsDesktopApp =>
       !kIsWeb &&
       Platform.isWindows &&
@@ -237,10 +249,24 @@ class AppController extends ChangeNotifier {
     _embeddedWatcher ??= EmbeddedGameWatcher(
       getWatchedExes: () => _settings.watchedGameExes,
       isSilentMode: () => silentMode,
+      onShowConfirmAlert: (displayName, exeName) async {
+        final decision = await windowsSystem.showGameAlert(
+          displayName: displayName,
+          exeName: exeName,
+          todaySolved: _stats?.todaySolved ?? 0,
+          todaySkipped: _stats?.todaySkipCount ?? 0,
+          defendedCount: _stats?.defendedCount ?? 0,
+          todayProceeded: _stats?.todayGameProceeded ?? 0,
+          nudgeMessage: _stats?.roastMessage ?? '',
+          isPreview: false,
+        );
+        return decision == 'cancelled';
+      },
       onGameEvent: (exe, action) async {
         await api.recordGameEvent(exe: exe, action: action);
         if (action == 'cancelled') {
           await windowsSystem.showFromTray();
+          requestTabSwitch(0);
           await startQuizSession(count: 3);
         }
       },
@@ -248,6 +274,33 @@ class AppController extends ChangeNotifier {
     if (!_embeddedWatcher!.isRunning) {
       _embeddedWatcher!.start();
     }
+  }
+
+  Future<String> previewGameAlert({String? exeName}) async {
+    final targetExe = (exeName != null && exeName.trim().isNotEmpty)
+        ? exeName.trim()
+        : (_settings.watchedGameExes.isNotEmpty ? _settings.watchedGameExes.first : 'STOVE.exe');
+    final display = gameDisplayName(targetExe) ?? targetExe;
+    final decision = await windowsSystem.showGameAlert(
+      displayName: display,
+      exeName: targetExe,
+      todaySolved: _stats?.todaySolved ?? 0,
+      todaySkipped: _stats?.todaySkipCount ?? 0,
+      defendedCount: _stats?.defendedCount ?? 0,
+      todayProceeded: _stats?.todayGameProceeded ?? 0,
+      nudgeMessage: _stats?.roastMessage ?? '선택하지 않으면 창이 닫히지 않습니다. 딱 3문제만 먼저 풀어볼까요?',
+      isPreview: true,
+    );
+    if (decision == 'cancelled') {
+      await windowsSystem.showFromTray();
+      requestTabSwitch(0);
+      await startQuizSession(count: 3);
+      return '방어 성공! 퀴즈 1세트(3문제)로 이동했습니다. (미리보기 — 통계 미반영)';
+    }
+    if (decision == 'proceeded') {
+      return '게임 진행 선택을 확인했습니다. (미리보기 — 통계 미반영)';
+    }
+    return '이 환경에서는 네이티브 최상위 고정 경고창 미리보기를 지원하지 않습니다.';
   }
 
   Future<void> _updateTrayTooltip() async {

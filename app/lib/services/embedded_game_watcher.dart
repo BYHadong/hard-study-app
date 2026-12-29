@@ -26,11 +26,13 @@ class EmbeddedGameWatcher {
   List<String> Function() getWatchedExes;
   bool Function() isSilentMode;
   Future<void> Function(String exe, String action) onGameEvent;
+  Future<bool> Function(String displayName, String exeName)? onShowConfirmAlert;
 
   EmbeddedGameWatcher({
     required this.getWatchedExes,
     required this.isSilentMode,
     required this.onGameEvent,
+    this.onShowConfirmAlert,
   });
 
   bool get isRunning => _running;
@@ -73,7 +75,9 @@ class EmbeddedGameWatcher {
       final exeName = entry.value;
       final display = gameDisplayName(exeName) ?? exeName;
       try {
-        final clickedYes = await _showConfirmDialog(display, exeName);
+        final clickedYes = onShowConfirmAlert != null
+            ? await onShowConfirmAlert!(display, exeName)
+            : await _showConfirmDialog(display, exeName);
         await onGameEvent(exeName, clickedYes ? 'cancelled' : 'proceeded');
       } finally {
         _dialogShowing = false;

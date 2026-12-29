@@ -736,7 +736,7 @@ class _SettingsTabState extends State<SettingsTab> {
                 'Windows 게임 확인 알림 .exe 목록',
                 style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppTheme.textPrimary),
               ),
-              _miniPill('✓ 강제 종료 없음 · 확인 팝업 모드 활성', AppTheme.success, const Color(0xFFECFDF5), const Color(0xFFA7F3D0)),
+              _miniPill('✓ 최상위 고정(Always On Top) 커스텀 경고창 활성', AppTheme.success, const Color(0xFFECFDF5), const Color(0xFFA7F3D0)),
             ],
           ),
           const SizedBox(height: 7),
@@ -842,6 +842,24 @@ class _SettingsTabState extends State<SettingsTab> {
               alignment: WrapAlignment.spaceBetween,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
+                if (!kIsWeb && (Platform.isWindows || widget.controller.windowsSystemStatus.supported))
+                  OutlinedButton.icon(
+                    key: const Key('preview_game_alert_button'),
+                    onPressed: () async {
+                      final msg = await widget.controller.previewGameAlert();
+                      if (!mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+                    },
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppTheme.primary,
+                      backgroundColor: Colors.white,
+                      side: const BorderSide(color: Color(0xFF93C5FD)),
+                      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                    ),
+                    icon: const Icon(Icons.notifications_active_outlined, size: 15, color: AppTheme.primary),
+                    label: const Text('경고창 미리보기 테스트', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+                  ),
                 if (!kIsWeb && Platform.isWindows)
                   OutlinedButton.icon(
                     onPressed: _pickExeFile,

@@ -49,12 +49,23 @@ class WindowsSystemBridge {
   final Future<bool> Function()? onHideToTray;
   final Future<bool> Function()? onShowFromTray;
   final Future<bool> Function(String tooltip)? onUpdateTooltip;
+  final Future<String?> Function({
+    required String displayName,
+    required String exeName,
+    required int todaySolved,
+    required int todaySkipped,
+    required int defendedCount,
+    required int todayProceeded,
+    required String nudgeMessage,
+    required bool isPreview,
+  })? onShowGameAlert;
 
   const WindowsSystemBridge({
     this.onGetStatus,
     this.onHideToTray,
     this.onShowFromTray,
     this.onUpdateTooltip,
+    this.onShowGameAlert,
   });
 
   bool get _isWindows => !kIsWeb && Platform.isWindows;
@@ -106,6 +117,45 @@ class WindowsSystemBridge {
       return await _channel.invokeMethod<bool>('updateTrayTooltip', {'tooltip': tooltip}) ?? false;
     } catch (_) {
       return false;
+    }
+  }
+
+  Future<String?> showGameAlert({
+    required String displayName,
+    required String exeName,
+    int todaySolved = 0,
+    int todaySkipped = 0,
+    int defendedCount = 0,
+    int todayProceeded = 0,
+    String nudgeMessage = '',
+    bool isPreview = false,
+  }) async {
+    if (onShowGameAlert != null) {
+      return onShowGameAlert!(
+        displayName: displayName,
+        exeName: exeName,
+        todaySolved: todaySolved,
+        todaySkipped: todaySkipped,
+        defendedCount: defendedCount,
+        todayProceeded: todayProceeded,
+        nudgeMessage: nudgeMessage,
+        isPreview: isPreview,
+      );
+    }
+    if (!_isWindows) return null;
+    try {
+      return await _channel.invokeMethod<String>('showGameAlert', {
+        'display_name': displayName,
+        'exe_name': exeName,
+        'today_solved': todaySolved,
+        'today_skipped': todaySkipped,
+        'defended_count': defendedCount,
+        'today_proceeded': todayProceeded,
+        'nudge_message': nudgeMessage,
+        'is_preview': isPreview,
+      });
+    } catch (_) {
+      return null;
     }
   }
 }
