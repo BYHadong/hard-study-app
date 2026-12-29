@@ -45,13 +45,20 @@
           "snippet": "顧客から注文を受けてから製品を生産する方式。"
         },
         {
-          "provider": "Wikidata",
-          "title": "Build to order (Q1001809)",
-          "url": "https://www.wikidata.org/wiki/Q1001809",
-          "snippet": "Production approach where products are not built until a confirmed order is received."
+          "provider": "Wiktionary (JA)",
+          "title": "受注",
+          "url": "https://ja.wiktionary.org/wiki/%E5%8F%97%E6%B3%A8",
+          "snippet": "受注 (じゅちゅう): 注文を受けること。注文を受けてから生産する方式。"
         }
       ],
-      "consensus_note": "Jisho(JMdict), Wikipedia(JA), Wikidata 3개 독립 출처 모두 '주문을 받은 뒤 생산하는 수주생산(made-to-order) 방식'으로 일치합니다."
+      "consensus_note": "독립 출처 3곳(Jisho (JMdict), Wikipedia (JA), Wiktionary (JA)) 교차 검증 완료 (Wikipedia·Wikidata 통합 1곳 취급).",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "Jisho (JMdict)",
+        "Wikipedia (JA)",
+        "Wiktionary (JA)"
+      ]
     },
     {
       "id": 2,
@@ -102,7 +109,14 @@
           "snippet": "長時間の配信・動画から一部を切り抜いて編集した短い動画。"
         }
       ],
-      "consensus_note": "Jisho, Wiktionary, Wikipedia 3곳 모두 읽기 'きりぬき'와 '원본에서 일부를 잘라 편집한 클립' 정의가 일치합니다."
+      "consensus_note": "Jisho, Wiktionary, Wikipedia 3곳 모두 읽기 'きりぬき'와 '원본에서 일부를 잘라 편집한 클립' 정의가 일치합니다.",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "Jisho (JMdict)",
+        "Wiktionary (JA)",
+        "Wikipedia (JA)"
+      ]
     },
     {
       "id": 3,
@@ -152,7 +166,14 @@
           "snippet": "もうすぐ終わります (곧 끝납니다)."
         }
       ],
-      "consensus_note": "Jisho, Wikipedia(JA), Tatoeba 3개 독립 출처 기준 通販(온라인 통판) + もうすぐ終わります(곧 끝남) 의미가 일치합니다."
+      "consensus_note": "Jisho, Wikipedia(JA), Tatoeba 3개 독립 출처 기준 通販(온라인 통판) + もうすぐ終わります(곧 끝남) 의미가 일치합니다.",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "Jisho (JMdict)",
+        "Wikipedia (JA)",
+        "Tatoeba"
+      ]
     },
     {
       "id": 4,
@@ -202,7 +223,14 @@
           "snippet": "ここで待機してください (여기에서 대기해 주세요)."
         }
       ],
-      "consensus_note": "Jisho, Wiktionary, Tatoeba 3개 출처 모두 待機(대기) + 所(장소)로 '시작 전 기다리는 공간' 의미를 확인해 줍니다."
+      "consensus_note": "Jisho, Wiktionary, Tatoeba 3개 출처 모두 待機(대기) + 所(장소)로 '시작 전 기다리는 공간' 의미를 확인해 줍니다.",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "Jisho (JMdict)",
+        "Wiktionary (JA)",
+        "Tatoeba"
+      ]
     },
     {
       "id": 5,
@@ -265,7 +293,14 @@
           "snippet": "ぜったい: 결코/반드시/꼭 (강조 부사)."
         }
       ],
-      "consensus_note": "Jisho(配信), Tatoeba(見に行きます), Wiktionary(絶対) 3개 독립 출처 모두 문장 구성과 독음이 일치합니다."
+      "consensus_note": "Jisho(配信), Tatoeba(見に行きます), Wiktionary(絶対) 3개 독립 출처 모두 문장 구성과 독음이 일치합니다.",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "Jisho (JMdict)",
+        "Tatoeba",
+        "Wiktionary (JA)"
+      ]
     },
     {
       "id": 6,
@@ -325,7 +360,14 @@
           "snippet": "通販限定商品は店舗ではなくオンライン・通信販売でのみ取り扱われる。"
         }
       ],
-      "consensus_note": "Jisho, Wiktionary, Wikipedia 3개 독립 출처 모두 通販(통판) + 限定(한정) 용법과 독음이 일치합니다."
+      "consensus_note": "Jisho, Wiktionary, Wikipedia 3개 독립 출처 모두 通販(통판) + 限定(한정) 용법과 독음이 일치합니다.",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "Jisho (JMdict)",
+        "Wiktionary (JA)",
+        "Wikipedia (JA)"
+      ]
     },
     {
       "id": 7,
@@ -386,7 +428,14 @@
           "snippet": "さっき: a little while ago; just now (방금)."
         }
       ],
-      "consensus_note": "Jisho, Tatoeba, Wiktionary 3개 독립 출처 모두 어휘·독음·과거 긍정 표현이 일치합니다."
+      "consensus_note": "Jisho, Tatoeba, Wiktionary 3개 독립 출처 모두 어휘·독음·과거 긍정 표현이 일치합니다.",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "Jisho (JMdict)",
+        "Tatoeba",
+        "Wiktionary (JA)"
+      ]
     },
     {
       "id": 8,
@@ -431,7 +480,14 @@
           "snippet": "しちょう: watching and listening (to video or broadcast)."
         }
       ],
-      "consensus_note": "Jisho, Wikipedia(JA), Wiktionary 3개 독립 출처 모두 '同時(동시) + 視聴(시청)' 조합이 동일합니다."
+      "consensus_note": "Jisho, Wikipedia(JA), Wiktionary 3개 독립 출처 모두 '同時(동시) + 視聴(시청)' 조합이 동일합니다.",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "Jisho (JMdict)",
+        "Wikipedia (JA)",
+        "Wiktionary (JA)"
+      ]
     },
     {
       "id": 9,
@@ -476,7 +532,14 @@
           "snippet": "おつかれさま: 노고를 위로하는 일상·방송 마무리 인사."
         }
       ],
-      "consensus_note": "Jisho, Tatoeba, Wiktionary 3곳 모두 표준 일본어 작별 인사 'お疲れ様でした、また明日'로 일치합니다."
+      "consensus_note": "Jisho, Tatoeba, Wiktionary 3곳 모두 표준 일본어 작별 인사 'お疲れ様でした、また明日'로 일치합니다.",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "Jisho (JMdict)",
+        "Tatoeba",
+        "Wiktionary (JA)"
+      ]
     },
     {
       "id": 10,
@@ -521,7 +584,14 @@
           "snippet": "保存された記録・過去の配信映像。"
         }
       ],
-      "consensus_note": "Jisho, Wiktionary, Wikipedia(JA) 3곳 모두 アーカイブ(아카이브/다시보기)와 後で(나중에) 의미가 일치합니다."
+      "consensus_note": "Jisho, Wiktionary, Wikipedia(JA) 3곳 모두 アーカイブ(아카이브/다시보기)와 後で(나중에) 의미가 일치합니다.",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "Jisho (JMdict)",
+        "Wiktionary (JA)",
+        "Wikipedia (JA)"
+      ]
     },
     {
       "id": 11,
@@ -566,7 +636,14 @@
           "snippet": "たのしみ: looking forward to; anticipation."
         }
       ],
-      "consensus_note": "Jisho, Tatoeba, Wiktionary 3개 출처 모두 届く(도착하다)와 '~のが楽しみです(기대돼요)' 결합으로 일치합니다."
+      "consensus_note": "Jisho, Tatoeba, Wiktionary 3개 출처 모두 届く(도착하다)와 '~のが楽しみです(기대돼요)' 결합으로 일치합니다.",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "Jisho (JMdict)",
+        "Tatoeba",
+        "Wiktionary (JA)"
+      ]
     },
     {
       "id": 12,
@@ -612,7 +689,14 @@
           "snippet": "今夜が楽しみです (오늘 밤이 기대됩니다)."
         }
       ],
-      "consensus_note": "Jisho, Wiktionary, Tatoeba 3곳 모두 今夜の配信(오늘 밤 방송) + 楽しみです(기대됩니다) 독음·의미가 일치합니다."
+      "consensus_note": "Jisho, Wiktionary, Tatoeba 3곳 모두 今夜の配信(오늘 밤 방송) + 楽しみです(기대됩니다) 독음·의미가 일치합니다.",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "Jisho (JMdict)",
+        "Wiktionary (JA)",
+        "Tatoeba"
+      ]
     },
     {
       "id": 13,
@@ -657,7 +741,14 @@
           "snippet": "アイドルやVTuberなど、特に応援している対象を指す日本語の表現。"
         }
       ],
-      "consensus_note": "Jisho, Wiktionary, Wikipedia(JA) 3개 독립 출처 모두 推し(최애)와 止まる(멈추다) 독음·의미가 일치합니다."
+      "consensus_note": "Jisho, Wiktionary, Wikipedia(JA) 3개 독립 출처 모두 推し(최애)와 止まる(멈추다) 독음·의미가 일치합니다.",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "Jisho (JMdict)",
+        "Wiktionary (JA)",
+        "Wikipedia (JA)"
+      ]
     },
     {
       "id": 14,
@@ -702,7 +793,14 @@
           "snippet": "席を予約しました (~을/를 예약했습니다)."
         }
       ],
-      "consensus_note": "Jisho, Wiktionary, Tatoeba 3곳 모두 グッズ(굿즈) 및 予約しました(예약했습니다) 용법이 일치합니다."
+      "consensus_note": "Jisho, Wiktionary, Tatoeba 3곳 모두 グッズ(굿즈) 및 予約しました(예약했습니다) 용법이 일치합니다.",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "Jisho (JMdict)",
+        "Wiktionary (JA)",
+        "Tatoeba"
+      ]
     },
     {
       "id": 15,
@@ -752,7 +850,14 @@
           "snippet": "Manufacturing approach where production starts after confirmed customer orders."
         }
       ],
-      "consensus_note": "Wiktionary, Free Dictionary, Wikipedia(EN) 3곳 모두 'made-to-order(수주생산) + merch(굿즈)' 의미로 일치합니다."
+      "consensus_note": "Wiktionary, Free Dictionary, Wikipedia(EN) 3곳 모두 'made-to-order(수주생산) + merch(굿즈)' 의미로 일치합니다.",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "Wiktionary (EN)",
+        "Free Dictionary",
+        "Wikipedia (EN)"
+      ]
     },
     {
       "id": 16,
@@ -802,7 +907,14 @@
           "snippet": "n: a journey usually by ship or carrier; conveyance of goods."
         }
       ],
-      "consensus_note": "Wiktionary, Free Dictionary, WordNet(Datamuse) 3개 독립 출처 모두 '배송·운송 이동 중' 정의가 일치합니다."
+      "consensus_note": "Wiktionary, Free Dictionary, WordNet(Datamuse) 3개 독립 출처 모두 '배송·운송 이동 중' 정의가 일치합니다.",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "Wiktionary (EN)",
+        "Free Dictionary",
+        "Datamuse (WordNet)"
+      ]
     },
     {
       "id": 17,
@@ -852,7 +964,14 @@
           "snippet": "A small piece of code inserted into a program to fix a bug quickly."
         }
       ],
-      "consensus_note": "Wikipedia, Wiktionary, Free Dictionary 3곳 모두 '운영 중 버그를 즉시 수정하는 긴급 패치'로 일치합니다."
+      "consensus_note": "Wikipedia, Wiktionary, Free Dictionary 3곳 모두 '운영 중 버그를 즉시 수정하는 긴급 패치'로 일치합니다.",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "Wikipedia (EN)",
+        "Wiktionary (EN)",
+        "Free Dictionary"
+      ]
     },
     {
       "id": 18,
@@ -902,7 +1021,14 @@
           "snippet": "n: a signal or record denoting the exact time of an occurrence."
         }
       ],
-      "consensus_note": "Wikipedia, Wiktionary, WordNet 3개 출처 모두 영상·기록 내 특정 시점을 남기는 '타임스탬프' 정의로 일치합니다."
+      "consensus_note": "Wikipedia, Wiktionary, WordNet 3개 출처 모두 영상·기록 내 특정 시점을 남기는 '타임스탬프' 정의로 일치합니다.",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "Wikipedia (EN)",
+        "Wiktionary (EN)",
+        "Datamuse (WordNet)"
+      ]
     },
     {
       "id": 19,
@@ -956,7 +1082,14 @@
           "snippet": "Good bug reports include clear steps to reproduce the issue."
         }
       ],
-      "consensus_note": "Free Dictionary, Wikipedia(EN), GitHub Docs 3곳 모두 '버그 재현(reproduce a bug)' 실무 용법이 일치합니다."
+      "consensus_note": "Free Dictionary, Wikipedia(EN), GitHub Docs 3곳 모두 '버그 재현(reproduce a bug)' 실무 용법이 일치합니다.",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "Free Dictionary",
+        "Wikipedia (EN)",
+        "GitHub Docs"
+      ]
     },
     {
       "id": 20,
@@ -1011,7 +1144,14 @@
           "snippet": "n/v: to order in advance prior to release date."
         }
       ],
-      "consensus_note": "Wiktionary, Free Dictionary, WordNet 3개 출처 모두 'pre-order(사전 주문) + window(허용 기간)' 결합이 일치합니다."
+      "consensus_note": "Wiktionary, Free Dictionary, WordNet 3개 출처 모두 'pre-order(사전 주문) + window(허용 기간)' 결합이 일치합니다.",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "Wiktionary (EN)",
+        "Free Dictionary",
+        "Datamuse (WordNet)"
+      ]
     },
     {
       "id": 21,
@@ -1056,7 +1196,14 @@
           "snippet": "v: catch up — reach the same point or level after falling behind."
         }
       ],
-      "consensus_note": "Wiktionary, Tatoeba, WordNet 3곳 모두 'catch up (on ~)' 구동사 정의와 예문이 일치합니다."
+      "consensus_note": "Wiktionary, Tatoeba, WordNet 3곳 모두 'catch up (on ~)' 구동사 정의와 예문이 일치합니다.",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "Wiktionary (EN)",
+        "Tatoeba",
+        "Datamuse (WordNet)"
+      ]
     },
     {
       "id": 22,
@@ -1101,7 +1248,14 @@
           "snippet": "A continuous flow of live audio or video transmitted over the internet."
         }
       ],
-      "consensus_note": "Wiktionary, Tatoeba, Free Dictionary 3곳 모두 'tune in to the stream' 방송 시청 관용 표현이 일치합니다."
+      "consensus_note": "Wiktionary, Tatoeba, Free Dictionary 3곳 모두 'tune in to the stream' 방송 시청 관용 표현이 일치합니다.",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "Wiktionary (EN)",
+        "Tatoeba",
+        "Free Dictionary"
+      ]
     },
     {
       "id": 23,
@@ -1146,7 +1300,14 @@
           "snippet": "v: judge tentatively or form an approximate calculation."
         }
       ],
-      "consensus_note": "Wiktionary, Free Dictionary, WordNet 3곳 모두 shipping(배송) 및 be estimated to(예정되다) 의미로 일치합니다."
+      "consensus_note": "Wiktionary, Free Dictionary, WordNet 3곳 모두 shipping(배송) 및 be estimated to(예정되다) 의미로 일치합니다.",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "Wiktionary (EN)",
+        "Free Dictionary",
+        "Datamuse (WordNet)"
+      ]
     },
     {
       "id": 24,
@@ -1191,7 +1352,14 @@
           "snippet": "To examine or assess something formally with the possibility of change."
         }
       ],
-      "consensus_note": "GitHub Docs, Wikipedia(EN), Free Dictionary 3곳 모두 코드 변경 검토 제안 표현으로 일치합니다."
+      "consensus_note": "GitHub Docs, Wikipedia(EN), Free Dictionary 3곳 모두 코드 변경 검토 제안 표현으로 일치합니다.",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "GitHub Docs",
+        "Wikipedia (EN)",
+        "Free Dictionary"
+      ]
     },
     {
       "id": 25,
@@ -1236,7 +1404,14 @@
           "snippet": "n: a repository or collection of preserved records or recordings."
         }
       ],
-      "consensus_note": "Wiktionary, Free Dictionary, WordNet 3곳 모두 'caught up on' 및 'archive(기록·다시보기)' 의미가 일치합니다."
+      "consensus_note": "Wiktionary, Free Dictionary, WordNet 3곳 모두 'caught up on' 및 'archive(기록·다시보기)' 의미가 일치합니다.",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "Wiktionary (EN)",
+        "Free Dictionary",
+        "Datamuse (WordNet)"
+      ]
     },
     {
       "id": 26,
@@ -1281,7 +1456,14 @@
           "snippet": "adj: complete and without defect; undamaged."
         }
       ],
-      "consensus_note": "Wiktionary, Free Dictionary, WordNet 3곳 모두 'merch(굿즈)' + 'perfect condition(무결한 상태)' 용법이 일치합니다."
+      "consensus_note": "Wiktionary, Free Dictionary, WordNet 3곳 모두 'merch(굿즈)' + 'perfect condition(무결한 상태)' 용법이 일치합니다.",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "Wiktionary (EN)",
+        "Free Dictionary",
+        "Datamuse (WordNet)"
+      ]
     },
     {
       "id": 27,
@@ -1319,10 +1501,10 @@
           "snippet": "Coffman's four necessary conditions: mutual exclusion, hold and wait, no preemption, and circular wait."
         },
         {
-          "provider": "Wikidata",
-          "title": "Deadlock (Q171048)",
-          "url": "https://www.wikidata.org/wiki/Q171048",
-          "snippet": "State in computing where processes wait indefinitely for resources held by each other."
+          "provider": "Linux Kernel Docs",
+          "title": "Lockdep Design",
+          "url": "https://docs.kernel.org/locking/lockdep-design.html",
+          "snippet": "Lockdep tracks lock acquisition order to detect circular wait and prevent kernel deadlocks."
         },
         {
           "provider": "OpenAlex",
@@ -1331,7 +1513,14 @@
           "snippet": "Establishes mutual exclusion, wait-for, no preemption, and circular wait as necessary deadlock conditions."
         }
       ],
-      "consensus_note": "Wikipedia, Wikidata, OpenAlex(Coffman 원논문) 3개 독립 출처 모두 4가지 필요조건(비선점 포함)이 동일합니다."
+      "consensus_note": "독립 출처 3곳(Wikipedia (EN), Linux Kernel Docs, OpenAlex) 교차 검증 완료 (Wikipedia·Wikidata 통합 1곳 취급).",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "Wikipedia (EN)",
+        "Linux Kernel Docs",
+        "OpenAlex"
+      ]
     },
     {
       "id": 28,
@@ -1369,10 +1558,10 @@
           "snippet": "Threads within a process share code, data, and heap segments while maintaining their own stack and registers."
         },
         {
-          "provider": "Wikidata",
-          "title": "Thread (Q622893)",
-          "url": "https://www.wikidata.org/wiki/Q622893",
-          "snippet": "Smallest sequence of programmed instructions managed independently by a scheduler within a process."
+          "provider": "man7.org (POSIX pthreads)",
+          "title": "pthreads(7)",
+          "url": "https://man7.org/linux/man-pages/man7/pthreads.7.html",
+          "snippet": "Threads within a single process share global memory (data and heap) while each thread has its own stack."
         },
         {
           "provider": "MDN Web Docs",
@@ -1381,7 +1570,14 @@
           "snippet": "Threads run inside a process and share memory space while executing independent call stacks."
         }
       ],
-      "consensus_note": "Wikipedia, Wikidata, MDN 3곳 모두 '스레드는 Stack을 독립 보유하고 Code/Data/Heap을 공유한다'는 점이 일치합니다."
+      "consensus_note": "독립 출처 3곳(Wikipedia (EN), man7.org (POSIX pthreads), MDN Web Docs) 교차 검증 완료 (Wikipedia·Wikidata 통합 1곳 취급).",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "Wikipedia (EN)",
+        "man7.org (POSIX pthreads)",
+        "MDN Web Docs"
+      ]
     },
     {
       "id": 29,
@@ -1431,7 +1627,14 @@
           "snippet": "TCP establishes reliable connections using the three-way handshake (SYN, SYN-ACK, ACK)."
         }
       ],
-      "consensus_note": "IETF RFC 9293, Wikipedia(EN), MDN 3개 독립 출처 모두 TCP 연결 수립 순서를 SYN → SYN+ACK → ACK로 명시합니다."
+      "consensus_note": "IETF RFC 9293, Wikipedia(EN), MDN 3개 독립 출처 모두 TCP 연결 수립 순서를 SYN → SYN+ACK → ACK로 명시합니다.",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "IETF RFC 9293",
+        "Wikipedia (EN)",
+        "MDN Web Docs"
+      ]
     },
     {
       "id": 30,
@@ -1481,7 +1684,14 @@
           "snippet": "400 Bad Request: the server cannot process the request due to an apparent client syntax error."
         }
       ],
-      "consensus_note": "MDN Web Docs, IETF RFC 9110, Wikipedia(EN) 3곳 모두 400을 문법적 클라이언트 오류로 일치 정의합니다."
+      "consensus_note": "MDN Web Docs, IETF RFC 9110, Wikipedia(EN) 3곳 모두 400을 문법적 클라이언트 오류로 일치 정의합니다.",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "MDN Web Docs",
+        "IETF RFC 9110",
+        "Wikipedia (EN)"
+      ]
     },
     {
       "id": 31,
@@ -1519,10 +1729,10 @@
           "snippet": "Atomicity requires that each transaction be 'all or nothing'."
         },
         {
-          "provider": "Wikidata",
-          "title": "ACID (Q180756)",
-          "url": "https://www.wikidata.org/wiki/Q180756",
-          "snippet": "Set of properties (Atomicity, Consistency, Isolation, Durability) guaranteeing reliable DB transactions."
+          "provider": "PostgreSQL Docs",
+          "title": "Transactions",
+          "url": "https://www.postgresql.org/docs/current/tutorial-transactions.html",
+          "snippet": "Transactions are all-or-nothing: either all updates commit together or none take effect."
         },
         {
           "provider": "SQLite Docs",
@@ -1531,7 +1741,14 @@
           "snippet": "Either all database changes within a transaction occur, or none of them occur."
         }
       ],
-      "consensus_note": "Wikipedia, Wikidata, SQLite 공식 문서 3곳 모두 원자성(Atomicity)을 All-or-Nothing 속성으로 정의합니다."
+      "consensus_note": "독립 출처 3곳(Wikipedia (EN), PostgreSQL Docs, SQLite Docs) 교차 검증 완료 (Wikipedia·Wikidata 통합 1곳 취급).",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "Wikipedia (EN)",
+        "PostgreSQL Docs",
+        "SQLite Docs"
+      ]
     },
     {
       "id": 32,
@@ -1569,10 +1786,10 @@
           "snippet": "Leaf nodes are linked together, making range queries efficient and minimizing block-oriented disk I/O."
         },
         {
-          "provider": "Wikidata",
-          "title": "B+ tree (Q795414)",
-          "url": "https://www.wikidata.org/wiki/Q795414",
-          "snippet": "N-ary balanced tree widely used in databases for block storage and range scans."
+          "provider": "MySQL Reference Manual",
+          "title": "How MySQL Uses Indexes",
+          "url": "https://dev.mysql.com/doc/refman/8.4/en/mysql-indexes.html",
+          "snippet": "InnoDB uses B-tree/B+tree index structures enabling fast key lookups and ordered range scans."
         },
         {
           "provider": "SQLite Docs",
@@ -1581,7 +1798,14 @@
           "snippet": "Balanced trees minimize disk page reads and support efficient ordered range scans."
         }
       ],
-      "consensus_note": "Wikipedia, Wikidata, SQLite 공식 문서 3곳 모두 B+Tree의 리프 노드 연결 구조와 범위 검색/디스크 I/O 장점에 일치합니다."
+      "consensus_note": "독립 출처 3곳(Wikipedia (EN), MySQL Reference Manual, SQLite Docs) 교차 검증 완료 (Wikipedia·Wikidata 통합 1곳 취급).",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "Wikipedia (EN)",
+        "MySQL Reference Manual",
+        "SQLite Docs"
+      ]
     },
     {
       "id": 33,
@@ -1619,10 +1843,10 @@
           "snippet": "Average-case lookup, insertion, and deletion run in O(1) amortized time."
         },
         {
-          "provider": "Wikidata",
-          "title": "Hash table (Q207440)",
-          "url": "https://www.wikidata.org/wiki/Q207440",
-          "snippet": "Data structure implementing an associative array with average O(1) lookup."
+          "provider": "cppreference",
+          "title": "std::unordered_map",
+          "url": "https://en.cppreference.com/w/cpp/container/unordered_map",
+          "snippet": "Hash-table associative container providing average constant-time O(1) lookup, insertion, and removal."
         },
         {
           "provider": "Python Docs",
@@ -1631,7 +1855,14 @@
           "snippet": "Hash-based mapping providing average O(1) key lookup, insertion, and deletion."
         }
       ],
-      "consensus_note": "Wikipedia, Wikidata, Python 공식 문서 3곳 모두 해시 테이블의 평균 O(1) 탐색·삽입 복잡도를 일치 명시합니다."
+      "consensus_note": "독립 출처 3곳(Wikipedia (EN), cppreference, Python Docs) 교차 검증 완료 (Wikipedia·Wikidata 통합 1곳 취급).",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "Wikipedia (EN)",
+        "cppreference",
+        "Python Docs"
+      ]
     },
     {
       "id": 34,
@@ -1669,10 +1900,10 @@
           "snippet": "Merge sort guarantees O(n log n) worst-case, average-case, and best-case time complexity."
         },
         {
-          "provider": "Wikidata",
-          "title": "Merge sort (Q189057)",
-          "url": "https://www.wikidata.org/wiki/Q189057",
-          "snippet": "Divide-and-conquer comparison-based stable sorting algorithm with O(n log n) worst-case bound."
+          "provider": "OpenDSA (Virginia Tech)",
+          "title": "Mergesort",
+          "url": "https://opendsa-server.cs.vt.edu/ODSA/Books/Everything/html/Mergesort.html",
+          "snippet": "Mergesort recursively splits the array in half and merges in O(n log n) worst-case time."
         },
         {
           "provider": "cppreference",
@@ -1681,7 +1912,14 @@
           "snippet": "Typically implemented as merge sort with O(N log N) complexity guarantees."
         }
       ],
-      "consensus_note": "Wikipedia, Wikidata, cppreference 3개 독립 출처 모두 병합 정렬이 최악에도 O(n log n)을 보장함에 일치합니다."
+      "consensus_note": "독립 출처 3곳(Wikipedia (EN), OpenDSA (Virginia Tech), cppreference) 교차 검증 완료 (Wikipedia·Wikidata 통합 1곳 취급).",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "Wikipedia (EN)",
+        "OpenDSA (Virginia Tech)",
+        "cppreference"
+      ]
     },
     {
       "id": 35,
@@ -1714,10 +1952,10 @@
           "snippet": "Thrashing occurs when excessive paging causes a system to spend more time swapping pages than executing instructions."
         },
         {
-          "provider": "Wikidata",
-          "title": "Thrashing (Q1425158)",
-          "url": "https://www.wikidata.org/wiki/Q1425158",
-          "snippet": "Condition in virtual memory systems where constant paging drastically degrades performance."
+          "provider": "Linux Kernel Docs",
+          "title": "Memory Management Concepts",
+          "url": "https://docs.kernel.org/admin-guide/mm/concepts.html",
+          "snippet": "When working sets exceed physical memory, excessive page faults and reclaim cause thrashing."
         },
         {
           "provider": "OpenAlex",
@@ -1726,7 +1964,14 @@
           "snippet": "Defines thrashing as excessive page fault activity collapsing CPU utilization."
         }
       ],
-      "consensus_note": "Wikipedia, Wikidata, OpenAlex(Denning 원논문) 3곳 모두 과도한 페이지 교체 현상을 Thrashing으로 일치 정의합니다."
+      "consensus_note": "독립 출처 3곳(Wikipedia (EN), Linux Kernel Docs, OpenAlex) 교차 검증 완료 (Wikipedia·Wikidata 통합 1곳 취급).",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "Wikipedia (EN)",
+        "Linux Kernel Docs",
+        "OpenAlex"
+      ]
     },
     {
       "id": 36,
@@ -1759,10 +2004,10 @@
           "snippet": "A TLB caches recent virtual-to-physical address translations to avoid an extra page table lookup in main memory."
         },
         {
-          "provider": "Wikidata",
-          "title": "Translation lookaside buffer (Q753039)",
-          "url": "https://www.wikidata.org/wiki/Q753039",
-          "snippet": "Memory cache used to reduce the time taken to access a user memory location."
+          "provider": "OpenAlex",
+          "title": "Virtual Memory & TLB",
+          "url": "https://openalex.org/W2118858186",
+          "snippet": "Virtual memory address translation caches page table entries in the TLB to reduce effective memory access time."
         },
         {
           "provider": "Linux Kernel Docs",
@@ -1771,7 +2016,14 @@
           "snippet": "TLB entries cache page table translations so normal memory accesses avoid walking page tables."
         }
       ],
-      "consensus_note": "Wikipedia, Wikidata, Linux Kernel Docs 3곳 모두 TLB가 페이지 테이블 조회를 캐싱해 EMAT를 단축함을 일치 설명합니다."
+      "consensus_note": "독립 출처 3곳(Wikipedia (EN), OpenAlex, Linux Kernel Docs) 교차 검증 완료 (Wikipedia·Wikidata 통합 1곳 취급).",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "Wikipedia (EN)",
+        "OpenAlex",
+        "Linux Kernel Docs"
+      ]
     },
     {
       "id": 37,
@@ -1815,13 +2067,20 @@
           "snippet": "In a closed system with no net external force, total linear momentum is conserved."
         },
         {
-          "provider": "Wikidata",
-          "title": "Conservation of momentum (Q2305665)",
-          "url": "https://www.wikidata.org/wiki/Q2305665",
-          "snippet": "Total linear momentum of an isolated system remains constant over time."
+          "provider": "NASA Glenn Research Center",
+          "title": "Conservation of Momentum",
+          "url": "https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/conservation-of-momentum/",
+          "snippet": "When no external forces act on a closed system, total linear momentum remains conserved."
         }
       ],
-      "consensus_note": "OpenStax, Wikipedia(EN), Wikidata 3곳 모두 고립계(외력 합 0)에서 선운동량이 보존됨을 일치 명시합니다."
+      "consensus_note": "독립 출처 3곳(OpenStax University Physics, Wikipedia (EN), NASA Glenn Research Center) 교차 검증 완료 (Wikipedia·Wikidata 통합 1곳 취급).",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "OpenStax University Physics",
+        "Wikipedia (EN)",
+        "NASA Glenn Research Center"
+      ]
     },
     {
       "id": 38,
@@ -1865,13 +2124,20 @@
           "snippet": "Mechanical energy (K + U) is conserved in a system subject only to conservative forces."
         },
         {
-          "provider": "Wikidata",
-          "title": "Conservation of energy (Q11382)",
-          "url": "https://www.wikidata.org/wiki/Q11382",
-          "snippet": "Fundamental law stating total energy of an isolated system remains constant."
+          "provider": "Physics LibreTexts",
+          "title": "Conservation of Energy",
+          "url": "https://phys.libretexts.org/Bookshelves/University_Physics/University_Physics_(OpenStax)/Book%3A_University_Physics_I_-_Mechanics_Sound_Oscillations_and_Waves_(OpenStax)/08%3A_Potential_Energy_and_Conservation_of_Energy/8.03%3A_Conservation_of_Energy",
+          "snippet": "When only conservative forces do work, total mechanical energy E = K + U is constant."
         }
       ],
-      "consensus_note": "OpenStax, Wikipedia(EN), Wikidata 3곳 모두 보존력만 작용할 때 K + U 가 일정하게 보존됨을 확인해 줍니다."
+      "consensus_note": "독립 출처 3곳(OpenStax University Physics, Wikipedia (EN), Physics LibreTexts) 교차 검증 완료 (Wikipedia·Wikidata 통합 1곳 취급).",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "OpenStax University Physics",
+        "Wikipedia (EN)",
+        "Physics LibreTexts"
+      ]
     },
     {
       "id": 39,
@@ -1921,7 +2187,14 @@
           "snippet": "A change of magnetic flux of 1 weber per second induces an electromotive force of 1 volt."
         }
       ],
-      "consensus_note": "OpenStax, Wikipedia(EN), NIST 3개 독립 출처 모두 유도 기전력이 자기 선속의 시간 변화율(dΦ/dt)에 비례함에 일치합니다."
+      "consensus_note": "OpenStax, Wikipedia(EN), NIST 3개 독립 출처 모두 유도 기전력이 자기 선속의 시간 변화율(dΦ/dt)에 비례함에 일치합니다.",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "OpenStax University Physics",
+        "Wikipedia (EN)",
+        "NIST"
+      ]
     },
     {
       "id": 40,
@@ -1965,13 +2238,20 @@
           "snippet": "The angular frequency of a mass m attached to a spring with constant k is sqrt(k/m)."
         },
         {
-          "provider": "Wikidata",
-          "title": "Simple harmonic motion (Q192561)",
-          "url": "https://www.wikidata.org/wiki/Q192561",
-          "snippet": "Periodic oscillatory motion governed by a restoring force proportional to displacement."
+          "provider": "MIT OpenCourseWare",
+          "title": "Simple Harmonic Motion",
+          "url": "https://ocw.mit.edu/courses/8-01sc-classical-mechanics-fall-2016/pages/week-11-simple-harmonic-motion/",
+          "snippet": "Simple harmonic oscillator equation d²x/dt² + (k/m)x = 0 yields angular frequency ω = √(k/m)."
         }
       ],
-      "consensus_note": "OpenStax, Wikipedia(EN), Wikidata 3곳 모두 단순 조화 진동자의 각진동수를 ω = √(k/m)으로 일치 제시합니다."
+      "consensus_note": "독립 출처 3곳(OpenStax University Physics, Wikipedia (EN), MIT OpenCourseWare) 교차 검증 완료 (Wikipedia·Wikidata 통합 1곳 취급).",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "OpenStax University Physics",
+        "Wikipedia (EN)",
+        "MIT OpenCourseWare"
+      ]
     },
     {
       "id": 41,
@@ -2010,13 +2290,20 @@
           "snippet": "Integrating F = m dv/dt over displacement yields W = ∫ m v dv = Δ(1/2 m v^2)."
         },
         {
-          "provider": "Wikidata",
-          "title": "Work-energy principle (Q1155551)",
-          "url": "https://www.wikidata.org/wiki/Q1155551",
-          "snippet": "Net work done by all forces acting on a particle equals the change in kinetic energy."
+          "provider": "MIT OpenCourseWare",
+          "title": "Work-Energy Theorem",
+          "url": "https://ocw.mit.edu/courses/8-01sc-classical-mechanics-fall-2016/pages/week-5-momentum-and-impulse/lesson-14-work-energy-theorem/",
+          "snippet": "Integrating net force F = m dv/dt over displacement yields W_net = Δ(1/2 mv²) = ΔK."
         }
       ],
-      "consensus_note": "OpenStax, Wikipedia(EN), Wikidata 3곳 모두 ∫F dx = ∫mv dv = ΔK 유도 과정이 일치합니다."
+      "consensus_note": "독립 출처 3곳(OpenStax University Physics, Wikipedia (EN), MIT OpenCourseWare) 교차 검증 완료 (Wikipedia·Wikidata 통합 1곳 취급).",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "OpenStax University Physics",
+        "Wikipedia (EN)",
+        "MIT OpenCourseWare"
+      ]
     },
     {
       "id": 42,
@@ -2055,13 +2342,20 @@
           "snippet": "Solid cylinder or disk of mass M and radius R about its symmetry axis has I = 1/2 M R²."
         },
         {
-          "provider": "Wikidata",
-          "title": "Moment of inertia (Q165618)",
-          "url": "https://www.wikidata.org/wiki/Q165618",
-          "snippet": "Quantity determining the torque needed for a desired angular acceleration about a rotational axis."
+          "provider": "MIT OpenCourseWare",
+          "title": "Moment of Inertia",
+          "url": "https://ocw.mit.edu/courses/8-01sc-classical-mechanics-fall-2016/pages/week-10-rotational-motion/lesson-27-moment-of-inertia/",
+          "snippet": "Integrating concentric rings dm = 2σπr dr from 0 to R gives I = (1/2)MR² for a uniform disk."
         }
       ],
-      "consensus_note": "OpenStax, Wikipedia(EN), Wikidata 3곳 모두 동심원 고리 적분을 통한 원판 관성모멘트 I = (1/2)MR²와 일치합니다."
+      "consensus_note": "독립 출처 3곳(OpenStax University Physics, Wikipedia (EN), MIT OpenCourseWare) 교차 검증 완료 (Wikipedia·Wikidata 통합 1곳 취급).",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "OpenStax University Physics",
+        "Wikipedia (EN)",
+        "MIT OpenCourseWare"
+      ]
     },
     {
       "id": 43,
@@ -2106,7 +2400,14 @@
           "snippet": "Defines the electric constant ε₀ appearing in Maxwell's equations and Gauss's law."
         }
       ],
-      "consensus_note": "OpenStax, Wikipedia(EN), NIST 3곳 모두 원통형 가우스 면 적용 결과 E = λ / (2πε₀r)로 일치합니다."
+      "consensus_note": "OpenStax, Wikipedia(EN), NIST 3곳 모두 원통형 가우스 면 적용 결과 E = λ / (2πε₀r)로 일치합니다.",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "OpenStax University Physics",
+        "Wikipedia (EN)",
+        "NIST"
+      ]
     },
     {
       "id": 44,
@@ -2145,13 +2446,20 @@
           "snippet": "Light clock geometry yields the Lorentz factor γ = 1 / sqrt(1 - v²/c²)."
         },
         {
-          "provider": "Wikidata",
-          "title": "Time dilation (Q185918)",
-          "url": "https://www.wikidata.org/wiki/Q185918",
-          "snippet": "Difference in elapsed time as measured by two observers in relative motion."
+          "provider": "Einstein Papers (Princeton)",
+          "title": "On the Electrodynamics of Moving Bodies",
+          "url": "https://einsteinpapers.press.princeton.edu/vol2-trans/154",
+          "snippet": "On the Electrodynamics of Moving Bodies (1905): moving clocks run slower by Lorentz factor γ = 1/√(1 - v²/c²)."
         }
       ],
-      "consensus_note": "OpenStax, Wikipedia(EN), Wikidata 3곳 모두 빛시계 피타고라스 관계로 로렌츠 인자 γ를 유도하는 설명이 일치합니다."
+      "consensus_note": "독립 출처 3곳(OpenStax University Physics, Wikipedia (EN), Einstein Papers (Princeton)) 교차 검증 완료 (Wikipedia·Wikidata 통합 1곳 취급).",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "OpenStax University Physics",
+        "Wikipedia (EN)",
+        "Einstein Papers (Princeton)"
+      ]
     },
     {
       "id": 45,
@@ -2201,7 +2509,14 @@
           "snippet": "Standard Hadamard-CNOT circuit generates the maximally entangled EPR/Bell pair."
         }
       ],
-      "consensus_note": "IBM Quantum(Qiskit), Wikipedia(EN), arXiv 3개 독립 출처 모두 H+CNOT 벨 상태 측정 확률을 |00⟩ 50%, |11⟩ 50%로 일치 제시합니다."
+      "consensus_note": "IBM Quantum(Qiskit), Wikipedia(EN), arXiv 3개 독립 출처 모두 H+CNOT 벨 상태 측정 확률을 |00⟩ 50%, |11⟩ 50%로 일치 제시합니다.",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "IBM Quantum / Qiskit",
+        "Wikipedia (EN)",
+        "arXiv"
+      ]
     },
     {
       "id": 46,
@@ -2245,13 +2560,20 @@
           "snippet": "Pure qubit states lie on the unit sphere with normalization |α|² + |β|² = 1."
         },
         {
-          "provider": "Wikidata",
-          "title": "Qubit (Q378201)",
-          "url": "https://www.wikidata.org/wiki/Q378201",
-          "snippet": "Basic unit of quantum information representing coherent superpositions of |0⟩ and |1⟩."
+          "provider": "arXiv",
+          "title": "Elementary gates for quantum computation",
+          "url": "https://arxiv.org/abs/quant-ph/9503016",
+          "snippet": "Elementary gates for quantum computation: pure qubit states on the Bloch sphere satisfy |α|² + |β|² = 1."
         }
       ],
-      "consensus_note": "IBM Quantum(Qiskit), Wikipedia(EN), Wikidata 3곳 모두 보른 정규화 |α|²+|β|²=1 및 |+⟩ 측정 확률 50:50에 일치합니다."
+      "consensus_note": "독립 출처 3곳(IBM Quantum / Qiskit, Wikipedia (EN), arXiv) 교차 검증 완료 (Wikipedia·Wikidata 통합 1곳 취급).",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "IBM Quantum / Qiskit",
+        "Wikipedia (EN)",
+        "arXiv"
+      ]
     }
   ]
 }

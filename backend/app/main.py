@@ -133,7 +133,7 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(
     title="Hard Study Working Backend",
-    version="1.0.8",
+    version="1.0.9",
     lifespan=lifespan,
 )
 
@@ -465,7 +465,7 @@ async def health():
 
     return {
         "status": "ok",
-        "version": "1.0.8",
+        "version": "1.0.9",
         "question_count": q_count,
         **ol,
     }

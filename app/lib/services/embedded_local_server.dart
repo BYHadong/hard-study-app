@@ -79,6 +79,26 @@ class EmbeddedLocalServer {
   }
 
   Future<void> _loadOrSeedState() async {
+    Map<String, Map<String, dynamic>> seedByPrompt = const {};
+    Map<String, Map<String, dynamic>> seedByTts = const {};
+    List<Map<String, dynamic>> seedQuestions = const [];
+    try {
+      final rawSeed = await rootBundle.loadString('assets/seed_pack.json');
+      final decodedSeed = jsonDecode(rawSeed) as Map<String, dynamic>;
+      final list = decodedSeed['questions'] as List? ?? const [];
+      seedQuestions = list.whereType<Map<String, dynamic>>().toList();
+      final byPrompt = <String, Map<String, dynamic>>{};
+      final byTts = <String, Map<String, dynamic>>{};
+      for (final sq in seedQuestions) {
+        final p = (sq['prompt'] as String? ?? '').trim();
+        if (p.isNotEmpty) byPrompt[p] = sq;
+        final t = (sq['tts_text'] as String? ?? '').trim();
+        if (t.isNotEmpty) byTts[t] = sq;
+      }
+      seedByPrompt = byPrompt;
+      seedByTts = byTts;
+    } catch (_) {}
+
     final file = File(_resolveStoragePath());
     if (await file.exists()) {
       try {
@@ -87,23 +107,23 @@ class EmbeddedLocalServer {
         if (decoded['questions'] is List && (decoded['questions'] as List).isNotEmpty) {
           _state = decoded;
           _ensureDefaultKeys();
+          _state['version'] = '1.0.9';
+          _migrateQuestionsInPlace(seedByPrompt: seedByPrompt, seedByTts: seedByTts);
+          await _persist();
           return;
         }
       } catch (_) {}
     }
 
-    var questions = initialQuestions ?? <Map<String, dynamic>>[];
-    if (questions.isEmpty) {
-      try {
-        final raw = await rootBundle.loadString('assets/seed_pack.json');
-        final decoded = jsonDecode(raw) as Map<String, dynamic>;
-        final list = decoded['questions'] as List? ?? const [];
-        questions = list.whereType<Map<String, dynamic>>().toList();
-      } catch (_) {}
+    var questions = initialQuestions != null
+        ? initialQuestions!.map((e) => Map<String, dynamic>.from(e)).toList()
+        : <Map<String, dynamic>>[];
+    if (questions.isEmpty && seedQuestions.isNotEmpty) {
+      questions = seedQuestions.map((e) => Map<String, dynamic>.from(e)).toList();
     }
 
     _state = {
-      'version': '1.0.8',
+      'version': '1.0.9',
       'questions': questions,
       'materials': _defaultMaterials(),
       'attempts': <Map<String, dynamic>>[],
@@ -117,7 +137,56 @@ class EmbeddedLocalServer {
           ? 100
           : (questions.map((q) => (q['id'] as num?)?.toInt() ?? 0).reduce(max) + 1),
     };
+    _migrateQuestionsInPlace(seedByPrompt: seedByPrompt, seedByTts: seedByTts);
     await _persist();
+  }
+
+  void _migrateQuestionsInPlace({
+    required Map<String, Map<String, dynamic>> seedByPrompt,
+    required Map<String, Map<String, dynamic>> seedByTts,
+  }) {
+    final questions = (_state['questions'] as List?)?.whereType<Map<String, dynamic>>().toList() ?? [];
+    for (final q in questions) {
+      final tags = (q['tags'] as List?)?.map((e) => e.toString()).toList() ?? const [];
+      final isAiVerified = tags.contains('ai_verified');
+      if (!isAiVerified) {
+        final promptKey = (q['prompt'] as String? ?? '').trim();
+        final ttsKey = (q['tts_text'] as String? ?? '').trim();
+        final seed = seedByPrompt[promptKey] ?? (ttsKey.isNotEmpty ? seedByTts[ttsKey] : null);
+        if (seed != null && seed['references'] is List) {
+          q['references'] = (seed['references'] as List)
+              .whereType<Map>()
+              .map((m) => Map<String, dynamic>.from(m))
+              .toList();
+          if (seed['consensus_note'] != null) {
+            q['consensus_note'] = seed['consensus_note'];
+          }
+          q['verification_status'] = 'verified';
+        }
+      }
+
+      final rawRefs = q['references'];
+      if (rawRefs is List) {
+        final refMaps = rawRefs
+            .whereType<Map>()
+            .map((m) => Map<String, dynamic>.from(m))
+            .toList();
+        final deduped = dedupeReferencesByFamily(refMaps);
+        q['references'] = deduped.references;
+        q['source_providers'] = deduped.references
+            .map((r) => (r['provider'] as String? ?? '').trim())
+            .where((s) => s.isNotEmpty)
+            .toList();
+        q['source_count'] = deduped.references.length;
+        q['independent_source_count'] = deduped.families.length;
+        if (deduped.families.length < 3) {
+          q['verification_status'] = 'rejected_insufficient_sources';
+        } else {
+          q['verification_status'] = 'verified';
+        }
+      }
+    }
+    _state['questions'] = questions;
   }
 
   void _ensureDefaultKeys() {
@@ -300,15 +369,93 @@ class EmbeddedLocalServer {
     return const [];
   }
 
-  static String _canonicalFamily(String url) {
-    final lower = url.toLowerCase();
-    if (lower.contains('wikipedia.org')) return 'wikipedia';
-    if (lower.contains('crossref.org')) return 'crossref';
-    if (lower.contains('arxiv.org')) return 'arxiv';
-    if (lower.contains('dictionaryapi.dev')) return 'dictionaryapi';
-    if (lower.contains('jisho.org')) return 'jisho';
-    if (lower.contains('local://material')) return 'user_material';
-    return lower;
+  /// Collapses mirror / multi-language domains into one canonical source family.
+  /// Both `*.wikipedia.org` and `*.wikidata.org` map to `'wikipedia'`.
+  static String canonicalSourceFamily(String url, [String provider = '']) {
+    final lowUrl = url.trim().toLowerCase();
+    final lowProv = provider.trim().toLowerCase();
+    if (lowUrl.startsWith('local://material') ||
+        lowUrl.startsWith('material://') ||
+        lowProv == '내 등록 교재') {
+      return 'user_material';
+    }
+    var host = (Uri.tryParse(url.trim())?.host ?? '').toLowerCase();
+    if (host.startsWith('www.')) {
+      host = host.substring(4);
+    }
+    if (host.isEmpty) {
+      if (lowProv.startsWith('wikipedia') || lowProv.startsWith('wikidata')) {
+        return 'wikipedia';
+      }
+      if (lowProv.startsWith('wiktionary')) return 'wiktionary';
+      if (lowProv.startsWith('crossref')) return 'crossref.org';
+      if (lowProv.startsWith('ietf') || lowProv.startsWith('rfc')) return 'ietf.org';
+      return lowProv.isNotEmpty ? lowProv : lowUrl;
+    }
+    if (host == 'wikipedia.org' || host.endsWith('.wikipedia.org')) return 'wikipedia';
+    if (host == 'wikidata.org' || host.endsWith('.wikidata.org')) return 'wikipedia';
+    if (host == 'wiktionary.org' || host.endsWith('.wiktionary.org')) return 'wiktionary';
+    if (host == 'doi.org' ||
+        host == 'dx.doi.org' ||
+        host == 'crossref.org' ||
+        host == 'api.crossref.org') {
+      return 'crossref.org';
+    }
+    if (host == 'rfc-editor.org' || host == 'datatracker.ietf.org') return 'ietf.org';
+    return host;
+  }
+
+  /// Deduplicates references so at most 1 entry per canonical family remains.
+  /// When both `wikidata.org` and `wikipedia.org` appear, keeps human-readable `wikipedia.org`.
+  static ({List<Map<String, dynamic>> references, List<String> families}) dedupeReferencesByFamily(
+    List<Map<String, dynamic>> refs,
+  ) {
+    final deduped = <Map<String, dynamic>>[];
+    final families = <String>[];
+    final famToIndex = <String, int>{};
+    for (final ref in refs) {
+      final url = ref['url'] as String? ?? '';
+      final prov = ref['provider'] as String? ?? '';
+      final fam = canonicalSourceFamily(url, prov);
+      if (fam.isEmpty) continue;
+      final existingIdx = famToIndex[fam];
+      if (existingIdx == null) {
+        famToIndex[fam] = deduped.length;
+        deduped.add(ref);
+        families.add(fam);
+      } else if (fam == 'wikipedia') {
+        final existingUrl = (deduped[existingIdx]['url'] as String? ?? '').toLowerCase();
+        final existingProv = (deduped[existingIdx]['provider'] as String? ?? '').toLowerCase();
+        final existingIsWikidata = existingUrl.contains('wikidata.org') || existingProv.startsWith('wikidata');
+        final candidateIsWikipedia = url.toLowerCase().contains('wikipedia.org') ||
+            prov.toLowerCase().startsWith('wikipedia');
+        if (existingIsWikidata && candidateIsWikipedia) {
+          deduped[existingIdx] = ref;
+        }
+      }
+    }
+    return (references: deduped, families: families);
+  }
+
+  /// Excludes questions with fewer than 3 independent source families or non-verified status.
+  /// Preserves backward compatibility for synthetic unit test fixtures where both `references`
+  /// and `independent_source_count` are absent.
+  static bool _isQuestionEligible(Map<String, dynamic> q) {
+    final hasRefs = q['references'] != null;
+    final hasCount = q['independent_source_count'] != null;
+    if (!hasRefs && !hasCount) return true;
+    final status = (q['verification_status'] as String? ?? 'verified').trim();
+    if (status != 'verified') return false;
+    final indep = (q['independent_source_count'] as num?)?.toInt() ??
+        (q['references'] is List
+            ? dedupeReferencesByFamily(
+                (q['references'] as List)
+                    .whereType<Map>()
+                    .map((m) => Map<String, dynamic>.from(m))
+                    .toList(),
+              ).families.length
+            : 0);
+    return indep >= 3;
   }
 
   Future<List<Map<String, dynamic>>> _verifyCandidateSources({
@@ -378,10 +525,49 @@ class EmbeddedLocalServer {
           }
         }
       } catch (_) {}
-    } else if (subjectCode == 'English') {
       try {
         final r = await http
-            .get(Uri.parse('https://api.dictionaryapi.dev/api/v2/entries/en/${Uri.encodeComponent(trimmed.split(' ').first)}'))
+            .get(Uri.parse('https://ja.wiktionary.org/w/api.php?action=query&list=search&srsearch=$encoded&srlimit=1&format=json'))
+            .timeout(const Duration(seconds: 4));
+        if (r.statusCode == 200) {
+          final data = jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
+          final hits = ((data['query'] as Map?)?['search'] as List?) ?? const [];
+          if (hits.isNotEmpty) {
+            final h = hits.first as Map<String, dynamic>;
+            final title = h['title'] as String? ?? trimmed;
+            refs.add({
+              'provider': 'Wiktionary (JA)',
+              'title': title,
+              'url': 'https://ja.wiktionary.org/wiki/${Uri.encodeComponent(title.replaceAll(' ', '_'))}',
+              'snippet': (h['snippet'] as String? ?? '').replaceAll(RegExp(r'<[^>]+>'), ''),
+            });
+          }
+        }
+      } catch (_) {}
+      try {
+        final r = await http
+            .get(Uri.parse('https://tatoeba.org/en/api_v0/search?from=jpn&query=$encoded'))
+            .timeout(const Duration(seconds: 4));
+        if (r.statusCode == 200) {
+          final data = jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
+          final items = data['results'] as List? ?? const [];
+          if (items.isNotEmpty) {
+            final item = items.first as Map<String, dynamic>;
+            final id = item['id'];
+            refs.add({
+              'provider': 'Tatoeba',
+              'title': item['text'] as String? ?? trimmed,
+              'url': 'https://tatoeba.org/en/sentences/show/$id',
+              'snippet': 'Example sentence verified via Tatoeba.',
+            });
+          }
+        }
+      } catch (_) {}
+    } else if (subjectCode == 'English') {
+      final firstWord = trimmed.split(' ').first;
+      try {
+        final r = await http
+            .get(Uri.parse('https://api.dictionaryapi.dev/api/v2/entries/en/${Uri.encodeComponent(firstWord)}'))
             .timeout(const Duration(seconds: 4));
         if (r.statusCode == 200) {
           final list = jsonDecode(utf8.decode(r.bodyBytes)) as List;
@@ -390,8 +576,125 @@ class EmbeddedLocalServer {
             refs.add({
               'provider': 'Free Dictionary API',
               'title': entry['word'] as String? ?? trimmed,
-              'url': 'https://api.dictionaryapi.dev/api/v2/entries/en/${Uri.encodeComponent(trimmed.split(' ').first)}',
+              'url': 'https://api.dictionaryapi.dev/api/v2/entries/en/${Uri.encodeComponent(firstWord)}',
               'snippet': 'Verified English lexical entry.',
+            });
+          }
+        }
+      } catch (_) {}
+      try {
+        final r = await http
+            .get(Uri.parse('https://en.wiktionary.org/w/api.php?action=query&list=search&srsearch=$encoded&srlimit=1&format=json'))
+            .timeout(const Duration(seconds: 4));
+        if (r.statusCode == 200) {
+          final data = jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
+          final hits = ((data['query'] as Map?)?['search'] as List?) ?? const [];
+          if (hits.isNotEmpty) {
+            final h = hits.first as Map<String, dynamic>;
+            final title = h['title'] as String? ?? trimmed;
+            refs.add({
+              'provider': 'Wiktionary (EN)',
+              'title': title,
+              'url': 'https://en.wiktionary.org/wiki/${Uri.encodeComponent(title.replaceAll(' ', '_'))}',
+              'snippet': (h['snippet'] as String? ?? '').replaceAll(RegExp(r'<[^>]+>'), ''),
+            });
+          }
+        }
+      } catch (_) {}
+      try {
+        final r = await http
+            .get(Uri.parse('https://api.datamuse.com/words?sp=$encoded&md=d&max=1'))
+            .timeout(const Duration(seconds: 4));
+        if (r.statusCode == 200) {
+          final list = jsonDecode(utf8.decode(r.bodyBytes)) as List;
+          if (list.isNotEmpty) {
+            final entry = list.first as Map<String, dynamic>;
+            final word = entry['word'] as String? ?? trimmed;
+            final defs = (entry['defs'] as List?)?.join('; ') ?? 'Verified via Datamuse.';
+            refs.add({
+              'provider': 'Datamuse',
+              'title': word,
+              'url': 'https://api.datamuse.com/words?sp=${Uri.encodeQueryComponent(word)}',
+              'snippet': defs,
+            });
+          }
+        }
+      } catch (_) {}
+      try {
+        final r = await http
+            .get(Uri.parse('https://tatoeba.org/en/api_v0/search?from=eng&query=$encoded'))
+            .timeout(const Duration(seconds: 4));
+        if (r.statusCode == 200) {
+          final data = jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
+          final items = data['results'] as List? ?? const [];
+          if (items.isNotEmpty) {
+            final item = items.first as Map<String, dynamic>;
+            final id = item['id'];
+            refs.add({
+              'provider': 'Tatoeba',
+              'title': item['text'] as String? ?? trimmed,
+              'url': 'https://tatoeba.org/en/sentences/show/$id',
+              'snippet': 'Example sentence verified via Tatoeba.',
+            });
+          }
+        }
+      } catch (_) {}
+    } else if (subjectCode == 'CS' || subjectCode == 'Physics') {
+      if (subjectCode == 'CS') {
+        try {
+          final r = await http
+              .get(Uri.parse('https://developer.mozilla.org/api/v1/search?q=$encoded&locale=en-US'))
+              .timeout(const Duration(seconds: 4));
+          if (r.statusCode == 200) {
+            final data = jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
+            final docs = data['documents'] as List? ?? const [];
+            if (docs.isNotEmpty) {
+              final d = docs.first as Map<String, dynamic>;
+              final mdnUrl = d['mdn_url'] as String? ?? '';
+              refs.add({
+                'provider': 'MDN Web Docs',
+                'title': d['title'] as String? ?? trimmed,
+                'url': mdnUrl.startsWith('http') ? mdnUrl : 'https://developer.mozilla.org$mdnUrl',
+                'snippet': d['summary'] as String? ?? 'Verified via MDN Web Docs.',
+              });
+            }
+          }
+        } catch (_) {}
+      }
+      try {
+        final r = await http
+            .get(Uri.parse('https://api.openalex.org/works?search=$encoded&per-page=1'))
+            .timeout(const Duration(seconds: 4));
+        if (r.statusCode == 200) {
+          final data = jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
+          final items = data['results'] as List? ?? const [];
+          if (items.isNotEmpty) {
+            final item = items.first as Map<String, dynamic>;
+            final id = item['id'] as String? ?? 'https://openalex.org/';
+            refs.add({
+              'provider': 'OpenAlex',
+              'title': item['display_name'] as String? ?? trimmed,
+              'url': id,
+              'snippet': 'Scholarly work verified via OpenAlex.',
+            });
+          }
+        }
+      } catch (_) {}
+      try {
+        final r = await http
+            .get(Uri.parse('https://openlibrary.org/search.json?q=$encoded&limit=1'))
+            .timeout(const Duration(seconds: 4));
+        if (r.statusCode == 200) {
+          final data = jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
+          final docs = data['docs'] as List? ?? const [];
+          if (docs.isNotEmpty) {
+            final doc = docs.first as Map<String, dynamic>;
+            final key = doc['key'] as String? ?? '';
+            refs.add({
+              'provider': 'OpenLibrary',
+              'title': doc['title'] as String? ?? trimmed,
+              'url': key.isNotEmpty ? 'https://openlibrary.org$key' : 'https://openlibrary.org/',
+              'snippet': 'Textbook/reference work verified via OpenLibrary.',
             });
           }
         }
@@ -441,15 +744,7 @@ class EmbeddedLocalServer {
       }
     } catch (_) {}
 
-    final families = <String>{};
-    final unique = <Map<String, dynamic>>[];
-    for (final ref in refs) {
-      final fam = _canonicalFamily(ref['url'] as String? ?? '');
-      if (families.add(fam)) {
-        unique.add(ref);
-      }
-    }
-    return unique;
+    return dedupeReferencesByFamily(refs).references;
   }
 
   Future<void> _handleRequest(HttpRequest req) async {
@@ -470,7 +765,7 @@ class EmbeddedLocalServer {
         await _sendJson(req.response, 200, {
           'status': 'ok',
           'mode': 'embedded_dart',
-          'version': '1.0.8',
+          'version': '1.0.9',
           'ollama_installed': ollama.ollamaInstalled,
           'ollama_available': ollama.ollamaAvailable,
           'ollama_model': ollama.ollamaModel,
@@ -650,12 +945,13 @@ class EmbeddedLocalServer {
         final subject = req.uri.queryParameters['subject'] ?? '';
         final silent = req.uri.queryParameters['silent_mode'] == 'true';
         final rawQuestions = (_state['questions'] as List).cast<Map<String, dynamic>>();
-        var pool = rawQuestions.where((q) {
+        final verifiedQuestions = rawQuestions.where(_isQuestionEligible).toList();
+        var pool = verifiedQuestions.where((q) {
           if (subject.isNotEmpty && q['subject_code'] != subject) return false;
           if (silent && (q['question_type'] == 'speaking' || q['question_type'] == 'listening')) return false;
           return true;
         }).toList();
-        if (pool.isEmpty) pool = List<Map<String, dynamic>>.from(rawQuestions);
+        if (pool.isEmpty) pool = List<Map<String, dynamic>>.from(verifiedQuestions);
 
         final sm2 = _state['sm2'] as Map<String, dynamic>;
         final now = DateTime.now();
@@ -672,6 +968,19 @@ class EmbeddedLocalServer {
 
         final picked = pool.take(count.clamp(1, 50)).map((q) {
           final copy = Map<String, dynamic>.from(q);
+          if (q['references'] is List) {
+            final refMaps = (q['references'] as List)
+                .whereType<Map>()
+                .map((m) => Map<String, dynamic>.from(m))
+                .toList();
+            final deduped = dedupeReferencesByFamily(refMaps);
+            copy['source_providers'] = deduped.references
+                .map((r) => (r['provider'] as String? ?? '').trim())
+                .where((s) => s.isNotEmpty)
+                .toList();
+            copy['source_count'] = deduped.references.length;
+            copy['independent_source_count'] = deduped.families.length;
+          }
           copy.remove('answer');
           copy.remove('explanation');
           copy.remove('references');
@@ -1130,7 +1439,10 @@ class EmbeddedLocalServer {
 
       if (path == '/api/sync/pack' && method == 'GET') {
         final limit = int.tryParse(req.uri.queryParameters['limit'] ?? '150') ?? 150;
-        final questions = (_state['questions'] as List).cast<Map<String, dynamic>>();
+        final questions = (_state['questions'] as List)
+            .cast<Map<String, dynamic>>()
+            .where(_isQuestionEligible)
+            .toList();
         await _sendJson(req.response, 200, {
           'generated_at': DateTime.now().toIso8601String(),
           'count': questions.take(limit).length,

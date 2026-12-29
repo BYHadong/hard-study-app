@@ -20,10 +20,9 @@ MIN_INDEPENDENT_SOURCES = 3
 
 def canonical_source_family(url: str, provider: str = "") -> str:
     """
-    Collapse mirrored/multi-language sites into a single canonical source family:
-    - ALL *.wikipedia.org (en/ko/ja/etc.) -> "wikipedia"
+    Collapse mirrored/multi-language/sister Wikimedia sites into a single canonical source family:
+    - ALL *.wikipedia.org AND *.wikidata.org -> "wikipedia"
     - ALL *.wiktionary.org -> "wiktionary"
-    - ALL *.wikidata.org -> "wikidata"
     - User registered textbook/notes -> "user_material"
     - Otherwise canonical root domain (e.g. jisho.org, developer.mozilla.org, openstax.org)
     """
@@ -34,6 +33,8 @@ def canonical_source_family(url: str, provider: str = "") -> str:
         return "user_material"
 
     if not raw_url:
+        if prov_norm.startswith("wikipedia") or prov_norm.startswith("wikidata"):
+            return "wikipedia"
         return prov_norm or "unknown"
 
     parsed = urlparse(raw_url)
@@ -41,27 +42,44 @@ def canonical_source_family(url: str, provider: str = "") -> str:
     if host.startswith("www."):
         host = host[4:]
 
-    if host == "wikipedia.org" or host.endswith(".wikipedia.org"):
+    if (
+        host == "wikipedia.org"
+        or host.endswith(".wikipedia.org")
+        or host == "wikidata.org"
+        or host.endswith(".wikidata.org")
+    ):
         return "wikipedia"
     if host == "wiktionary.org" or host.endswith(".wiktionary.org"):
         return "wiktionary"
-    if host == "wikidata.org" or host.endswith(".wikidata.org"):
-        return "wikidata"
     if host in ("doi.org", "dx.doi.org", "api.crossref.org", "crossref.org"):
         return "crossref.org"
     if host in ("rfc-editor.org", "datatracker.ietf.org"):
         return "ietf.org"
 
+    if not host and (prov_norm.startswith("wikipedia") or prov_norm.startswith("wikidata")):
+        return "wikipedia"
+
     return host or prov_norm or "unknown"
+
+
+def _is_wikipedia_host(url: str) -> bool:
+    host = (urlparse((url or "").strip()).netloc or "").lower().split(":")[0]
+    return host == "wikipedia.org" or host.endswith(".wikipedia.org")
+
+
+def _is_wikidata_host(url: str) -> bool:
+    host = (urlparse((url or "").strip()).netloc or "").lower().split(":")[0]
+    return host == "wikidata.org" or host.endswith(".wikidata.org")
 
 
 def dedupe_and_count_families(references: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[str]]:
     """
     Keep at most 1 reference per canonical source family so multi-language Wikipedia links
-    cannot artificially inflate the independent source count.
+    and Wikidata cannot artificially inflate the independent source count.
+    When both Wikidata and Wikipedia appear, prefer the human-readable Wikipedia entry.
     """
     deduped: list[dict[str, Any]] = []
-    seen_families: set[str] = set()
+    family_index: dict[str, int] = {}
     families: list[str] = []
 
     for ref in references:
@@ -70,9 +88,13 @@ def dedupe_and_count_families(references: list[dict[str, Any]]) -> tuple[list[di
         url = str(ref.get("url") or "")
         provider = str(ref.get("provider") or "")
         family = canonical_source_family(url, provider)
-        if family in seen_families:
+        if family in family_index:
+            # Prefer wikipedia.org over wikidata.org within the unified "wikipedia" family
+            idx = family_index[family]
+            if family == "wikipedia" and _is_wikipedia_host(url) and _is_wikidata_host(str(deduped[idx].get("url") or "")):
+                deduped[idx] = ref
             continue
-        seen_families.add(family)
+        family_index[family] = len(deduped)
         families.append(family)
         deduped.append(ref)
 
@@ -254,6 +276,42 @@ async def _fetch_mdn(client: httpx.AsyncClient, query: str) -> Optional[dict[str
             "title": title,
             "url": f"https://developer.mozilla.org{mdn_url}",
             "snippet": summary,
+        }
+    except Exception:
+        return None
+
+
+async def _fetch_openlibrary(client: httpx.AsyncClient, query: str) -> Optional[dict[str, str]]:
+    if not query.strip():
+        return None
+    try:
+        resp = await client.get(
+            "https://openlibrary.org/search.json",
+            params={"q": query, "limit": 1},
+        )
+        if resp.status_code != 200:
+            return None
+        docs = resp.json().get("docs", [])
+        if not docs:
+            return None
+        doc = docs[0]
+        key = str(doc.get("key") or "").strip()
+        title = _clean_snippet(str(doc.get("title") or ""), max_len=140)
+        if not key or not title:
+            return None
+        authors = doc.get("author_name") or []
+        author_str = ", ".join(str(a) for a in authors[:2]) if isinstance(authors, list) and authors else ""
+        year = doc.get("first_publish_year")
+        snippet = _clean_snippet(
+            f"{title}" + (f" by {author_str}" if author_str else "") + (f" ({year})" if year else "") + " — OpenLibrary textbook/reference record."
+        )
+        if not _is_relevant_hit(query, title, snippet):
+            return None
+        return {
+            "provider": "OpenLibrary",
+            "title": title,
+            "url": f"https://openlibrary.org{key}",
+            "snippet": snippet,
         }
     except Exception:
         return None
@@ -534,6 +592,7 @@ async def retrieve_multi_sources(
                 _fetch_openalex(client, q_en),
                 _fetch_arxiv(client, q_en),
                 _fetch_crossref(client, q_en),
+                _fetch_openlibrary(client, q_en),
             ]
         elif subject_code == "Physics":
             tasks = [
@@ -542,6 +601,7 @@ async def retrieve_multi_sources(
                 _fetch_openalex(client, q_en),
                 _fetch_arxiv(client, q_en),
                 _fetch_crossref(client, q_en),
+                _fetch_openlibrary(client, q_en),
             ]
         elif subject_code == "Japanese":
             tasks = [
@@ -565,6 +625,7 @@ async def retrieve_multi_sources(
                 _fetch_wikidata(client, q_en),
                 _fetch_openalex(client, q_en),
                 _fetch_crossref(client, q_en),
+                _fetch_openlibrary(client, q_en),
             ]
 
         raw_results = await asyncio.gather(*tasks, return_exceptions=True)

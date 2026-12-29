@@ -29,7 +29,7 @@ def test_health_and_seed_counts(client: TestClient):
     assert resp.status_code == 200
     data = resp.json()
     assert data["status"] == "ok"
-    assert data["version"] == "1.0.8"
+    assert data["version"] == "1.0.9"
     assert data["ollama_available"] is True
     assert data["ollama_model"] == "gemma4:e4b"
     assert data["ollama_model_pulled"] is True
@@ -311,7 +311,7 @@ def test_materials_settings_sync_and_ollama_keep_alive_zero(client: TestClient):
 
     fake_sources = [
         {"provider": "Wikipedia (EN)", "title": "Deadlock", "url": "https://en.wikipedia.org/wiki/Deadlock_(computer_science)", "snippet": "Coffman conditions"},
-        {"provider": "Wikidata", "title": "Deadlock (Q171048)", "url": "https://www.wikidata.org/wiki/Q171048", "snippet": "Computing state"},
+        {"provider": "MDN Web Docs", "title": "Deadlock Glossary", "url": "https://developer.mozilla.org/en-US/docs/Glossary/Deadlock", "snippet": "Computing state"},
         {"provider": "OpenAlex", "title": "System Deadlocks", "url": "https://openalex.org/W2146241712", "snippet": "4 conditions"},
     ]
 
@@ -647,7 +647,7 @@ def test_v103_game_event_alias_relevance_filter_and_self_grade_guard(client: Tes
     # generate_batch forces is_self_graded=False on mcq even if LLM emits true
     fake_sources = [
         {"provider": "Wikipedia (EN)", "title": "Deadlock", "url": "https://en.wikipedia.org/wiki/Deadlock_(computer_science)", "snippet": "Coffman conditions"},
-        {"provider": "Wikidata", "title": "Deadlock (Q171048)", "url": "https://www.wikidata.org/wiki/Q171048", "snippet": "Computing state"},
+        {"provider": "MDN Web Docs", "title": "Deadlock Glossary", "url": "https://developer.mozilla.org/en-US/docs/Glossary/Deadlock", "snippet": "Computing state"},
         {"provider": "OpenAlex", "title": "System Deadlocks", "url": "https://openalex.org/W2146241712", "snippet": "4 conditions"},
     ]
     fake_mcq = {
@@ -923,5 +923,76 @@ def test_live_source_verifier_smoke():
         pytest.skip("Public reference APIs unreachable in current network")
     assert len(cs_refs) >= 2, f"Expected >=2 CS refs, got {cs_refs}"
     assert len(jp_refs) >= 2, f"Expected >=2 JP refs, got {jp_refs}"
+
+
+def test_wikipedia_and_wikidata_unified_as_single_source(client: TestClient):
+    from app.source_verifier import canonical_source_family, dedupe_and_count_families
+
+    # Wikidata and Wikipedia both map to "wikipedia"
+    assert canonical_source_family("https://www.wikidata.org/wiki/Q171048", "Wikidata") == "wikipedia"
+    assert canonical_source_family("https://en.wikipedia.org/wiki/Deadlock", "Wikipedia (EN)") == "wikipedia"
+    assert canonical_source_family("", "Wikidata") == "wikipedia"
+    assert canonical_source_family("", "Wikipedia (KO)") == "wikipedia"
+
+    # Prefer human-readable Wikipedia over Wikidata within the single family
+    mixed_wd_first = [
+        {"provider": "Wikidata", "title": "Deadlock (Q171048)", "url": "https://www.wikidata.org/wiki/Q171048", "snippet": "wd"},
+        {"provider": "Wikipedia (EN)", "title": "Deadlock", "url": "https://en.wikipedia.org/wiki/Deadlock", "snippet": "wp"},
+        {"provider": "SQLite Docs", "title": "Atomic Commit", "url": "https://www.sqlite.org/atomiccommit.html", "snippet": "sq"},
+    ]
+    deduped, families = dedupe_and_count_families(mixed_wd_first)
+    assert len(deduped) == 2
+    assert families == ["wikipedia", "sqlite.org"]
+    assert deduped[0]["provider"] == "Wikipedia (EN)"
+
+    # /api/generate/batch drops [Wikipedia (EN), Wikidata, OpenAlex] (only 2 independent families!)
+    wp_wd_oa = [
+        {"provider": "Wikipedia (EN)", "title": "Deadlock", "url": "https://en.wikipedia.org/wiki/Deadlock", "snippet": "wp"},
+        {"provider": "Wikidata", "title": "Deadlock (Q171048)", "url": "https://www.wikidata.org/wiki/Q171048", "snippet": "wd"},
+        {"provider": "OpenAlex", "title": "System Deadlocks", "url": "https://openalex.org/W2146241712", "snippet": "oa"},
+    ]
+    with (
+        patch.object(OllamaProvider, "is_available", new=AsyncMock(return_value=True)),
+        patch.object(OllamaProvider, "unload_model", new=AsyncMock(return_value=None)),
+        patch.object(
+            OllamaProvider,
+            "extract_candidate_concepts",
+            new=AsyncMock(return_value=[{"query_en": "Deadlock", "query_local": "Deadlock", "concept_focus": "데드락"}]),
+        ),
+        patch("app.main.retrieve_multi_sources", new=AsyncMock(return_value=wp_wd_oa)),
+    ):
+        resp = client.post("/api/generate/batch", json={"subject_code": "CS", "count": 1, "theme": "major_core"})
+    assert resp.status_code == 200
+    assert resp.json()["inserted"] == 0
+    assert resp.json()["rejected_count"] == 1
+
+    # All 46 seeded items in /api/sync/pack have >= 3 independent families and ZERO wikidata.org URLs
+    pack = client.get("/api/sync/pack?limit=150").json()["questions"]
+    assert len(pack) == 46
+    for q in pack:
+        refs = q["references"]
+        _, fams = dedupe_and_count_families(refs)
+        assert len(fams) >= 3, f"Q{q['id']} has <3 independent families: {fams}"
+        for r in refs:
+            assert "wikidata.org" not in str(r.get("url", "")).lower(), f"Found wikidata.org on Q{q['id']}: {r}"
+
+    # /api/quiz/next excludes a DB row containing [Wikipedia (EN), Wikidata, OpenAlex]
+    conn = database.get_connection()
+    sid = conn.execute("SELECT id FROM subjects WHERE code = 'CS'").fetchone()[0]
+    cur = conn.execute(
+        """
+        INSERT INTO questions (
+            subject_id, question_type, prompt, answer, explanation,
+            references_json, consensus_note, verification_status, created_at
+        ) VALUES (?, 'mcq', 'UNVERIFIED_WIKI_WIKIDATA', 'X', '', ?, '', 'verified', '2026-01-01T00:00:00+00:00')
+        """,
+        (sid, json.dumps(wp_wd_oa, ensure_ascii=False)),
+    )
+    bad_id = cur.lastrowid
+    conn.commit()
+    conn.close()
+
+    next_qs = client.get("/api/quiz/next?count=20&subject=CS").json()["questions"]
+    assert all(q["id"] != bad_id for q in next_qs)
 
 

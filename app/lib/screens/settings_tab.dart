@@ -1497,7 +1497,7 @@ class _SettingsTabState extends State<SettingsTab> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '최소 3개 독립 출처 일치 강제 (위키피디아 통합 1곳 취급)',
+                        '최소 3개 독립 출처 일치 강제 (위키피디아·위키데이터 통합 1곳 취급)',
                         style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppTheme.textPrimary),
                       ),
                       SizedBox(height: 2),

@@ -20,13 +20,13 @@ SEED_REFERENCES: dict[str, dict[str, object]] = {
                 "snippet": "顧客から注文を受けてから製品を生産する方式。",
             },
             {
-                "provider": "Wikidata",
-                "title": "Build to order (Q1001809)",
-                "url": "https://www.wikidata.org/wiki/Q1001809",
-                "snippet": "Production approach where products are not built until a confirmed order is received.",
+                "provider": "Wiktionary (JA)",
+                "title": "受注",
+                "url": "https://ja.wiktionary.org/wiki/%E5%8F%97%E6%B3%A8",
+                "snippet": "受注 (じゅちゅう): 注文を受けること。注文を受けてから生産する方式。",
             },
         ],
-        "consensus_note": "Jisho(JMdict), Wikipedia(JA), Wikidata 3개 독립 출처 모두 '주문을 받은 뒤 생산하는 수주생산(made-to-order) 방식'으로 일치합니다.",
+        "consensus_note": "Jisho(JMdict), Wikipedia(JA), Wiktionary(JA) 3개 독립 출처 모두 '주문을 받은 뒤 생산하는 수주생산(made-to-order) 방식'으로 일치합니다.",
     },
     "방송 클립을 편집해 올린 영상을 뜻하는 일본어 '切り抜き'의 읽기(히라가나)는?": {
         "references": [
@@ -591,10 +591,10 @@ SEED_REFERENCES: dict[str, dict[str, object]] = {
                 "snippet": "Coffman's four necessary conditions: mutual exclusion, hold and wait, no preemption, and circular wait.",
             },
             {
-                "provider": "Wikidata",
-                "title": "Deadlock (Q171048)",
-                "url": "https://www.wikidata.org/wiki/Q171048",
-                "snippet": "State in computing where processes wait indefinitely for resources held by each other.",
+                "provider": "Linux Kernel Docs",
+                "title": "Lockdep Design",
+                "url": "https://docs.kernel.org/locking/lockdep-design.html",
+                "snippet": "Lockdep tracks lock acquisition order to detect circular wait and prevent kernel deadlocks.",
             },
             {
                 "provider": "OpenAlex",
@@ -603,7 +603,7 @@ SEED_REFERENCES: dict[str, dict[str, object]] = {
                 "snippet": "Establishes mutual exclusion, wait-for, no preemption, and circular wait as necessary deadlock conditions.",
             },
         ],
-        "consensus_note": "Wikipedia, Wikidata, OpenAlex(Coffman 원논문) 3개 독립 출처 모두 4가지 필요조건(비선점 포함)이 동일합니다.",
+        "consensus_note": "Wikipedia, Linux Kernel Docs, OpenAlex(Coffman 원논문) 3개 독립 출처 모두 4가지 필요조건(비선점 포함)이 동일합니다.",
     },
     "프로세스와 스레드의 차이로 가장 올바른 설명은?": {
         "references": [
@@ -614,10 +614,10 @@ SEED_REFERENCES: dict[str, dict[str, object]] = {
                 "snippet": "Threads within a process share code, data, and heap segments while maintaining their own stack and registers.",
             },
             {
-                "provider": "Wikidata",
-                "title": "Thread (Q622893)",
-                "url": "https://www.wikidata.org/wiki/Q622893",
-                "snippet": "Smallest sequence of programmed instructions managed independently by a scheduler within a process.",
+                "provider": "man7.org (POSIX pthreads)",
+                "title": "pthreads(7) - Linux manual page",
+                "url": "https://man7.org/linux/man-pages/man7/pthreads.7.html",
+                "snippet": "Threads within a single process share global memory (data and heap) while each thread has its own stack.",
             },
             {
                 "provider": "MDN Web Docs",
@@ -626,7 +626,7 @@ SEED_REFERENCES: dict[str, dict[str, object]] = {
                 "snippet": "Threads run inside a process and share memory space while executing independent call stacks.",
             },
         ],
-        "consensus_note": "Wikipedia, Wikidata, MDN 3곳 모두 '스레드는 Stack을 독립 보유하고 Code/Data/Heap을 공유한다'는 점이 일치합니다.",
+        "consensus_note": "Wikipedia, man7.org(POSIX pthreads), MDN 3곳 모두 '스레드는 Stack을 독립 보유하고 Code/Data/Heap을 공유한다'는 점이 일치합니다.",
     },
     "TCP 3-way handshake의 올바른 패킷 순서는?": {
         "references": [
@@ -683,10 +683,10 @@ SEED_REFERENCES: dict[str, dict[str, object]] = {
                 "snippet": "Atomicity requires that each transaction be 'all or nothing'.",
             },
             {
-                "provider": "Wikidata",
-                "title": "ACID (Q180756)",
-                "url": "https://www.wikidata.org/wiki/Q180756",
-                "snippet": "Set of properties (Atomicity, Consistency, Isolation, Durability) guaranteeing reliable DB transactions.",
+                "provider": "PostgreSQL Docs",
+                "title": "Transactions Tutorial",
+                "url": "https://www.postgresql.org/docs/current/tutorial-transactions.html",
+                "snippet": "Transactions are all-or-nothing: either all updates commit together or none take effect.",
             },
             {
                 "provider": "SQLite Docs",
@@ -695,7 +695,7 @@ SEED_REFERENCES: dict[str, dict[str, object]] = {
                 "snippet": "Either all database changes within a transaction occur, or none of them occur.",
             },
         ],
-        "consensus_note": "Wikipedia, Wikidata, SQLite 공식 문서 3곳 모두 원자성(Atomicity)을 All-or-Nothing 속성으로 정의합니다.",
+        "consensus_note": "Wikipedia, PostgreSQL Docs, SQLite 공식 문서 3곳 모두 원자성(Atomicity)을 All-or-Nothing 속성으로 정의합니다.",
     },
     "SQLite나 MySQL InnoDB에서 기본 인덱스로 B+Tree를 널리 사용하는 가장 큰 이유는?": {
         "references": [
@@ -706,10 +706,10 @@ SEED_REFERENCES: dict[str, dict[str, object]] = {
                 "snippet": "Leaf nodes are linked together, making range queries efficient and minimizing block-oriented disk I/O.",
             },
             {
-                "provider": "Wikidata",
-                "title": "B+ tree (Q795414)",
-                "url": "https://www.wikidata.org/wiki/Q795414",
-                "snippet": "N-ary balanced tree widely used in databases for block storage and range scans.",
+                "provider": "MySQL Reference Manual",
+                "title": "MySQL 8.4 Optimization and Indexes",
+                "url": "https://dev.mysql.com/doc/refman/8.4/en/mysql-indexes.html",
+                "snippet": "InnoDB uses B-tree/B+tree index structures enabling fast key lookups and ordered range scans.",
             },
             {
                 "provider": "SQLite Docs",
@@ -718,7 +718,7 @@ SEED_REFERENCES: dict[str, dict[str, object]] = {
                 "snippet": "Balanced trees minimize disk page reads and support efficient ordered range scans.",
             },
         ],
-        "consensus_note": "Wikipedia, Wikidata, SQLite 공식 문서 3곳 모두 B+Tree의 리프 노드 연결 구조와 범위 검색/디스크 I/O 장점에 일치합니다.",
+        "consensus_note": "Wikipedia, MySQL Reference Manual, SQLite 공식 문서 3곳 모두 B+Tree의 리프 노드 연결 구조와 범위 검색/디스크 I/O 장점에 일치합니다.",
     },
     "다음 평균 O(1) 탐색·삽입을 구현한 의사코드를 보고 해당하는 자료구조를 고르세요.\n```c\nint idx = hash(key) % capacity;\nwhile (table[idx].used && table[idx].key != key) {\n    idx = (idx + 1) % capacity;\n}\nreturn table[idx].value;\n```": {
         "references": [
@@ -729,10 +729,10 @@ SEED_REFERENCES: dict[str, dict[str, object]] = {
                 "snippet": "Average-case lookup, insertion, and deletion run in O(1) amortized time.",
             },
             {
-                "provider": "Wikidata",
-                "title": "Hash table (Q207440)",
-                "url": "https://www.wikidata.org/wiki/Q207440",
-                "snippet": "Data structure implementing an associative array with average O(1) lookup.",
+                "provider": "cppreference",
+                "title": "std::unordered_map",
+                "url": "https://en.cppreference.com/w/cpp/container/unordered_map",
+                "snippet": "Hash-table associative container providing average constant-time O(1) lookup, insertion, and removal.",
             },
             {
                 "provider": "Python Docs",
@@ -741,7 +741,7 @@ SEED_REFERENCES: dict[str, dict[str, object]] = {
                 "snippet": "Hash-based mapping providing average O(1) key lookup, insertion, and deletion.",
             },
         ],
-        "consensus_note": "Wikipedia, Wikidata, Python 공식 문서 3곳 모두 해시 테이블의 평균 O(1) 탐색·삽입 복잡도를 일치 명시합니다.",
+        "consensus_note": "Wikipedia, cppreference, Python 공식 문서 3곳 모두 해시 테이블의 평균 O(1) 탐색·삽입 복잡도를 일치 명시합니다.",
     },
     "다음 분할 정복 정렬 코드처럼 최악의 경우에도 O(n log n) 시간 복잡도를 보장하는 알고리즘은?\n```python\ndef sort(arr):\n    if len(arr) <= 1:\n        return arr\n    mid = len(arr) // 2\n    return merge(sort(arr[:mid]), sort(arr[mid:]))\n```": {
         "references": [
@@ -752,10 +752,10 @@ SEED_REFERENCES: dict[str, dict[str, object]] = {
                 "snippet": "Merge sort guarantees O(n log n) worst-case, average-case, and best-case time complexity.",
             },
             {
-                "provider": "Wikidata",
-                "title": "Merge sort (Q189057)",
-                "url": "https://www.wikidata.org/wiki/Q189057",
-                "snippet": "Divide-and-conquer comparison-based stable sorting algorithm with O(n log n) worst-case bound.",
+                "provider": "OpenDSA (Virginia Tech)",
+                "title": "Mergesort",
+                "url": "https://opendsa-server.cs.vt.edu/ODSA/Books/Everything/html/Mergesort.html",
+                "snippet": "Mergesort recursively splits the array in half and merges in O(n log n) worst-case time.",
             },
             {
                 "provider": "cppreference",
@@ -764,7 +764,7 @@ SEED_REFERENCES: dict[str, dict[str, object]] = {
                 "snippet": "Typically implemented as merge sort with O(N log N) complexity guarantees.",
             },
         ],
-        "consensus_note": "Wikipedia, Wikidata, cppreference 3개 독립 출처 모두 병합 정렬이 최악에도 O(n log n)을 보장함에 일치합니다.",
+        "consensus_note": "Wikipedia, OpenDSA(Virginia Tech), cppreference 3개 독립 출처 모두 병합 정렬이 최악에도 O(n log n)을 보장함에 일치합니다.",
     },
     "가상 메모리에서 페이지 폴트가 지나치게 많이 발생해 CPU가 실제 작업보다 페이지 교체에 시간을 다 쓰는 현상을 무엇이라 하나요? (영문)": {
         "references": [
@@ -775,10 +775,10 @@ SEED_REFERENCES: dict[str, dict[str, object]] = {
                 "snippet": "Thrashing occurs when excessive paging causes a system to spend more time swapping pages than executing instructions.",
             },
             {
-                "provider": "Wikidata",
-                "title": "Thrashing (Q1425158)",
-                "url": "https://www.wikidata.org/wiki/Q1425158",
-                "snippet": "Condition in virtual memory systems where constant paging drastically degrades performance.",
+                "provider": "Linux Kernel Docs",
+                "title": "Memory Management Concepts",
+                "url": "https://docs.kernel.org/admin-guide/mm/concepts.html",
+                "snippet": "When working sets exceed physical memory, excessive page faults and reclaim cause thrashing.",
             },
             {
                 "provider": "OpenAlex",
@@ -787,7 +787,7 @@ SEED_REFERENCES: dict[str, dict[str, object]] = {
                 "snippet": "Defines thrashing as excessive page fault activity collapsing CPU utilization.",
             },
         ],
-        "consensus_note": "Wikipedia, Wikidata, OpenAlex(Denning 원논문) 3곳 모두 과도한 페이지 교체 현상을 Thrashing으로 일치 정의합니다.",
+        "consensus_note": "Wikipedia, Linux Kernel Docs, OpenAlex(Denning 원논문) 3곳 모두 과도한 페이지 교체 현상을 Thrashing으로 일치 정의합니다.",
     },
     "[자가 채점] 가상 메모리에서 TLB(Translation Lookaside Buffer) 히트율이 높을 때 평균 메모리 접근 시간(EMAT)이 빨라지는 이유를 설명해 보세요.": {
         "references": [
@@ -798,10 +798,10 @@ SEED_REFERENCES: dict[str, dict[str, object]] = {
                 "snippet": "A TLB caches recent virtual-to-physical address translations to avoid an extra page table lookup in main memory.",
             },
             {
-                "provider": "Wikidata",
-                "title": "Translation lookaside buffer (Q753039)",
-                "url": "https://www.wikidata.org/wiki/Q753039",
-                "snippet": "Memory cache used to reduce the time taken to access a user memory location.",
+                "provider": "OpenAlex",
+                "title": "Virtual Memory & TLB Address Translation",
+                "url": "https://openalex.org/W2118858186",
+                "snippet": "Virtual memory address translation caches page table entries in the TLB to reduce effective memory access time.",
             },
             {
                 "provider": "Linux Kernel Docs",
@@ -810,7 +810,7 @@ SEED_REFERENCES: dict[str, dict[str, object]] = {
                 "snippet": "TLB entries cache page table translations so normal memory accesses avoid walking page tables.",
             },
         ],
-        "consensus_note": "Wikipedia, Wikidata, Linux Kernel Docs 3곳 모두 TLB가 페이지 테이블 조회를 캐싱해 EMAT를 단축함을 일치 설명합니다.",
+        "consensus_note": "Wikipedia, OpenAlex, Linux Kernel Docs 3곳 모두 TLB가 페이지 테이블 조회를 캐싱해 EMAT를 단축함을 일치 설명합니다.",
     },
     # ==================== PHYSICS & QUANTUM COMPUTING (10) ====================
     "외력이 작용하지 않는 고립계에서 항상 보존되는 물리량은?": {
@@ -828,13 +828,13 @@ SEED_REFERENCES: dict[str, dict[str, object]] = {
                 "snippet": "In a closed system with no net external force, total linear momentum is conserved.",
             },
             {
-                "provider": "Wikidata",
-                "title": "Conservation of momentum (Q2305665)",
-                "url": "https://www.wikidata.org/wiki/Q2305665",
-                "snippet": "Total linear momentum of an isolated system remains constant over time.",
+                "provider": "NASA Glenn Research Center",
+                "title": "Conservation of Momentum",
+                "url": "https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/conservation-of-momentum/",
+                "snippet": "When no external forces act on a closed system, total linear momentum remains conserved.",
             },
         ],
-        "consensus_note": "OpenStax, Wikipedia(EN), Wikidata 3곳 모두 고립계(외력 합 0)에서 선운동량이 보존됨을 일치 명시합니다.",
+        "consensus_note": "OpenStax, Wikipedia(EN), NASA Glenn Research Center 3곳 모두 고립계(외력 합 0)에서 선운동량이 보존됨을 일치 명시합니다.",
     },
     "보존력만 작용하는 계에서 역학적 에너지(운동에너지 + 퍼텐셜에너지)는 어떻게 변하나요?": {
         "references": [
@@ -851,13 +851,13 @@ SEED_REFERENCES: dict[str, dict[str, object]] = {
                 "snippet": "Mechanical energy (K + U) is conserved in a system subject only to conservative forces.",
             },
             {
-                "provider": "Wikidata",
-                "title": "Conservation of energy (Q11382)",
-                "url": "https://www.wikidata.org/wiki/Q11382",
-                "snippet": "Fundamental law stating total energy of an isolated system remains constant.",
+                "provider": "Physics LibreTexts",
+                "title": "8.3 Conservation of Energy",
+                "url": "https://phys.libretexts.org/Bookshelves/University_Physics/University_Physics_(OpenStax)/Book%3A_University_Physics_I_-_Mechanics_Sound_Oscillations_and_Waves_(OpenStax)/08%3A_Potential_Energy_and_Conservation_of_Energy/8.03%3A_Conservation_of_Energy",
+                "snippet": "When only conservative forces do work, total mechanical energy E = K + U is constant.",
             },
         ],
-        "consensus_note": "OpenStax, Wikipedia(EN), Wikidata 3곳 모두 보존력만 작용할 때 K + U 가 일정하게 보존됨을 확인해 줍니다.",
+        "consensus_note": "OpenStax, Wikipedia(EN), Physics LibreTexts 3곳 모두 보존력만 작용할 때 K + U 가 일정하게 보존됨을 확인해 줍니다.",
     },
     "패러데이 전자기 유도 법칙에서 유도 기전력의 크기는 무엇에 비례하나요?": {
         "references": [
@@ -897,13 +897,13 @@ SEED_REFERENCES: dict[str, dict[str, object]] = {
                 "snippet": "The angular frequency of a mass m attached to a spring with constant k is sqrt(k/m).",
             },
             {
-                "provider": "Wikidata",
-                "title": "Simple harmonic motion (Q192561)",
-                "url": "https://www.wikidata.org/wiki/Q192561",
-                "snippet": "Periodic oscillatory motion governed by a restoring force proportional to displacement.",
+                "provider": "MIT OpenCourseWare",
+                "title": "8.01SC Simple Harmonic Motion",
+                "url": "https://ocw.mit.edu/courses/8-01sc-classical-mechanics-fall-2016/pages/week-11-simple-harmonic-motion/",
+                "snippet": "Simple harmonic oscillator equation d²x/dt² + (k/m)x = 0 yields angular frequency ω = √(k/m).",
             },
         ],
-        "consensus_note": "OpenStax, Wikipedia(EN), Wikidata 3곳 모두 단순 조화 진동자의 각진동수를 ω = √(k/m)으로 일치 제시합니다.",
+        "consensus_note": "OpenStax, Wikipedia(EN), MIT OpenCourseWare 3곳 모두 단순 조화 진동자의 각진동수를 ω = √(k/m)으로 일치 제시합니다.",
     },
     "[자가 채점] 뉴턴 제2법칙에서 일-에너지 정리(W_net = ΔK)를 유도해 보세요.": {
         "references": [
@@ -920,13 +920,13 @@ SEED_REFERENCES: dict[str, dict[str, object]] = {
                 "snippet": "Integrating F = m dv/dt over displacement yields W = ∫ m v dv = Δ(1/2 m v^2).",
             },
             {
-                "provider": "Wikidata",
-                "title": "Work-energy principle (Q1155551)",
-                "url": "https://www.wikidata.org/wiki/Q1155551",
-                "snippet": "Net work done by all forces acting on a particle equals the change in kinetic energy.",
+                "provider": "MIT OpenCourseWare",
+                "title": "8.01SC Work-Energy Theorem",
+                "url": "https://ocw.mit.edu/courses/8-01sc-classical-mechanics-fall-2016/pages/week-5-momentum-and-impulse/lesson-14-work-energy-theorem/",
+                "snippet": "Integrating net force F = m dv/dt over displacement yields W_net = Δ(1/2 mv²) = ΔK.",
             },
         ],
-        "consensus_note": "OpenStax, Wikipedia(EN), Wikidata 3곳 모두 ∫F dx = ∫mv dv = ΔK 유도 과정이 일치합니다.",
+        "consensus_note": "OpenStax, Wikipedia(EN), MIT OpenCourseWare 3곳 모두 ∫F dx = ∫mv dv = ΔK 유도 과정이 일치합니다.",
     },
     "[자가 채점] 질량 M, 반지름 R인 균일한 원판의 중심축에 대한 관성모멘트 I = (1/2)MR²를 적분으로 유도하는 핵심 절차를 말해 보세요.": {
         "references": [
@@ -943,13 +943,13 @@ SEED_REFERENCES: dict[str, dict[str, object]] = {
                 "snippet": "Solid cylinder or disk of mass M and radius R about its symmetry axis has I = 1/2 M R².",
             },
             {
-                "provider": "Wikidata",
-                "title": "Moment of inertia (Q165618)",
-                "url": "https://www.wikidata.org/wiki/Q165618",
-                "snippet": "Quantity determining the torque needed for a desired angular acceleration about a rotational axis.",
+                "provider": "MIT OpenCourseWare",
+                "title": "8.01SC Moment of Inertia",
+                "url": "https://ocw.mit.edu/courses/8-01sc-classical-mechanics-fall-2016/pages/week-10-rotational-motion/lesson-27-moment-of-inertia/",
+                "snippet": "Integrating concentric rings dm = 2σπr dr from 0 to R gives I = (1/2)MR² for a uniform disk.",
             },
         ],
-        "consensus_note": "OpenStax, Wikipedia(EN), Wikidata 3곳 모두 동심원 고리 적분을 통한 원판 관성모멘트 I = (1/2)MR²와 일치합니다.",
+        "consensus_note": "OpenStax, Wikipedia(EN), MIT OpenCourseWare 3곳 모두 동심원 고리 적분을 통한 원판 관성모멘트 I = (1/2)MR²와 일치합니다.",
     },
     "[자가 채점] 가우스 법칙(∮ E·dA = Q_enc / ε₀)을 이용해 무한히 긴 균일 선전하(선밀도 λ)로부터 거리 r 지점의 전기장 E를 구해 보세요.": {
         "references": [
@@ -989,13 +989,13 @@ SEED_REFERENCES: dict[str, dict[str, object]] = {
                 "snippet": "Light clock geometry yields the Lorentz factor γ = 1 / sqrt(1 - v²/c²).",
             },
             {
-                "provider": "Wikidata",
-                "title": "Time dilation (Q185918)",
-                "url": "https://www.wikidata.org/wiki/Q185918",
-                "snippet": "Difference in elapsed time as measured by two observers in relative motion.",
+                "provider": "Einstein Papers (Princeton)",
+                "title": "On the Electrodynamics of Moving Bodies (1905)",
+                "url": "https://einsteinpapers.press.princeton.edu/vol2-trans/154",
+                "snippet": "On the Electrodynamics of Moving Bodies (1905): moving clocks run slower by Lorentz factor γ = 1/√(1 - v²/c²).",
             },
         ],
-        "consensus_note": "OpenStax, Wikipedia(EN), Wikidata 3곳 모두 빛시계 피타고라스 관계로 로렌츠 인자 γ를 유도하는 설명이 일치합니다.",
+        "consensus_note": "OpenStax, Wikipedia(EN), Einstein Papers(Princeton) 3곳 모두 빛시계 피타고라스 관계로 로렌츠 인자 γ를 유도하는 설명이 일치합니다.",
     },
     "[양자컴퓨팅] 초기 상태 |00⟩에 q₀에 하다마드 게이트(H)를 적용한 뒤 CNOT(제어: q₀, 타깃: q₁)을 적용해 만든 벨 상태 |Φ⁺⟩ = (|00⟩ + |11⟩)/√2 에서 계산 기저 측정 결과로 올바른 것은?": {
         "references": [
@@ -1035,13 +1035,13 @@ SEED_REFERENCES: dict[str, dict[str, object]] = {
                 "snippet": "Pure qubit states lie on the unit sphere with normalization |α|² + |β|² = 1.",
             },
             {
-                "provider": "Wikidata",
-                "title": "Qubit (Q378201)",
-                "url": "https://www.wikidata.org/wiki/Q378201",
-                "snippet": "Basic unit of quantum information representing coherent superpositions of |0⟩ and |1⟩.",
+                "provider": "arXiv",
+                "title": "Elementary gates for quantum computation",
+                "url": "https://arxiv.org/abs/quant-ph/9503016",
+                "snippet": "Elementary gates for quantum computation: pure qubit states on the Bloch sphere satisfy |α|² + |β|² = 1.",
             },
         ],
-        "consensus_note": "IBM Quantum(Qiskit), Wikipedia(EN), Wikidata 3곳 모두 보른 정규화 |α|²+|β|²=1 및 |+⟩ 측정 확률 50:50에 일치합니다.",
+        "consensus_note": "IBM Quantum(Qiskit), Wikipedia(EN), arXiv 3곳 모두 보른 정규화 |α|²+|β|²=1 및 |+⟩ 측정 확률 50:50에 일치합니다.",
     },
 }
 

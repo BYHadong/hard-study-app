@@ -19,7 +19,7 @@ namespace HardStudySetup
     {
         public const string AppName = "Hard Study App";
         public const string AppFolderName = "HardStudyApp";
-        public const string DisplayVersion = "1.0.8";
+        public const string DisplayVersion = "1.0.9";
         public const string Publisher = "BYHadong";
         public const string ExeName = "hard_study_app.exe";
         public const string UninstallKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\HardStudyApp";

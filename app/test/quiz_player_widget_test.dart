@@ -394,7 +394,7 @@ void main() {
       choices: ['O(1)', 'O(n)'],
       sourceCount: 3,
       independentSourceCount: 3,
-      sourceProviders: ['Wikipedia (EN)', 'MDN Web Docs', 'Wikidata'],
+      sourceProviders: ['Wikipedia (EN)', 'MDN Web Docs', 'OpenAlex'],
     );
 
     await tester.pumpWidget(

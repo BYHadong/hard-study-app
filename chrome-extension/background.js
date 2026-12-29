@@ -398,9 +398,8 @@ function canonicalSourceFamily(url, provider = "") {
   }
   try {
     const host = new URL(String(url || "")).hostname.toLowerCase().replace(/^www\./, "");
-    if (host.endsWith(".wikipedia.org") || host === "wikipedia.org") return "wikipedia";
+    if (host.endsWith(".wikipedia.org") || host === "wikipedia.org" || host.endsWith(".wikidata.org") || host === "wikidata.org") return "wikipedia";
     if (host.endsWith(".wiktionary.org") || host === "wiktionary.org") return "wiktionary";
-    if (host.endsWith(".wikidata.org") || host === "wikidata.org") return "wikidata";
     return host || p;
   } catch {
     return p || "unknown";

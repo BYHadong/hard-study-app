@@ -748,10 +748,10 @@ class _MaterialsTabState extends State<MaterialsTab> {
     final c = widget.controller;
     final gpu = c.ollamaStatus.gpuInfo;
     final sourcesForSubject = switch (_genSubject) {
-      'CS' => 'Wikipedia(통합 1곳) · Wikidata · OpenAlex · arXiv · Crossref · MDN',
-      'Physics' => 'Wikipedia(통합 1곳) · Wikidata · OpenAlex · arXiv · Crossref',
-      'Japanese' => 'Jisho(JMdict) · Wiktionary(JA) · Wikipedia(JA) · Tatoeba · Wikidata',
-      _ => 'Free Dictionary · Wiktionary(EN) · Datamuse · Tatoeba · Wikipedia(통합 1곳)',
+      'CS' => 'Wikipedia·Wikidata(통합 1곳) · OpenAlex · OpenLibrary · arXiv · Crossref · MDN',
+      'Physics' => 'Wikipedia·Wikidata(통합 1곳) · OpenAlex · OpenLibrary · arXiv · Crossref',
+      'Japanese' => 'Jisho(JMdict) · Wiktionary(JA) · Wikipedia·Wikidata(통합 1곳) · Tatoeba',
+      _ => 'Free Dictionary · Wiktionary(EN) · Datamuse · Tatoeba · Wikipedia·Wikidata(통합 1곳)',
     };
 
     final stepInspector = Container(
@@ -863,7 +863,7 @@ class _MaterialsTabState extends State<MaterialsTab> {
               ),
               const SizedBox(height: 6),
               const Text(
-                '규칙: 모든 언어판 Wikipedia는 1곳으로 통합 집계하며, 최소 3곳 이상의 독립 출처가 일치하는 문항만 통과합니다.',
+                '규칙: 모든 언어판 Wikipedia와 Wikidata는 1곳으로 통합 집계하며, 최소 3곳 이상의 독립 출처가 일치하는 문항만 통과합니다.',
                 style: TextStyle(fontSize: 12, color: AppTheme.textSecondary, height: 1.4),
               ),
             ],
@@ -1019,7 +1019,7 @@ class _MaterialsTabState extends State<MaterialsTab> {
                     const SizedBox(height: 3),
                     Text(
                       isOk
-                          ? '검증 소스: OpenStax · Qiskit · Wikipedia (통합 1곳) · Wikidata · 내 등록 교재'
+                          ? '검증 소스: OpenStax · Qiskit · Wikipedia·Wikidata (통합 1곳) · OpenAlex · OpenLibrary · 내 등록 교재'
                           : 'Ollama 서버 실행 여부와 네트워크 연결을 확인한 뒤 다시 시도하세요.',
                       style: TextStyle(
                         fontSize: 12,
