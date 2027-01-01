@@ -194,7 +194,7 @@ class CommanderTab extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    '집 Wi-Fi 게이트 작동 중: ${controller.activeGatePackage}\n문제를 풀면 15분간 잠금이 해제됩니다.',
+                    '집 Wi-Fi 게이트 작동 중: ${controller.activeGatePackage}\n아래 카테고리/과목/파트를 바꿔 다른 문제를 풀 수도 있으며, 완료 시 15분간 잠금이 해제됩니다.',
                     style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppTheme.dangerDark),
                   ),
                 ),
@@ -216,10 +216,18 @@ class CommanderTab extends StatelessWidget {
           child: Row(
             children: [
               Expanded(
-                child: SubjectChips(
+                child: CategoryFilterBar(
                   compact: true,
-                  selectedCode: controller.selectedSubject,
-                  onSelected: controller.selectSubjectAndLoad,
+                  selectedCategory: controller.selectedCategory,
+                  selectedSubject: controller.selectedSubject,
+                  selectedLanguagePart: controller.selectedLanguagePart,
+                  onChanged: ({required category, required subject, required languagePart}) {
+                    controller.selectQuizFilter(
+                      category: category,
+                      subject: subject,
+                      languagePart: languagePart,
+                    );
+                  },
                 ),
               ),
               const SizedBox(width: 8),
@@ -248,7 +256,7 @@ class CommanderTab extends StatelessWidget {
   Widget _buildFullHeightRightPanel(BuildContext context, {bool fullHeight = true}) {
     final stats = controller.stats;
     final wrongNotes = controller.wrongNotes.take(3).toList();
-    final subjects = ['Japanese', 'English', 'CS', 'Physics'];
+    final subjects = ['Japanese', 'English', 'CS', 'Physics', 'Quantum'];
     final activeSubject = controller.currentQuestion?.subjectCode ?? controller.selectedSubject;
 
     final content = Column(
@@ -290,7 +298,7 @@ class CommanderTab extends StatelessWidget {
         const SizedBox(height: 16),
 
         // Subject-specific reference card (Physics/Japanese) OR Mastery bars
-        if (activeSubject == 'Physics') ...[
+        if (activeSubject == 'Physics' || activeSubject == 'Quantum') ...[
           const PhysicsReferenceSheet(),
           const SizedBox(height: 16),
         ] else if (activeSubject == 'Japanese') ...[

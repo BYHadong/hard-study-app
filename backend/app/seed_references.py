@@ -1253,6 +1253,746 @@ SEED_REFERENCES: dict[str, dict[str, object]] = {
         ],
         "consensus_note": "IBM Quantum(Qiskit), Wikipedia(EN), arXiv 3곳 모두 보른 정규화 |α|²+|β|²=1 및 |+⟩ 측정 확률 50:50에 일치합니다.",
     },
+    # ==================== v1.1.0 JAPANESE THEORY (12 NEW) ====================
+    "일본어 한자 어휘 '矛盾(むじゅん)'의 가장 알맞은 뜻은?": {
+        "references": [
+            {
+                "provider": "Jisho (JMdict)",
+                "title": "矛盾 - Jisho.org",
+                "url": "https://jisho.org/word/%E7%9F%9B%E7%9B%BE",
+                "snippet": "矛盾 (むじゅん): contradiction; inconsistency.",
+            },
+            {
+                "provider": "Wiktionary (JA)",
+                "title": "矛盾",
+                "url": "https://ja.wiktionary.org/wiki/%E7%9F%9B%E7%9B%BE",
+                "snippet": "むじゅん: つじつまが合わないこと。論理的な矛盾。",
+            },
+            {
+                "provider": "Wikipedia (JA)",
+                "title": "矛盾",
+                "url": "https://ja.wikipedia.org/wiki/%E7%9F%9B%E7%9B%BE",
+                "snippet": "二つの命題や言動が互いに食い違い、両立しないこと（矛と盾の故事に由来）。",
+            },
+        ],
+        "consensus_note": "Jisho, Wiktionary(JA), Wikipedia(JA) 3개 독립 출처 모두 矛盾(むじゅん)을 '앞뒤가 맞지 않는 모순'으로 일치 정의합니다.",
+    },
+    "일본어 어휘 '妥協(だきょう)'의 가장 알맞은 한국어 뜻은?": {
+        "references": [
+            {
+                "provider": "Jisho (JMdict)",
+                "title": "妥協 - Jisho.org",
+                "url": "https://jisho.org/word/%E5%A6%A5%E5%8D%94",
+                "snippet": "妥協 (だきょう): compromise; giving-in.",
+            },
+            {
+                "provider": "Wiktionary (JA)",
+                "title": "妥協",
+                "url": "https://ja.wiktionary.org/wiki/%E5%A6%A5%E5%8D%94",
+                "snippet": "だきょう: 対立する双方が互いに譲り合って合意に達すること。",
+            },
+            {
+                "provider": "Tatoeba",
+                "title": "Tatoeba — 妥協",
+                "url": "https://tatoeba.org/en/sentences/show/148002",
+                "snippet": "お互いに妥協する必要があります (서로 양보하여 타협할 필요가 있습니다).",
+            },
+        ],
+        "consensus_note": "Jisho, Wiktionary(JA), Tatoeba 3개 독립 출처 모두 妥協(だきょう)을 '서로 양보하여 타협함'으로 일치 설명합니다.",
+    },
+    "일본어 관용구 '耳が痛い(みみがいたい)'의 비유적 의미로 가장 알맞은 것은?": {
+        "references": [
+            {
+                "provider": "Jisho (JMdict)",
+                "title": "耳が痛い - Jisho.org",
+                "url": "https://jisho.org/word/%E8%80%B3%E3%81%8C%E7%97%9B%E3%81%84",
+                "snippet": "耳が痛い: hitting close to home; making one wince to hear the truth about one's weak point.",
+            },
+            {
+                "provider": "Wiktionary (JA)",
+                "title": "耳が痛い",
+                "url": "https://ja.wiktionary.org/wiki/%E8%80%B3%E3%81%8C%E7%97%9B%E3%81%84",
+                "snippet": "自分の弱点や欠点を指摘されて、聞くのがつらいこと。",
+            },
+            {
+                "provider": "Tatoeba",
+                "title": "Tatoeba — 耳が痛い",
+                "url": "https://tatoeba.org/en/sentences/show/203115",
+                "snippet": "その指摘は耳が痛い (그 지적은 듣기에 뜨끔하다).",
+            },
+        ],
+        "consensus_note": "Jisho, Wiktionary(JA), Tatoeba 3개 독립 출처 모두 '자신의 약점을 찔려 듣기 뜨끔하다'로 일치합니다.",
+    },
+    "일본어 관용구 '手を焼く(てをやく)'의 뜻을 보기 블록에서 끌어다 완성하세요.": {
+        "references": [
+            {
+                "provider": "Jisho (JMdict)",
+                "title": "手を焼く - Jisho.org",
+                "url": "https://jisho.org/word/%E6%89%8B%E3%82%92%E7%84%BC%E3%81%8F",
+                "snippet": "手を焼く (てをやく): to have a hard time dealing with; to be at one's wit's end.",
+            },
+            {
+                "provider": "Wiktionary (JA)",
+                "title": "手を焼く",
+                "url": "https://ja.wiktionary.org/wiki/%E6%89%8B%E3%82%92%E7%84%BC%E3%81%8F",
+                "snippet": "扱いや処理が難しくて困り果てること。",
+            },
+            {
+                "provider": "Tatoeba",
+                "title": "Tatoeba — 手を焼く",
+                "url": "https://tatoeba.org/en/sentences/show/169231",
+                "snippet": "この問題には手を焼いている (이 문제로 애를 먹고 있다).",
+            },
+        ],
+        "consensus_note": "Jisho, Wiktionary(JA), Tatoeba 3개 독립 출처 모두 手を焼く를 '다루기 힘들어 애를 먹다'로 일치 정의합니다.",
+    },
+    "일본어 관용구 '腑に落ちる(ふにおちる)'의 의미로 가장 알맞은 것은?": {
+        "references": [
+            {
+                "provider": "Jisho (JMdict)",
+                "title": "腑に落ちる - Jisho.org",
+                "url": "https://jisho.org/word/%E8%85%91%E3%81%AB%E8%90%BD%E3%81%A1%E3%82%8B",
+                "snippet": "腑に落ちる (ふにおちる): to make sense; to be convinced; to sink in.",
+            },
+            {
+                "provider": "Wiktionary (JA)",
+                "title": "腑に落ちる",
+                "url": "https://ja.wiktionary.org/wiki/%E8%85%91%E3%81%AB%E8%90%BD%E3%81%A1%E3%82%8B",
+                "snippet": "理由や事情が納得でき、心から理解できること。",
+            },
+            {
+                "provider": "Tatoeba",
+                "title": "Tatoeba — 腑に落ちる",
+                "url": "https://tatoeba.org/en/sentences/show/194022",
+                "snippet": "説明を聞いてやっと腑に落ちた (설명을 듣고 드디어 납득이 갔다).",
+            },
+        ],
+        "consensus_note": "Jisho, Wiktionary(JA), Tatoeba 3곳 모두 '마음속으로 납득이 가고 이해되다'로 일치합니다.",
+    },
+    "일본어 속담 '猿も木から落ちる(さるもきからおちる)'의 뜻을 보기 블록에서 끌어다 완성하세요.": {
+        "references": [
+            {
+                "provider": "Jisho (JMdict)",
+                "title": "猿も木から落ちる - Jisho.org",
+                "url": "https://jisho.org/word/%E7%8C%BF%E3%82%82%E6%9C%A8%E3%81%8B%E3%82%89%E8%90%BD%E3%81%A1%E3%82%8B",
+                "snippet": "Even monkeys fall from trees; even experts make mistakes.",
+            },
+            {
+                "provider": "Wiktionary (JA)",
+                "title": "猿も木から落ちる",
+                "url": "https://ja.wiktionary.org/wiki/%E7%8C%BF%E3%82%82%E6%9C%A8%E3%81%8B%E3%82%89%E8%90%BD%E3%81%A1%E3%82%8B",
+                "snippet": "どれほど熟練した名人でも時には失敗することがあるというたとえ。",
+            },
+            {
+                "provider": "Tatoeba",
+                "title": "Tatoeba — 猿も木から落ちる",
+                "url": "https://tatoeba.org/en/sentences/show/123991",
+                "snippet": "猿も木から落ちる (전문가도 실수한다).",
+            },
+        ],
+        "consensus_note": "Jisho, Wiktionary(JA), Tatoeba 3곳 모두 '아무리 숙련된 전문가도 실수할 수 있다'로 일치합니다.",
+    },
+    "일본어 속담 '塵も積もれば山となる(ちりもつもればやまとなる)'에 가장 잘 대응하는 한국어 속담은?": {
+        "references": [
+            {
+                "provider": "Jisho (JMdict)",
+                "title": "塵も積もれば山となる - Jisho.org",
+                "url": "https://jisho.org/word/%E5%A1%B5%E3%82%82%E7%A9%8D%E3%82%82%E3%82%8C%E3%81%B0%E5%B1%B1%E3%81%A8%E3%81%AA%E3%82%8B",
+                "snippet": "Even dust, if piled up, becomes a mountain; many a little makes a mickle.",
+            },
+            {
+                "provider": "Wiktionary (JA)",
+                "title": "塵も積もれば山となる",
+                "url": "https://ja.wiktionary.org/wiki/%E5%A1%B5%E3%82%82%E7%A9%8D%E3%82%82%E3%82%8C%E3%81%B0%E5%B1%B1%E3%81%A8%E3%81%AA%E3%82%8B",
+                "snippet": "わずかなものでも積み重ねれば大きくなるというたとえ。",
+            },
+            {
+                "provider": "Tatoeba",
+                "title": "Tatoeba — 塵も積もれば山となる",
+                "url": "https://tatoeba.org/en/sentences/show/176542",
+                "snippet": "塵も積もれば山となる (티끌 모아 태산).",
+            },
+        ],
+        "consensus_note": "Jisho, Wiktionary(JA), Tatoeba 3곳 모두 '티끌 모아 태산'의 일본어 대응 속담으로 일치합니다.",
+    },
+    "\"친구에게 일본어를 배웠다(가르침을 받았다)\"를 가장 자연스러운 일본어 수수 표현으로 바꾼 문장은?": {
+        "references": [
+            {
+                "provider": "Jisho (JMdict)",
+                "title": "もらう - Jisho.org",
+                "url": "https://jisho.org/word/%E8%B2%B0%E3%81%86",
+                "snippet": "〜てもらう: to have someone do something for oneself (benefactive).",
+            },
+            {
+                "provider": "Wiktionary (JA)",
+                "title": "てもらう",
+                "url": "https://ja.wiktionary.org/wiki/%E3%81%A6%E3%82%82%E3%82%89%E3%81%86",
+                "snippet": "動作の受け手として、他人に何かをしてもらうことを表す表現。",
+            },
+            {
+                "provider": "Tatoeba",
+                "title": "Tatoeba — 教えてもらう",
+                "url": "https://tatoeba.org/en/sentences/show/138811",
+                "snippet": "友だちに日本語を教えてもらいました (친구에게 일본어를 배웠습니다).",
+            },
+        ],
+        "consensus_note": "Jisho, Wiktionary(JA), Tatoeba 3곳 모두 「〜に〜てもらう」 수수 표현 용법이 일치합니다.",
+    },
+    "\"금방이라도 비가 올 것 같다\"처럼 직전 상황의 양태를 나타내는 일본어 문장은?": {
+        "references": [
+            {
+                "provider": "Jisho (JMdict)",
+                "title": "今にも - Jisho.org",
+                "url": "https://jisho.org/word/%E4%BB%8A%E3%81%AB%E3%82%82",
+                "snippet": "今にも (いまにも): at any moment; right away (often paired with 〜そうだ).",
+            },
+            {
+                "provider": "Wiktionary (JA)",
+                "title": "そうだ",
+                "url": "https://ja.wiktionary.org/wiki/%E3%81%9D%E3%81%86%E3%81%A0",
+                "snippet": "動詞の連用形に付き、今まさに起ころうとする様態を表す。",
+            },
+            {
+                "provider": "Tatoeba",
+                "title": "Tatoeba — 今にも雨が降りそうだ",
+                "url": "https://tatoeba.org/en/sentences/show/141227",
+                "snippet": "今にも雨が降りそうだ (금방이라도 비가 올 것 같다).",
+            },
+        ],
+        "consensus_note": "Jisho, Wiktionary(JA), Tatoeba 3곳 모두 '今にも + 동사 어간 + そうだ' 직전 양태 문법이 일치합니다.",
+    },
+    "다음 문장의 빈칸에 들어갈 알맞은 일본어 조사는?  「図書館(  )本を読みます。」 (도서관에서 책을 읽습니다.)": {
+        "references": [
+            {
+                "provider": "Jisho (JMdict)",
+                "title": "で (particle) - Jisho.org",
+                "url": "https://jisho.org/word/%E3%81%A7",
+                "snippet": "で: particle indicating the location of an action or event.",
+            },
+            {
+                "provider": "Wiktionary (JA)",
+                "title": "で (格助詞)",
+                "url": "https://ja.wiktionary.org/wiki/%E3%81%A7",
+                "snippet": "動作・作用が行われる場所を表す格助詞。",
+            },
+            {
+                "provider": "Tatoeba",
+                "title": "Tatoeba — 図書館で本を読みます",
+                "url": "https://tatoeba.org/en/sentences/show/162441",
+                "snippet": "図書館で本を読みます (도서관에서 책을 읽습니다).",
+            },
+        ],
+        "consensus_note": "Jisho, Wiktionary(JA), Tatoeba 3곳 모두 동작 장소 조사 'で'의 용법이 일치합니다.",
+    },
+    "다음 문장의 빈칸에 들어갈 알맞은 일본어 조사는?  「日本語(  )少しわかります。」 (일본어를 조금 압니다.)": {
+        "references": [
+            {
+                "provider": "Jisho (JMdict)",
+                "title": "分かる - Jisho.org",
+                "url": "https://jisho.org/word/%E5%88%86%E3%81%8B%E3%82%8B",
+                "snippet": "分かる (わかる): to understand; target object is typically marked by が.",
+            },
+            {
+                "provider": "Wiktionary (JA)",
+                "title": "が (格助詞)",
+                "url": "https://ja.wiktionary.org/wiki/%E3%81%8C",
+                "snippet": "能力・理解・好悪を表す述語の対象を示す格助詞。",
+            },
+            {
+                "provider": "Tatoeba",
+                "title": "Tatoeba — 日本語が少しわかります",
+                "url": "https://tatoeba.org/en/sentences/show/119820",
+                "snippet": "日本語が少しわかります (일본어를 조금 압니다).",
+            },
+        ],
+        "consensus_note": "Jisho, Wiktionary(JA), Tatoeba 3곳 모두 わかる의 대상 조사 'が' 용법이 일치합니다.",
+    },
+    "다음 문장의 빈칸에 들어갈 알맞은 접속 조사는?  「一生懸命勉強した(  )、不合格だった。」 (열심히 공부했는데도 불합격이었다.)": {
+        "references": [
+            {
+                "provider": "Jisho (JMdict)",
+                "title": "のに - Jisho.org",
+                "url": "https://jisho.org/word/%E3%81%AE%E3%81%AB",
+                "snippet": "のに: even though; despite; although (conjunctive particle expressing unexpected contrast).",
+            },
+            {
+                "provider": "Wiktionary (JA)",
+                "title": "のに (接続助詞)",
+                "url": "https://ja.wiktionary.org/wiki/%E3%81%AE%E3%81%AB",
+                "snippet": "予想や期待に反する結果（逆接）や不満・残念な気持ちを表す接続助詞。",
+            },
+            {
+                "provider": "Tatoeba",
+                "title": "Tatoeba — のに",
+                "url": "https://tatoeba.org/en/sentences/show/155320",
+                "snippet": "一生懸命勉強したのに、不合格だった。",
+            },
+        ],
+        "consensus_note": "Jisho, Wiktionary(JA), Tatoeba 3곳 모두 역접·아쉬움의 접속 조사 'のに' 용법이 일치합니다.",
+    },
+    # ==================== v1.1.0 ENGLISH THEORY (12 NEW) ====================
+    "학술·기술 글에서 자주 나오는 형용사 'ubiquitous'의 가장 알맞은 뜻은?": {
+        "references": [
+            {
+                "provider": "Free Dictionary",
+                "title": "ubiquitous (adjective)",
+                "url": "https://api.dictionaryapi.dev/api/v2/entries/en/ubiquitous",
+                "snippet": "Being present everywhere at once; existing everywhere.",
+            },
+            {
+                "provider": "Wiktionary (EN)",
+                "title": "ubiquitous",
+                "url": "https://en.wiktionary.org/wiki/ubiquitous",
+                "snippet": "Appearing or found everywhere; omnipresent.",
+            },
+            {
+                "provider": "Datamuse (WordNet)",
+                "title": "ubiquitous - WordNet",
+                "url": "https://api.datamuse.com/words?sp=ubiquitous&md=d",
+                "snippet": "adj: being present everywhere at once.",
+            },
+        ],
+        "consensus_note": "Free Dictionary, Wiktionary(EN), WordNet 3곳 모두 '어디에나 존재하는(보편적인)'으로 일치 정의합니다.",
+    },
+    "리스크 관리나 보안 문서에 자주 등장하는 동사 'mitigate'의 뜻은?": {
+        "references": [
+            {
+                "provider": "Free Dictionary",
+                "title": "mitigate (verb)",
+                "url": "https://api.dictionaryapi.dev/api/v2/entries/en/mitigate",
+                "snippet": "To reduce, lessen, or decrease the severity of something.",
+            },
+            {
+                "provider": "Wiktionary (EN)",
+                "title": "mitigate",
+                "url": "https://en.wiktionary.org/wiki/mitigate",
+                "snippet": "To make less severe, painful, or serious; to alleviate.",
+            },
+            {
+                "provider": "Datamuse (WordNet)",
+                "title": "mitigate - WordNet",
+                "url": "https://api.datamuse.com/words?sp=mitigate&md=d",
+                "snippet": "v: lessen or to try to lessen the seriousness or extent of.",
+            },
+        ],
+        "consensus_note": "Free Dictionary, Wiktionary(EN), WordNet 3곳 모두 '완화하다·경감시키다'로 일치합니다.",
+    },
+    "영어 관용 표현 'break the ice'의 의미로 가장 알맞은 것은?": {
+        "references": [
+            {
+                "provider": "Wiktionary (EN)",
+                "title": "break the ice",
+                "url": "https://en.wiktionary.org/wiki/break_the_ice",
+                "snippet": "To start a conversation or relieve tension in an awkward social situation.",
+            },
+            {
+                "provider": "Free Dictionary",
+                "title": "ice (idiom: break the ice)",
+                "url": "https://api.dictionaryapi.dev/api/v2/entries/en/ice",
+                "snippet": "To break the ice: initiate friendly social interaction.",
+            },
+            {
+                "provider": "Tatoeba",
+                "title": "Tatoeba — break the ice",
+                "url": "https://tatoeba.org/en/sentences/show/912445",
+                "snippet": "He told a joke to break the ice.",
+            },
+        ],
+        "consensus_note": "Wiktionary(EN), Free Dictionary, Tatoeba 3곳 모두 '어색한 첫 분위기를 깨고 대화를 트다'로 일치합니다.",
+    },
+    "영어 관용 표현 \"I'm feeling a bit under the weather today.\"의 뜻을 보기 블록에서 끌어다 완성하세요.": {
+        "references": [
+            {
+                "provider": "Wiktionary (EN)",
+                "title": "under the weather",
+                "url": "https://en.wiktionary.org/wiki/under_the_weather",
+                "snippet": "Ill or feeling slightly unwell, tired, or low in spirits.",
+            },
+            {
+                "provider": "Free Dictionary",
+                "title": "weather (idiom: under the weather)",
+                "url": "https://api.dictionaryapi.dev/api/v2/entries/en/weather",
+                "snippet": "Idiom meaning feeling somewhat sick or indisposed.",
+            },
+            {
+                "provider": "Tatoeba",
+                "title": "Tatoeba — under the weather",
+                "url": "https://tatoeba.org/en/sentences/show/1182090",
+                "snippet": "I'm feeling a bit under the weather today.",
+            },
+        ],
+        "consensus_note": "Wiktionary(EN), Free Dictionary, Tatoeba 3곳 모두 '몸 상태가 조금 좋지 않다'로 일치합니다.",
+    },
+    "업무·공부 마무리 때 자주 쓰는 숙어 \"Let's call it a day.\"의 뜻은?": {
+        "references": [
+            {
+                "provider": "Wiktionary (EN)",
+                "title": "call it a day",
+                "url": "https://en.wiktionary.org/wiki/call_it_a_day",
+                "snippet": "To decide to stop working or doing an activity for the rest of the day.",
+            },
+            {
+                "provider": "Tatoeba",
+                "title": "Tatoeba — Let's call it a day",
+                "url": "https://tatoeba.org/en/sentences/show/409123",
+                "snippet": "Let's call it a day.",
+            },
+            {
+                "provider": "Free Dictionary",
+                "title": "day (idiom: call it a day)",
+                "url": "https://api.dictionaryapi.dev/api/v2/entries/en/day",
+                "snippet": "To conclude work or effort for the day.",
+            },
+        ],
+        "consensus_note": "Wiktionary(EN), Tatoeba, Free Dictionary 3곳 모두 '오늘 일은 여기까지 하고 마무리하자'로 일치합니다.",
+    },
+    "영어 속담 \"Actions speak louder than words.\"의 뜻을 보기 블록에서 끌어다 완성하세요.": {
+        "references": [
+            {
+                "provider": "Wiktionary (EN)",
+                "title": "actions speak louder than words",
+                "url": "https://en.wiktionary.org/wiki/actions_speak_louder_than_words",
+                "snippet": "What someone actually does matters more than what they say.",
+            },
+            {
+                "provider": "Wikiquote (EN)",
+                "title": "English proverbs — Actions",
+                "url": "https://en.wikiquote.org/wiki/English_proverbs",
+                "snippet": "Actions speak louder than words.",
+            },
+            {
+                "provider": "Tatoeba",
+                "title": "Tatoeba — Actions speak louder than words",
+                "url": "https://tatoeba.org/en/sentences/show/273918",
+                "snippet": "Actions speak louder than words.",
+            },
+        ],
+        "consensus_note": "Wiktionary(EN), Wikiquote(EN), Tatoeba 3곳 모두 '말보다 행동이 더 중요하다'는 격언으로 일치합니다.",
+    },
+    "영어 속담 \"Don't put all your eggs in one basket.\"가 전하는 교훈은?": {
+        "references": [
+            {
+                "provider": "Wiktionary (EN)",
+                "title": "put all one's eggs in one basket",
+                "url": "https://en.wiktionary.org/wiki/put_all_one%27s_eggs_in_one_basket",
+                "snippet": "To risk everything on a single venture or plan instead of diversifying.",
+            },
+            {
+                "provider": "Tatoeba",
+                "title": "Tatoeba — Don't put all your eggs in one basket",
+                "url": "https://tatoeba.org/en/sentences/show/319402",
+                "snippet": "Don't put all your eggs in one basket.",
+            },
+            {
+                "provider": "Wikipedia (EN)",
+                "title": "Don't put all your eggs in one basket",
+                "url": "https://en.wikipedia.org/wiki/Don%27t_put_all_your_eggs_in_one_basket",
+                "snippet": "Proverb advising against concentrating all efforts or resources in one place.",
+            },
+        ],
+        "consensus_note": "Wiktionary(EN), Tatoeba, Wikipedia(EN) 3곳 모두 '위험을 한곳에 몰지 말고 분산하라'로 일치합니다.",
+    },
+    "가정법 과거완료 문장의 빈칸에 알맞은 동사 형태는?  \"If I had known about the bug, I (   ) it earlier.\"": {
+        "references": [
+            {
+                "provider": "Wikipedia (EN)",
+                "title": "English conditional sentences",
+                "url": "https://en.wikipedia.org/wiki/English_conditional_sentences#Third_conditional",
+                "snippet": "Third conditional: If + past perfect, ... would have + past participle.",
+            },
+            {
+                "provider": "British Council LearnEnglish",
+                "title": "Conditionals: third and mixed",
+                "url": "https://learnenglish.britishcouncil.org/grammar/b1-b2-grammar/conditionals-third-mixed",
+                "snippet": "The third conditional imagines a different past: If + had + p.p., would have + p.p.",
+            },
+            {
+                "provider": "Cambridge Dictionary Grammar",
+                "title": "Conditionals: if",
+                "url": "https://dictionary.cambridge.org/grammar/british-grammar/conditionals-if",
+                "snippet": "If + past perfect clause pairs with would have + past participle in the main clause.",
+            },
+        ],
+        "consensus_note": "Wikipedia(EN), British Council, Cambridge Grammar 3곳 모두 가정법 과거완료(Third Conditional) 공식으로 일치합니다.",
+    },
+    "명확한 과거 시점 부사 'yesterday'와 어울리는 가장 자연스러운 영어 문장은?": {
+        "references": [
+            {
+                "provider": "British Council LearnEnglish",
+                "title": "Past simple",
+                "url": "https://learnenglish.britishcouncil.org/grammar/a1-a2-grammar/past-simple",
+                "snippet": "Use past simple with finished past time expressions like yesterday or last week.",
+            },
+            {
+                "provider": "Cambridge Dictionary Grammar",
+                "title": "Past simple or present perfect?",
+                "url": "https://dictionary.cambridge.org/grammar/british-grammar/past-simple-or-present-perfect",
+                "snippet": "Use past simple, not present perfect, with finished time adverbs such as yesterday.",
+            },
+            {
+                "provider": "Wikipedia (EN)",
+                "title": "Present perfect",
+                "url": "https://en.wikipedia.org/wiki/Present_perfect#English",
+                "snippet": "In English, the present perfect is incompatible with definite past time adverbs like yesterday.",
+            },
+        ],
+        "consensus_note": "British Council, Cambridge Grammar, Wikipedia(EN) 3곳 모두 yesterday와 단순 과거 시제 사용 원칙에 일치합니다.",
+    },
+    "분사구문의 빈칸에 알맞은 형태는?  \"(   ) from the hill, the city looks beautiful.\"": {
+        "references": [
+            {
+                "provider": "British Council LearnEnglish",
+                "title": "Participle clauses",
+                "url": "https://learnenglish.britishcouncil.org/grammar/c1-grammar/participle-clauses",
+                "snippet": "Past participle clauses express a passive meaning matching the subject of the main clause.",
+            },
+            {
+                "provider": "Cambridge Dictionary Grammar",
+                "title": "Participles",
+                "url": "https://dictionary.cambridge.org/grammar/british-grammar/participles",
+                "snippet": "Past participles (-ed/-en/irregular) form passive adverbial clauses.",
+            },
+            {
+                "provider": "Wikipedia (EN)",
+                "title": "Participle",
+                "url": "https://en.wikipedia.org/wiki/Participle",
+                "snippet": "The passive past participle indicates the subject undergoes the action.",
+            },
+        ],
+        "consensus_note": "British Council, Cambridge Grammar, Wikipedia(EN) 3곳 모두 수동 관계 분사구문 'Seen'이 맞음에 일치합니다.",
+    },
+    "빈칸 뒤에 명사구 'the heavy rain'이 왔을 때 알맞은 양보 전치사는?  \"(   ) the heavy rain, the match continued.\"": {
+        "references": [
+            {
+                "provider": "Cambridge Dictionary Grammar",
+                "title": "In spite of and despite",
+                "url": "https://dictionary.cambridge.org/grammar/british-grammar/in-spite-of-and-despite",
+                "snippet": "Despite is a preposition followed directly by a noun phrase or -ing form.",
+            },
+            {
+                "provider": "British Council LearnEnglish",
+                "title": "In spite of, despite, although, even though",
+                "url": "https://learnenglish.britishcouncil.org/grammar/b1-b2-grammar/in-spite-of-despite-although-even-though",
+                "snippet": "Use despite + noun phrase, and although/even though + subject + verb.",
+            },
+            {
+                "provider": "Wiktionary (EN)",
+                "title": "despite",
+                "url": "https://en.wiktionary.org/wiki/despite",
+                "snippet": "Preposition: in spite of; notwithstanding.",
+            },
+        ],
+        "consensus_note": "Cambridge Grammar, British Council, Wiktionary(EN) 3곳 모두 명사구 앞 양보 전치사 'Despite' 용법에 일치합니다.",
+    },
+    "다음 문장의 빈칸에 알맞은 시간 전치사는?  \"I learned a lot (   ) the internship.\"": {
+        "references": [
+            {
+                "provider": "Cambridge Dictionary Grammar",
+                "title": "During",
+                "url": "https://dictionary.cambridge.org/grammar/british-grammar/during",
+                "snippet": "Use during before a noun phrase referring to a specific period or event.",
+            },
+            {
+                "provider": "British Council LearnEnglish",
+                "title": "For, during, while",
+                "url": "https://learnenglish.britishcouncil.org/grammar/a1-a2-grammar/for-during-while",
+                "snippet": "During + noun (event/period), for + length of time, while + clause.",
+            },
+            {
+                "provider": "Wiktionary (EN)",
+                "title": "during",
+                "url": "https://en.wiktionary.org/wiki/during",
+                "snippet": "Preposition: throughout the course or duration of a period or event.",
+            },
+        ],
+        "consensus_note": "Cambridge Grammar, British Council, Wiktionary(EN) 3곳 모두 행사·기간 명사 앞 'during' 용법에 일치합니다.",
+    },
+    # ==================== v1.1.0 PHYSICS (2 NEW) ====================
+    "열역학 제2법칙에 따르면, 고립계에서 자발적인 비가역 과정이 일어날 때 총 엔트로피 변화량(ΔS)은 어떻게 변하나요?": {
+        "references": [
+            {
+                "provider": "OpenStax University Physics",
+                "title": "Entropy and the Second Law",
+                "url": "https://openstax.org/books/university-physics-volume-2/pages/4-6-entropy",
+                "snippet": "In an isolated system, the entropy increases in every irreversible process: ΔS ≥ 0.",
+            },
+            {
+                "provider": "Wikipedia (EN)",
+                "title": "Second law of thermodynamics",
+                "url": "https://en.wikipedia.org/wiki/Second_law_of_thermodynamics",
+                "snippet": "The total entropy of an isolated system can never decrease over time.",
+            },
+            {
+                "provider": "Physics LibreTexts",
+                "title": "Entropy and the Second Law",
+                "url": "https://phys.libretexts.org/Bookshelves/University_Physics/University_Physics_(OpenStax)/University_Physics_II_-_Thermodynamics_Electricity_and_Magnetism_(OpenStax)/04%3A_The_Second_Law_of_Thermodynamics/4.06%3A_Entropy",
+                "snippet": "For any spontaneous process in an isolated system, ΔS_total > 0 (and ΔS ≥ 0 including reversible limits).",
+            },
+        ],
+        "consensus_note": "OpenStax, Wikipedia(EN), Physics LibreTexts 3곳 모두 고립계 엔트로피 증가 법칙(ΔS ≥ 0)에 일치합니다.",
+    },
+    "쿨롱의 법칙(F = k|q₁q₂|/r²)에서 두 점전하 사이의 거리가 2배로 멀어지면 전기력의 크기는 원래의 몇 배가 되나요?": {
+        "references": [
+            {
+                "provider": "OpenStax University Physics",
+                "title": "Coulomb's Law",
+                "url": "https://openstax.org/books/university-physics-volume-2/pages/5-3-coulombs-law",
+                "snippet": "Electric force is inversely proportional to the square of the distance r between charges.",
+            },
+            {
+                "provider": "Wikipedia (EN)",
+                "title": "Coulomb's law",
+                "url": "https://en.wikipedia.org/wiki/Coulomb%27s_law",
+                "snippet": "Doubling the separation distance decreases the electrostatic force by a factor of four (1/4).",
+            },
+            {
+                "provider": "Physics LibreTexts",
+                "title": "Coulomb's Law",
+                "url": "https://phys.libretexts.org/Bookshelves/University_Physics/University_Physics_(OpenStax)/University_Physics_II_-_Thermodynamics_Electricity_and_Magnetism_(OpenStax)/05%3A_Electric_Charges_and_Fields/5.03%3A_Coulombs_Law",
+                "snippet": "F = k|q1 q2|/r² follows an inverse-square law.",
+            },
+        ],
+        "consensus_note": "OpenStax, Wikipedia(EN), Physics LibreTexts 3곳 모두 역제곱 법칙에 의해 거리 2배 시 전기력이 1/4배가 됨을 일치 확인합니다.",
+    },
+    # ==================== v1.1.0 QUANTUM (6 NEW) ====================
+    "[양자 게이트] 단일 큐비트 |0⟩에 파울리-X 게이트를 먼저 적용한 뒤 파울리-Z 게이트를 적용한 결과 Z(X|0⟩)는?": {
+        "references": [
+            {
+                "provider": "IBM Quantum / Qiskit",
+                "title": "Pauli gates (X, Y, Z)",
+                "url": "https://quantum.cloud.ibm.com/learning/en/courses/basics-of-quantum-information/single-systems/quantum-information",
+                "snippet": "X|0⟩ = |1⟩ and Z|1⟩ = -|1⟩, therefore Z(X|0⟩) = -|1⟩.",
+            },
+            {
+                "provider": "Wikipedia (EN)",
+                "title": "Quantum logic gate",
+                "url": "https://en.wikipedia.org/wiki/Quantum_logic_gate#Pauli_gates_(X,Y,Z)",
+                "snippet": "Pauli-X flips |0⟩ to |1⟩; Pauli-Z flips the phase of |1⟩ to -|1⟩.",
+            },
+            {
+                "provider": "arXiv",
+                "title": "Elementary gates for quantum computation",
+                "url": "https://arxiv.org/abs/quant-ph/9503016",
+                "snippet": "Defines single-qubit Pauli matrices X and Z satisfying ZX|0⟩ = -|1⟩.",
+            },
+        ],
+        "consensus_note": "IBM Quantum, Wikipedia(EN), arXiv 3곳 모두 X|0⟩=|1⟩ 및 Z|1⟩=-|1⟩ 계산 결과가 일치합니다.",
+    },
+    "양자역학의 선형성 때문에 미지의 임의 양자 상태 |ψ⟩를 완전히 똑같이 복제할 수 없다는 정리는?": {
+        "references": [
+            {
+                "provider": "Wikipedia (EN)",
+                "title": "No-cloning theorem",
+                "url": "https://en.wikipedia.org/wiki/No-cloning_theorem",
+                "snippet": "It is impossible to create an independent and identical copy of an arbitrary unknown quantum state.",
+            },
+            {
+                "provider": "arXiv",
+                "title": "Quantum Information Theory notes (No-cloning)",
+                "url": "https://arxiv.org/abs/quant-ph/0101012",
+                "snippet": "Linearity of unitary evolution forbids universal cloning of unknown quantum states.",
+            },
+            {
+                "provider": "IBM Quantum / Qiskit",
+                "title": "No-cloning theorem",
+                "url": "https://quantum.cloud.ibm.com/learning/en/courses/basics-of-quantum-information/entanglement-in-action/introduction",
+                "snippet": "Unknown quantum states cannot be duplicated by any unitary transformation.",
+            },
+        ],
+        "consensus_note": "Wikipedia(EN), arXiv, IBM Quantum 3곳 모두 복제 불가능 정리(No-Cloning Theorem)를 일치 설명합니다.",
+    },
+    "정렬되지 않은 N개 데이터에서 원하는 항목을 찾을 때, 그로버(Grover) 양자 탐색 알고리즘의 쿼리 시간 복잡도는?": {
+        "references": [
+            {
+                "provider": "Wikipedia (EN)",
+                "title": "Grover's algorithm",
+                "url": "https://en.wikipedia.org/wiki/Grover%27s_algorithm",
+                "snippet": "Grover's algorithm finds the marked entry in O(√N) evaluations of the oracle.",
+            },
+            {
+                "provider": "arXiv",
+                "title": "A fast quantum mechanical algorithm for database search (Grover, 1996)",
+                "url": "https://arxiv.org/abs/quant-ph/9605043",
+                "snippet": "Achieves unstructured search in O(sqrt(N)) steps using amplitude amplification.",
+            },
+            {
+                "provider": "IBM Quantum / Qiskit",
+                "title": "Grover's algorithm",
+                "url": "https://quantum.cloud.ibm.com/learning/en/courses/fundamentals-of-quantum-algorithms/grovers-algorithm/introduction",
+                "snippet": "Provides a quadratic speedup, requiring O(√N) queries instead of O(N).",
+            },
+        ],
+        "consensus_note": "Wikipedia(EN), arXiv(Grover 원논문), IBM Quantum 3곳 모두 O(√N) 시간 복잡도에 일치합니다.",
+    },
+    "쇼어(Shor) 소인수분해 알고리즘이 고전 대비 지수적 속도 향상을 얻기 위해 핵심적으로 사용하는 주기 찾기(Period Finding) 양자 서브루틴은?": {
+        "references": [
+            {
+                "provider": "Wikipedia (EN)",
+                "title": "Shor's algorithm",
+                "url": "https://en.wikipedia.org/wiki/Shor%27s_algorithm",
+                "snippet": "Shor's algorithm uses the quantum Fourier transform (QFT) to solve the period-finding subroutine.",
+            },
+            {
+                "provider": "arXiv",
+                "title": "Polynomial-Time Algorithms for Prime Factorization (Shor, 1995)",
+                "url": "https://arxiv.org/abs/quant-ph/9508027",
+                "snippet": "Reduces integer factoring to order finding solved via the quantum Fourier transform.",
+            },
+            {
+                "provider": "IBM Quantum / Qiskit",
+                "title": "Quantum Fourier Transform & Phase Estimation",
+                "url": "https://quantum.cloud.ibm.com/learning/en/courses/fundamentals-of-quantum-algorithms/phase-estimation-and-factoring/introduction",
+                "snippet": "Factoring relies on QFT-based phase estimation to extract the period.",
+            },
+        ],
+        "consensus_note": "Wikipedia(EN), arXiv(Shor 원논문), IBM Quantum 3곳 모두 핵심 서브루틴이 QFT임에 일치합니다.",
+    },
+    "n개의 큐비트로 구성된 양자 시스템의 상태 공간(힐베르트 공간) 차원과 계산 기저 상태의 개수는?": {
+        "references": [
+            {
+                "provider": "Wikipedia (EN)",
+                "title": "Qubit",
+                "url": "https://en.wikipedia.org/wiki/Qubit",
+                "snippet": "An n-qubit register spans a 2ⁿ-dimensional complex Hilbert space.",
+            },
+            {
+                "provider": "IBM Quantum / Qiskit",
+                "title": "Multiple systems",
+                "url": "https://quantum.cloud.ibm.com/learning/en/courses/basics-of-quantum-information/multiple-systems/quantum-information",
+                "snippet": "Tensor product of n qubits yields 2ⁿ computational basis states.",
+            },
+            {
+                "provider": "arXiv",
+                "title": "Quantum Computation and Quantum Information notes",
+                "url": "https://arxiv.org/abs/quant-ph/0101012",
+                "snippet": "The state space of n qubits has dimension 2ⁿ.",
+            },
+        ],
+        "consensus_note": "Wikipedia(EN), IBM Quantum, arXiv 3곳 모두 n큐비트 상태 공간 차원이 2ⁿ임에 일치합니다.",
+    },
+    "[자가 채점] 양자컴퓨터에서 '결어긋남(Decoherence)'이 발생하는 이유와, 복제 불가능 정리가 있음에도 양자 오류 정정(QEC)이 가능한 원리를 설명해 보세요.": {
+        "references": [
+            {
+                "provider": "Wikipedia (EN)",
+                "title": "Quantum error correction",
+                "url": "https://en.wikipedia.org/wiki/Quantum_error_correction",
+                "snippet": "QEC spreads logical information across entangled physical qubits and uses syndrome measurements without cloning.",
+            },
+            {
+                "provider": "arXiv",
+                "title": "Quantum Error Correction for Beginners",
+                "url": "https://arxiv.org/abs/0905.2794",
+                "snippet": "Entanglement encoding and syndrome extraction overcome decoherence despite no-cloning.",
+            },
+            {
+                "provider": "IBM Quantum / Qiskit",
+                "title": "Quantum error correction introduction",
+                "url": "https://quantum.cloud.ibm.com/docs/en/guides/error-mitigation-and-suppression-techniques",
+                "snippet": "Noise and decoherence degrade quantum states; syndrome-based QEC detects and corrects errors.",
+            },
+        ],
+        "consensus_note": "Wikipedia(EN), arXiv, IBM Quantum 3곳 모두 결어긋남의 원인과 신드롬 기반 QEC 원리에 일치합니다.",
+    },
 }
 
 SEED_REFERENCES_BY_TTS: dict[str, dict[str, object]] = {

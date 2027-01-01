@@ -61,7 +61,9 @@ class ApiClient {
 
   Future<List<QuizQuestion>> getNextQuiz({
     int count = 1,
+    String? category,
     String? subjectCode,
+    String? languagePart,
     bool silentMode = false,
     int? maxDifficulty,
   }) async {
@@ -69,8 +71,14 @@ class ApiClient {
       'count': count.toString(),
       'silent_mode': silentMode ? 'true' : 'false',
     };
+    if (category != null && category.isNotEmpty && category != 'all') {
+      q['category'] = category;
+    }
     if (subjectCode != null && subjectCode.isNotEmpty) {
       q['subject'] = subjectCode;
+    }
+    if (languagePart != null && languagePart.isNotEmpty) {
+      q['part'] = languagePart;
     }
     if (maxDifficulty != null) {
       q['max_difficulty'] = maxDifficulty.toString();
@@ -167,12 +175,14 @@ class ApiClient {
     int? materialId,
     required int count,
     required String theme,
+    String? languagePart,
   }) async {
     final body = jsonEncode({
       'subject_code': subjectCode,
       'material_id': materialId,
       'count': count,
       'theme': theme,
+      if (languagePart != null && languagePart.isNotEmpty) 'language_part': languagePart,
     });
     final res = await _client
         .post(_uri('/api/generate/batch'), headers: _jsonHeaders, body: body)

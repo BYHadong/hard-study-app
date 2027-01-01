@@ -52,6 +52,7 @@ class GenerateBatchRequest(BaseModel):
     material_id: Optional[int] = None
     count: int = Field(default=5, ge=1, le=20)
     theme: Literal["vtuber_daily", "subculture_goods", "major_core", "self_grade"] = "vtuber_daily"
+    language_part: Optional[Literal["vocab", "idiom", "proverb", "grammar", "particle", "conversation"]] = None
 
 
 class SyncAttemptItem(BaseModel):

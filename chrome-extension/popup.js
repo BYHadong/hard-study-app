@@ -96,6 +96,23 @@ function renderDomains(serverList = [], customList = []) {
   });
 }
 
+function renderGateCategory(gatePref = {}) {
+  const cat = gatePref.gate_category || "all";
+  const subj = gatePref.gate_subject || "";
+  const part = gatePref.gate_part || "";
+  const catLabelMap = { all: "전체", language: "언어", major: "전공" };
+  const pill = document.getElementById("cat-detail-pill");
+  if (pill) {
+    const parts = [catLabelMap[cat] || "전체"];
+    if (subj) parts.push(subj);
+    if (part) parts.push(part);
+    pill.textContent = parts.join(" · ");
+  }
+  document.querySelectorAll(".cat-seg-btn").forEach((btn) => {
+    btn.classList.toggle("active", btn.getAttribute("data-cat") === cat);
+  });
+}
+
 async function loadState() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   currentTabDomain = extractDomain(tab?.url || "");
@@ -155,6 +172,9 @@ async function loadState() {
   silentUntilMs = Number(state?.silent_mode?.until || 0);
   updateTimers();
 
+  // Default gate category
+  renderGateCategory(state?.gate_category_pref || {});
+
   // Domains
   renderDomains(
     state?.domainInfo?.serverList || [],
@@ -170,6 +190,19 @@ async function loadState() {
   if (tickTimer) clearInterval(tickTimer);
   tickTimer = setInterval(updateTimers, 1000);
 }
+
+document.querySelectorAll(".cat-seg-btn").forEach((btn) => {
+  btn.addEventListener("click", async () => {
+    const nextCat = btn.getAttribute("data-cat") || "all";
+    const saved = await sendMessage({
+      type: "SAVE_GATE_CATEGORY",
+      gate_category: nextCat,
+      gate_subject: "",
+      gate_part: ""
+    });
+    renderGateCategory(saved || { gate_category: nextCat, gate_subject: "", gate_part: "" });
+  });
+});
 
 document.getElementById("silent-toggle").addEventListener("change", async (e) => {
   const res = await sendMessage({

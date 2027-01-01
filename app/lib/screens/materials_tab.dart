@@ -88,7 +88,8 @@ class _MaterialsTabState extends State<MaterialsTab> {
                     runSpacing: 8,
                     children: const [
                       ('CS', '컴퓨터공학'),
-                      ('Physics', '물리·양자'),
+                      ('Physics', '물리학'),
+                      ('Quantum', '양자컴퓨터'),
                       ('Japanese', '일본어'),
                       ('English', '영어'),
                     ].map((s) {
@@ -750,6 +751,7 @@ class _MaterialsTabState extends State<MaterialsTab> {
     final sourcesForSubject = switch (_genSubject) {
       'CS' => 'Wikipedia·Wikidata(통합 1곳) · OpenAlex · OpenLibrary · arXiv · Crossref · MDN',
       'Physics' => 'Wikipedia·Wikidata(통합 1곳) · OpenAlex · OpenLibrary · arXiv · Crossref',
+      'Quantum' => 'IBM Quantum/Qiskit · Wikipedia·Wikidata(통합 1곳) · OpenAlex · OpenLibrary · arXiv',
       'Japanese' => 'Jisho(JMdict) · Wiktionary(JA) · Wikipedia·Wikidata(통합 1곳) · Tatoeba',
       _ => 'Free Dictionary · Wiktionary(EN) · Datamuse · Tatoeba · Wikipedia·Wikidata(통합 1곳)',
     };

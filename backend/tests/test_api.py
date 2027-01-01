@@ -29,19 +29,20 @@ def test_health_and_seed_counts(client: TestClient):
     assert resp.status_code == 200
     data = resp.json()
     assert data["status"] == "ok"
-    assert data["version"] == "1.0.10"
+    assert data["version"] == "1.1.0"
     assert data["ollama_available"] is True
     assert data["ollama_model"] == "gemma4:e4b"
     assert data["ollama_model_pulled"] is True
-    assert data["question_count"] >= 40
+    assert data["question_count"] == 90
 
     subj_resp = client.get("/api/subjects")
     assert subj_resp.status_code == 200
     counts = {s["code"]: s["question_count"] for s in subj_resp.json()["subjects"]}
-    assert counts["Japanese"] >= 12
-    assert counts["English"] >= 10
-    assert counts["CS"] >= 10
-    assert counts["Physics"] >= 8
+    assert counts["Japanese"] == 32
+    assert counts["English"] == 30
+    assert counts["CS"] == 10
+    assert counts["Physics"] == 10
+    assert counts["Quantum"] == 8
 
 
 def test_quiz_next_hides_answer_and_history_and_respects_silent_mode(client: TestClient):
@@ -822,9 +823,9 @@ def test_seed_references_spoiler_safe_next_and_full_submit_citations(client: Tes
     assert canonical_source_family("https://ko.wikipedia.org/wiki/Foo") == "wikipedia"
     assert canonical_source_family("https://ja.wikipedia.org/wiki/Foo") == "wikipedia"
 
-    # (b) ALL 58 seeded questions must have >= 3 distinct canonical_source_family origins
+    # (b) ALL 90 seeded questions must have >= 3 distinct canonical_source_family origins
     pack = client.get("/api/sync/pack?limit=150").json()["questions"]
-    assert len(pack) == 58
+    assert len(pack) == 90
     for q in pack:
         refs = q.get("references")
         assert isinstance(refs, list) and len(refs) >= 3, f"Missing >=3 refs on Q{q['id']}"
@@ -975,9 +976,9 @@ def test_wikipedia_and_wikidata_unified_as_single_source(client: TestClient):
     assert resp.json()["inserted"] == 0
     assert resp.json()["rejected_count"] == 1
 
-    # All 58 seeded items in /api/sync/pack have >= 3 independent families and ZERO wikidata.org URLs
+    # All 90 seeded items in /api/sync/pack have >= 3 independent families and ZERO wikidata.org URLs
     pack = client.get("/api/sync/pack?limit=150").json()["questions"]
-    assert len(pack) == 58
+    assert len(pack) == 90
     for q in pack:
         refs = q["references"]
         _, fams = dedupe_and_count_families(refs)
@@ -1007,7 +1008,7 @@ def test_wikipedia_and_wikidata_unified_as_single_source(client: TestClient):
 
 def test_v110_no_typing_in_language_subjects_and_seed_migration(client: TestClient):
     pack = client.get("/api/sync/pack?limit=150").json()["questions"]
-    assert len(pack) == 58
+    assert len(pack) == 90
     by_subj: dict[str, int] = {}
     for q in pack:
         sc = q["subject_code"]
@@ -1019,10 +1020,11 @@ def test_v110_no_typing_in_language_subjects_and_seed_migration(client: TestClie
                 has_blocks = isinstance(q.get("word_blocks"), list) and len(q["word_blocks"]) >= 2
                 assert has_choices or has_blocks, f"Open-text listening in {sc}: Q{q['id']}"
 
-    assert by_subj["Japanese"] == 20
-    assert by_subj["English"] == 18
+    assert by_subj["Japanese"] == 32
+    assert by_subj["English"] == 30
     assert by_subj["CS"] == 10
     assert by_subj["Physics"] == 10
+    assert by_subj["Quantum"] == 8
 
     # Verify /api/quiz/next excludes any legacy typing JA/EN row
     conn = database.get_connection()
@@ -1090,3 +1092,109 @@ def test_v110_no_typing_in_language_subjects_and_seed_migration(client: TestClie
     assert len(json.loads(row["word_blocks_json"])) >= 5
 
 
+
+
+def test_v110_hierarchical_categories_quantum_subject_and_balanced_language_parts(client: TestClient):
+    expected_parts = {"vocab", "idiom", "proverb", "grammar", "particle", "conversation"}
+
+    # (a) 5 subjects including Quantum
+    subjects = {s["code"]: s for s in client.get("/api/subjects").json()["subjects"]}
+    assert set(subjects.keys()) == {"Japanese", "English", "CS", "Physics", "Quantum"}
+    assert subjects["Quantum"]["name"] == "양자컴퓨터"
+    assert subjects["Japanese"]["question_count"] == 32
+    assert subjects["English"]["question_count"] == 30
+    assert subjects["CS"]["question_count"] == 10
+    assert subjects["Physics"]["question_count"] == 10
+    assert subjects["Quantum"]["question_count"] == 8
+
+    # (b) Every JA/EN item has valid language_part & matching part:<part> tag, and all 6 parts exist in both
+    pack = client.get("/api/sync/pack?limit=150").json()["questions"]
+    assert len(pack) == 90
+    ja_parts: set[str] = set()
+    en_parts: set[str] = set()
+    for q in pack:
+        sc = q["subject_code"]
+        lp = q.get("language_part")
+        if sc == "Japanese":
+            assert lp in expected_parts, f"Invalid JA language_part on Q{q['id']}: {lp}"
+            assert f"part:{lp}" in q["tags"]
+            ja_parts.add(lp)
+        elif sc == "English":
+            assert lp in expected_parts, f"Invalid EN language_part on Q{q['id']}: {lp}"
+            assert f"part:{lp}" in q["tags"]
+            en_parts.add(lp)
+        else:
+            assert lp is None, f"Unexpected language_part on {sc} Q{q['id']}: {lp}"
+    assert ja_parts == expected_parts
+    assert en_parts == expected_parts
+
+    # (c) Macro category=language returns only JA/EN and covers >= 4 distinct language_parts (stratified round-robin)
+    lang_batch = client.get("/api/quiz/next?category=language&count=12").json()["questions"]
+    assert len(lang_batch) == 12
+    assert {q["subject_code"] for q in lang_batch} == {"Japanese", "English"}
+    assert len({q["language_part"] for q in lang_batch}) >= 4
+
+    # (d) Macro category=major returns only CS/Physics/Quantum and includes all 3
+    major_batch = client.get("/api/quiz/next?category=major&count=9").json()["questions"]
+    assert len(major_batch) == 9
+    assert {q["subject_code"] for q in major_batch} == {"CS", "Physics", "Quantum"}
+
+    # (e) Dedicated Quantum filter
+    q_batch = client.get("/api/quiz/next?subject=Quantum&count=10").json()["questions"]
+    assert len(q_batch) == 8
+    assert all(q["subject_code"] == "Quantum" for q in q_batch)
+
+    # (f) Theory part filters
+    ja_idioms = client.get("/api/quiz/next?subject=Japanese&part=idiom&count=10").json()["questions"]
+    assert len(ja_idioms) == 3
+    assert all(q["subject_code"] == "Japanese" and q["language_part"] == "idiom" for q in ja_idioms)
+
+    en_proverbs = client.get("/api/quiz/next?subject=English&part=proverb&count=10").json()["questions"]
+    assert len(en_proverbs) == 2
+    assert all(q["subject_code"] == "English" and q["language_part"] == "proverb" for q in en_proverbs)
+
+    # (g) POST /api/generate/batch persists language_part
+    fake_sources = [
+        {"provider": "Jisho (JMdict)", "title": "t1", "url": "https://jisho.org/word/test", "snippet": "s1"},
+        {"provider": "Wiktionary (JA)", "title": "t2", "url": "https://ja.wiktionary.org/wiki/test", "snippet": "s2"},
+        {"provider": "Tatoeba", "title": "t3", "url": "https://tatoeba.org/en/sentences/show/999", "snippet": "s3"},
+    ]
+    fake_q = {
+        "question_type": "mcq",
+        "prompt": "테스트 속담 문제",
+        "hint": "힌트입니다 충분히 길게",
+        "choices": ["A", "B", "C", "D"],
+        "answer": "A",
+        "explanation": "설명",
+        "consensus_note": "3곳 일치",
+        "agreed_source_indices": [0, 1, 2],
+        "difficulty": 1,
+        "tags": ["proverb"],
+    }
+    with (
+        patch.object(OllamaProvider, "is_available", new=AsyncMock(return_value=True)),
+        patch.object(OllamaProvider, "unload_model", new=AsyncMock(return_value=None)),
+        patch.object(
+            OllamaProvider,
+            "extract_candidate_concepts",
+            new=AsyncMock(return_value=[{"query_en": "proverb", "query_local": "ことわざ", "concept_focus": "속담"}]),
+        ),
+        patch("app.main.retrieve_multi_sources", new=AsyncMock(return_value=fake_sources)),
+        patch.object(OllamaProvider, "generate_grounded_question", new=AsyncMock(return_value=fake_q)),
+    ):
+        gen = client.post(
+            "/api/generate/batch",
+            json={
+                "subject_code": "Japanese",
+                "count": 1,
+                "theme": "vtuber_daily",
+                "language_part": "proverb",
+            },
+        )
+    assert gen.status_code == 200
+    assert gen.json()["inserted"] == 1
+    gid = gen.json()["question_ids"][0]
+    conn = database.get_connection()
+    row = conn.execute("SELECT language_part FROM questions WHERE id = ?", (gid,)).fetchone()
+    conn.close()
+    assert row["language_part"] == "proverb"

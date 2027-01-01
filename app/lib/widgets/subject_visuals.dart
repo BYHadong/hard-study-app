@@ -998,7 +998,28 @@ PhysicsDiagramTopic classifyPhysicsTopic(String prompt, [List<String> tags = con
   if (text.contains('bloch') || text.contains('블로흐') || text.contains('중첩') || text.contains('superposition') || text.contains('위상')) {
     return PhysicsDiagramTopic.quantumBloch;
   }
-  if (text.contains('큐비트') || text.contains('양자') || text.contains('bell') || text.contains('벨') || text.contains('하다마드') || text.contains('cnot') || text.contains('|0') || text.contains('|φ') || text.contains('hadamard') || text.contains('얽힘')) {
+  if (text.contains('큐비트') ||
+      text.contains('양자') ||
+      text.contains('bell') ||
+      text.contains('벨') ||
+      text.contains('하다마드') ||
+      text.contains('cnot') ||
+      text.contains('|0') ||
+      text.contains('|φ') ||
+      text.contains('hadamard') ||
+      text.contains('얽힘') ||
+      text.contains('파울리') ||
+      text.contains('pauli') ||
+      text.contains('복제 불가능') ||
+      text.contains('no-cloning') ||
+      text.contains('그로버') ||
+      text.contains('grover') ||
+      text.contains('쇼어') ||
+      text.contains('shor') ||
+      text.contains('결어긋남') ||
+      text.contains('decoherence') ||
+      text.contains('힐베르트') ||
+      text.contains('2ⁿ')) {
     return PhysicsDiagramTopic.quantumBell;
   }
   if (text.contains('패러데이') || text.contains('가우스') || text.contains('맥스웰') || text.contains('전자기') || text.contains('자기장') || text.contains('전기장') || text.contains('전자기 유도') || text.contains('faraday') || text.contains('gauss')) {
@@ -1132,7 +1153,14 @@ class QuantumCircuitCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(state, style: const TextStyle(fontFamily: 'Consolas', fontSize: 10.5, fontWeight: FontWeight.w700)),
+              Flexible(
+                child: Text(
+                  state,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontFamily: 'Consolas', fontSize: 10.5, fontWeight: FontWeight.w700),
+                ),
+              ),
+              const SizedBox(width: 2),
               Text(pct, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: frac > 0 ? color : AppTheme.textMuted)),
             ],
           ),

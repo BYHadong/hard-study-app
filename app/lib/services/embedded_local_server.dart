@@ -111,7 +111,7 @@ class EmbeddedLocalServer {
         if (decoded['questions'] is List && (decoded['questions'] as List).isNotEmpty) {
           _state = decoded;
           _ensureDefaultKeys();
-          _state['version'] = '1.0.10';
+          _state['version'] = '1.1.0';
           _migrateQuestionsInPlace(seedQuestions: seedQuestions, seedByPrompt: seedByPrompt, seedByTts: seedByTts);
           await _persist();
           return;
@@ -127,7 +127,7 @@ class EmbeddedLocalServer {
     }
 
     _state = {
-      'version': '1.0.10',
+      'version': '1.1.0',
       'questions': questions,
       'materials': _defaultMaterials(),
       'attempts': <Map<String, dynamic>>[],
@@ -169,6 +169,10 @@ class EmbeddedLocalServer {
           if (sp.isNotEmpty) matchedSeedPrompts.add(sp);
           if (st.isNotEmpty) matchedSeedTts.add('$subj::$st');
           for (final field in const [
+            'subject_code',
+            'subject_name',
+            'language_part',
+            'tags',
             'question_type',
             'prompt',
             'furigana_prompt',
@@ -290,6 +294,14 @@ class EmbeddedLocalServer {
           'title': '글로벌 개발 협업 · 일상 스피킹 표현',
           'source_type': 'note',
           'content': 'Could you drop the repro steps? / I pushed a hotfix to main. / Let me double-check the edge case.',
+          'created_at': DateTime.now().toIso8601String(),
+        },
+        {
+          'id': 5,
+          'subject_code': 'Quantum',
+          'title': '양자컴퓨팅 핵심 노트 — 큐비트·양자 게이트·알고리즘',
+          'source_type': 'note',
+          'content': '큐비트 중첩 |ψ⟩ = α|0⟩ + β|1⟩, 파울리 X/Y/Z 및 Hadamard 게이트, 벨 상태 얽힘, 복제 불가능 정리, 그로버 탐색 O(√N), 쇼어 알고리즘(QFT), 결어긋남과 양자 오류 정정(QEC).',
           'created_at': DateTime.now().toIso8601String(),
         },
       ];
@@ -711,7 +723,7 @@ class EmbeddedLocalServer {
           }
         }
       } catch (_) {}
-    } else if (subjectCode == 'CS' || subjectCode == 'Physics') {
+    } else if (subjectCode == 'CS' || subjectCode == 'Physics' || subjectCode == 'Quantum') {
       if (subjectCode == 'CS') {
         try {
           final r = await http
@@ -837,7 +849,7 @@ class EmbeddedLocalServer {
         await _sendJson(req.response, 200, {
           'status': 'ok',
           'mode': 'embedded_dart',
-          'version': '1.0.10',
+          'version': '1.1.0',
           'ollama_installed': ollama.ollamaInstalled,
           'ollama_available': ollama.ollamaAvailable,
           'ollama_model': ollama.ollamaModel,
@@ -881,6 +893,7 @@ class EmbeddedLocalServer {
           {'code': 'English', 'name': '영어'},
           {'code': 'CS', 'name': '컴퓨터공학'},
           {'code': 'Physics', 'name': '물리학'},
+          {'code': 'Quantum', 'name': '양자컴퓨터'},
         ]);
         return;
       }
@@ -1014,12 +1027,23 @@ class EmbeddedLocalServer {
 
       if (path == '/api/quiz/next' && method == 'GET') {
         final count = int.tryParse(req.uri.queryParameters['count'] ?? '1') ?? 1;
-        final subject = req.uri.queryParameters['subject'] ?? '';
+        final category = (req.uri.queryParameters['category'] ?? 'all').trim().toLowerCase();
+        final subject = (req.uri.queryParameters['subject'] ?? '').trim();
+        final part = (req.uri.queryParameters['part'] ?? '').trim();
         final silent = req.uri.queryParameters['silent_mode'] == 'true';
         final rawQuestions = (_state['questions'] as List).cast<Map<String, dynamic>>();
         final verifiedQuestions = rawQuestions.where(_isQuestionEligible).toList();
         var pool = verifiedQuestions.where((q) {
-          if (subject.isNotEmpty && q['subject_code'] != subject) return false;
+          final sc = (q['subject_code'] as String? ?? '').trim();
+          final lp = (q['language_part'] as String? ?? '').trim();
+          if (subject.isNotEmpty) {
+            if (sc != subject) return false;
+          } else if (category == 'language') {
+            if (sc != 'Japanese' && sc != 'English') return false;
+          } else if (category == 'major') {
+            if (sc != 'CS' && sc != 'Physics' && sc != 'Quantum') return false;
+          }
+          if (part.isNotEmpty && lp != part) return false;
           if (silent && (q['question_type'] == 'speaking' || q['question_type'] == 'listening')) return false;
           return true;
         }).toList();
@@ -1027,18 +1051,48 @@ class EmbeddedLocalServer {
 
         final sm2 = _state['sm2'] as Map<String, dynamic>;
         final now = DateTime.now();
-        pool.shuffle(_rng);
-        pool.sort((a, b) {
-          final sa = sm2['${a['id']}'] as Map<String, dynamic>?;
-          final sb = sm2['${b['id']}'] as Map<String, dynamic>?;
-          final da = sa?['next_review_at'] != null ? DateTime.tryParse(sa!['next_review_at'] as String) : null;
-          final db = sb?['next_review_at'] != null ? DateTime.tryParse(sb!['next_review_at'] as String) : null;
-          final dueA = da != null && da.isBefore(now) ? 0 : 1;
-          final dueB = db != null && db.isBefore(now) ? 0 : 1;
-          return dueA.compareTo(dueB);
-        });
+        final dueList = <Map<String, dynamic>>[];
+        final restList = <Map<String, dynamic>>[];
+        for (final q in pool) {
+          final sq = sm2['${q['id']}'] as Map<String, dynamic>?;
+          final dq = sq?['next_review_at'] != null ? DateTime.tryParse(sq!['next_review_at'] as String) : null;
+          if (dq != null && dq.isBefore(now)) {
+            dueList.add(q);
+          } else {
+            restList.add(q);
+          }
+        }
 
-        final picked = pool.take(count.clamp(1, 50)).map((q) {
+        List<Map<String, dynamic>> roundRobinStratified(List<Map<String, dynamic>> items) {
+          final buckets = <String, List<Map<String, dynamic>>>{};
+          for (final item in items) {
+            final key = '${item['subject_code']}::${item['language_part'] ?? 'core'}';
+            buckets.putIfAbsent(key, () => []).add(item);
+          }
+          final keys = buckets.keys.toList()..shuffle(_rng);
+          for (final list in buckets.values) {
+            list.shuffle(_rng);
+          }
+          final out = <Map<String, dynamic>>[];
+          var round = 0;
+          while (true) {
+            var added = false;
+            for (final k in keys) {
+              final list = buckets[k]!;
+              if (round < list.length) {
+                out.add(list[round]);
+                added = true;
+              }
+            }
+            if (!added) break;
+            round++;
+          }
+          return out;
+        }
+
+        final ordered = [...roundRobinStratified(dueList), ...roundRobinStratified(restList)];
+
+        final picked = ordered.take(count.clamp(1, 50)).map((q) {
           final copy = Map<String, dynamic>.from(q);
           if (q['references'] is List) {
             final refMaps = (q['references'] as List)
@@ -1389,7 +1443,7 @@ class EmbeddedLocalServer {
         final weekAcc = weekNonDk.isEmpty ? 0.0 : (weekCorrect * 100.0 / weekNonDk.length);
 
         final bySub = <String, Map<String, dynamic>>{};
-        for (final code in ['Japanese', 'English', 'CS', 'Physics']) {
+        for (final code in ['Japanese', 'English', 'CS', 'Physics', 'Quantum']) {
           final sub = weekAtt.where((a) => a['subject_code'] == code).toList();
           final subNonDk = sub.where((a) => a['is_dont_know'] != true).toList();
           final subOk = subNonDk.where((a) => a['is_correct'] == true).length;

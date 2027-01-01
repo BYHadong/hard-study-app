@@ -369,14 +369,29 @@ class _QuizPlayerCardState extends State<QuizPlayerCard> {
                   alignment: WrapAlignment.spaceBetween,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Text(
                           '${subjectLabel(q.subjectCode)} · ${questionTypeLabel(q.questionType)}',
                           style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: AppTheme.textPrimary),
                         ),
-                        const SizedBox(width: 8),
+                        if (q.languagePart != null && q.languagePart!.isNotEmpty)
+                          Container(
+                            key: const Key('question_language_part_badge'),
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFEEF2FF),
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(color: const Color(0xFFC7D2FE)),
+                            ),
+                            child: Text(
+                              languagePartLabel(q.languagePart, subjectCode: q.subjectCode),
+                              style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Color(0xFF4338CA)),
+                            ),
+                          ),
                         if (widget.isOfflineMode) _badge('오프라인 팩', AppTheme.warningDark, AppTheme.warningSoft, AppTheme.warningBorder),
                       ],
                     ),
@@ -534,7 +549,7 @@ class _QuizPlayerCardState extends State<QuizPlayerCard> {
                     const SizedBox(height: 8),
                     Text(codeParts.after, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: AppTheme.textPrimary)),
                   ],
-                ] else if (q.subjectCode == 'Physics') ...[
+                ] else if (q.subjectCode == 'Physics' || q.subjectCode == 'Quantum') ...[
                   QuantumCircuitCard(prompt: q.prompt, tags: q.tags, compact: hasResult),
                 ] else if (q.subjectCode == 'English' && q.ttsText != null && q.ttsText!.isNotEmpty) ...[
                   ValueListenableBuilder<TtsPlaybackState>(
@@ -1019,7 +1034,7 @@ class _QuizPlayerCardState extends State<QuizPlayerCard> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (q.subjectCode == 'Physics') ...[
+            if (q.subjectCode == 'Physics' || q.subjectCode == 'Quantum') ...[
               MathSymbolPalette(onInsert: _insertSymbol),
               const SizedBox(height: 10),
               ImeSafeTextField(
@@ -1245,7 +1260,7 @@ class _QuizPlayerCardState extends State<QuizPlayerCard> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (widget.question.subjectCode == 'Physics') ...[
+        if (widget.question.subjectCode == 'Physics' || widget.question.subjectCode == 'Quantum') ...[
           MathSymbolPalette(onInsert: _insertSymbol),
           const SizedBox(height: 10),
         ],

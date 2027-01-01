@@ -201,17 +201,19 @@ Each JSON object must have:
         theme: str,
         material_text: Optional[str] = None,
         keep_alive: Any = "2m",
+        language_part: Optional[str] = None,
     ) -> list[dict[str, str]]:
         """Stage A: Propose concrete target concepts/terms for programmatic multi-source lookup."""
         target = count + 2
         material_block = f"\nReference study material:\n{material_text[:3000]}\n" if material_text else ""
+        part_line = f"\nLanguage theory part: {language_part}" if language_part else ""
         system_prompt = (
             "You extract concrete, verifiable textbook or dictionary concepts for quiz generation. "
             "Respond ONLY with a valid JSON array."
         )
         user_prompt = f"""Propose {target} concrete, well-established concepts/terms to verify against public reference APIs.
 Subject: {subject_code}
-Theme: {theme}
+Theme: {theme}{part_line}
 {material_block}
 Rules:
 - query_en: concise 1-2 word canonical encyclopedic/dictionary headword (e.g. "Deadlock", "TLB", "Qubit", "Faraday's law", "Pre-order") — NEVER a 4-6 word sentence.
@@ -258,6 +260,7 @@ Each JSON object must have:
         concept_focus: str,
         sources: list[dict[str, str]],
         keep_alive: Any = "2m",
+        language_part: Optional[str] = None,
     ) -> Optional[dict[str, Any]]:
         """Stage B: Generate ONE strictly grounded question citing >= 3 provided source indices."""
         source_lines = []
@@ -266,6 +269,7 @@ Each JSON object must have:
                 f"[{idx}] provider={src['provider']} | title={src['title']} | snippet={src['snippet']}"
             )
         sources_block = "\n".join(source_lines)
+        part_line = f"\nLanguage Part: {language_part}" if language_part else ""
 
         system_prompt = (
             "You are a strict fact-grounded quiz author. You MUST ONLY use facts where at least 3 of the "
@@ -274,7 +278,7 @@ Each JSON object must have:
         )
         user_prompt = f"""Create 1 verified standalone quiz question for:
 Subject: {subject_code}
-Theme: {theme}
+Theme: {theme}{part_line}
 Concept: {concept_focus}
 
 Retrieved Authoritative Sources:

@@ -45,6 +45,7 @@ CREATE TABLE IF NOT EXISTS questions (
     explanation TEXT NOT NULL DEFAULT '',
     difficulty INTEGER NOT NULL DEFAULT 1,
     tags_json TEXT NOT NULL DEFAULT '[]',
+    language_part TEXT,
     source TEXT NOT NULL DEFAULT 'seed',
     is_self_graded INTEGER NOT NULL DEFAULT 0,
     self_grade_solution TEXT,
@@ -160,7 +161,7 @@ def init_db(db_path: Path | None = None) -> None:
         subject_rows = conn.execute("SELECT id, code FROM subjects").fetchall()
         subject_map = {row["code"]: row["id"] for row in subject_rows}
 
-        # Seed materials if empty
+        # Seed materials if empty, and idempotently ensure Quantum material exists
         mat_count = conn.execute("SELECT COUNT(*) FROM materials").fetchone()[0]
         if mat_count == 0:
             for mat in SEED_MATERIALS:
@@ -174,6 +175,21 @@ def init_db(db_path: Path | None = None) -> None:
                     """,
                     (sid, mat["title"], mat["source_type"], mat["content"], now_iso),
                 )
+        elif "Quantum" in subject_map:
+            q_mat_cnt = conn.execute(
+                "SELECT COUNT(*) FROM materials WHERE subject_id = ?",
+                (subject_map["Quantum"],),
+            ).fetchone()[0]
+            if q_mat_cnt == 0:
+                for mat in SEED_MATERIALS:
+                    if mat["subject_code"] == "Quantum":
+                        conn.execute(
+                            """
+                            INSERT INTO materials (subject_id, title, source_type, content, created_at)
+                            VALUES (?, ?, ?, ?, ?)
+                            """,
+                            (subject_map["Quantum"], mat["title"], mat["source_type"], mat["content"], now_iso),
+                        )
 
         # Idempotent column migrations for existing DBs
         existing_cols = {
@@ -191,6 +207,8 @@ def init_db(db_path: Path | None = None) -> None:
             conn.execute(
                 "ALTER TABLE questions ADD COLUMN verification_status TEXT NOT NULL DEFAULT 'verified';"
             )
+        if "language_part" not in existing_cols:
+            conn.execute("ALTER TABLE questions ADD COLUMN language_part TEXT;")
 
         attempt_cols = {
             row["name"] for row in conn.execute("PRAGMA table_info(attempts)").fetchall()
@@ -221,9 +239,9 @@ def init_db(db_path: Path | None = None) -> None:
                         subject_id, material_id, question_type, prompt, furigana_prompt,
                         hint, tts_text, tts_lang, choices_json, word_blocks_json,
                         word_block_readings_json, answer, explanation, difficulty, tags_json,
-                        source, is_self_graded, self_grade_solution,
+                        language_part, source, is_self_graded, self_grade_solution,
                         references_json, consensus_note, verification_status, created_at
-                    ) VALUES (?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'seed', ?, ?, ?, ?, 'verified', ?)
+                    ) VALUES (?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'seed', ?, ?, ?, ?, 'verified', ?)
                     """,
                     (
                         sid,
@@ -240,6 +258,7 @@ def init_db(db_path: Path | None = None) -> None:
                         q["explanation"],
                         q["difficulty"],
                         json.dumps(q["tags"], ensure_ascii=False),
+                        q.get("language_part"),
                         1 if q["is_self_graded"] else 0,
                         q["self_grade_solution"],
                         json.dumps(refs, ensure_ascii=False),
@@ -249,6 +268,7 @@ def init_db(db_path: Path | None = None) -> None:
                 )
         else:
             # In-place seed sync preserving IDs, attempts, skip_logs, game_events, and review_schedule
+            # Match across ALL subjects so Quantum items previously under Physics move to Quantum cleanly!
             for q in SEED_QUESTIONS:
                 sid = subject_map.get(str(q["subject_code"]))
                 if sid is None:
@@ -264,6 +284,7 @@ def init_db(db_path: Path | None = None) -> None:
                         """
                         UPDATE questions
                         SET
+                            subject_id = ?,
                             question_type = ?,
                             prompt = ?,
                             furigana_prompt = ?,
@@ -273,12 +294,15 @@ def init_db(db_path: Path | None = None) -> None:
                             word_block_readings_json = ?,
                             answer = ?,
                             explanation = ?,
+                            tags_json = ?,
+                            language_part = ?,
                             references_json = ?,
                             consensus_note = ?,
                             verification_status = 'verified'
-                        WHERE source = 'seed' AND subject_id = ? AND tts_text = ?
+                        WHERE source = 'seed' AND tts_text = ?
                         """,
                         (
+                            sid,
                             q["question_type"],
                             q["prompt"],
                             q["furigana_prompt"],
@@ -288,19 +312,19 @@ def init_db(db_path: Path | None = None) -> None:
                             json.dumps(readings, ensure_ascii=False) if readings is not None else None,
                             q["answer"],
                             q["explanation"],
+                            json.dumps(q["tags"], ensure_ascii=False),
+                            q.get("language_part"),
                             json.dumps(refs, ensure_ascii=False),
                             consensus,
-                            sid,
                             tts_text,
                         ),
                     )
-                    # Do NOT fall back to prompt-only matching when tts_text is set:
-                    # multiple listening questions share the exact same instruction prompt!
                 else:
                     cur = conn.execute(
                         """
                         UPDATE questions
                         SET
+                            subject_id = ?,
                             question_type = ?,
                             prompt = ?,
                             furigana_prompt = ?,
@@ -310,12 +334,15 @@ def init_db(db_path: Path | None = None) -> None:
                             word_block_readings_json = ?,
                             answer = ?,
                             explanation = ?,
+                            tags_json = ?,
+                            language_part = ?,
                             references_json = ?,
                             consensus_note = ?,
                             verification_status = 'verified'
-                        WHERE source = 'seed' AND subject_id = ? AND prompt = ?
+                        WHERE source = 'seed' AND prompt = ?
                         """,
                         (
+                            sid,
                             q["question_type"],
                             q["prompt"],
                             q["furigana_prompt"],
@@ -325,18 +352,19 @@ def init_db(db_path: Path | None = None) -> None:
                             json.dumps(readings, ensure_ascii=False) if readings is not None else None,
                             q["answer"],
                             q["explanation"],
+                            json.dumps(q["tags"], ensure_ascii=False),
+                            q.get("language_part"),
                             json.dumps(refs, ensure_ascii=False),
                             consensus,
-                            sid,
                             q["prompt"],
                         ),
                     )
-                    # Handle prompt upgrades (e.g., CS prompts enriched with fenced code blocks)
                     if cur.rowcount == 0:
                         cur = conn.execute(
                             """
                             UPDATE questions
                             SET
+                                subject_id = ?,
                                 question_type = ?,
                                 prompt = ?,
                                 furigana_prompt = ?,
@@ -346,12 +374,15 @@ def init_db(db_path: Path | None = None) -> None:
                                 word_block_readings_json = ?,
                                 answer = ?,
                                 explanation = ?,
+                                tags_json = ?,
+                                language_part = ?,
                                 references_json = ?,
                                 consensus_note = ?,
                                 verification_status = 'verified'
-                            WHERE source = 'seed' AND subject_id = ? AND answer = ? AND question_type = ?
+                            WHERE source = 'seed' AND answer = ? AND question_type = ?
                             """,
                             (
+                                sid,
                                 q["question_type"],
                                 q["prompt"],
                                 q["furigana_prompt"],
@@ -361,15 +392,16 @@ def init_db(db_path: Path | None = None) -> None:
                                 json.dumps(readings, ensure_ascii=False) if readings is not None else None,
                                 q["answer"],
                                 q["explanation"],
+                                json.dumps(q["tags"], ensure_ascii=False),
+                                q.get("language_part"),
                                 json.dumps(refs, ensure_ascii=False),
                                 consensus,
-                                sid,
                                 q["answer"],
                                 q["question_type"],
                             ),
                         )
 
-                # Insert newly added seed questions (e.g., Quantum Computing) if not present yet
+                # Insert newly added seed questions if not present yet
                 if cur.rowcount == 0:
                     conn.execute(
                         """
@@ -377,9 +409,9 @@ def init_db(db_path: Path | None = None) -> None:
                             subject_id, material_id, question_type, prompt, furigana_prompt,
                             hint, tts_text, tts_lang, choices_json, word_blocks_json,
                             word_block_readings_json, answer, explanation, difficulty, tags_json,
-                            source, is_self_graded, self_grade_solution,
+                            language_part, source, is_self_graded, self_grade_solution,
                             references_json, consensus_note, verification_status, created_at
-                        ) VALUES (?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'seed', ?, ?, ?, ?, 'verified', ?)
+                        ) VALUES (?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'seed', ?, ?, ?, ?, 'verified', ?)
                         """,
                         (
                             sid,
@@ -396,6 +428,7 @@ def init_db(db_path: Path | None = None) -> None:
                             q["explanation"],
                             q["difficulty"],
                             json.dumps(q["tags"], ensure_ascii=False),
+                            q.get("language_part"),
                             1 if q["is_self_graded"] else 0,
                             q["self_grade_solution"],
                             json.dumps(refs, ensure_ascii=False),

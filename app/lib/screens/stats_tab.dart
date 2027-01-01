@@ -308,7 +308,8 @@ class _StatsTabState extends State<StatsTab> {
   Widget _buildSubjectMatrixPanel(StatsSummary stats) {
     const subjects = [
       ('CS', '컴퓨터공학', '페이지 교체 · B+Tree 분할'),
-      ('Physics', '물리·양자컴퓨팅', '벨 상태 얽힘 · 패러데이 부호'),
+      ('Physics', '물리학', '보존 법칙 · 전자기 · 열역학'),
+      ('Quantum', '양자컴퓨터', '벨 상태 · 그로버 · 쇼어 · QEC'),
       ('Japanese', '일본어', '수주생산 통판어휘 · 경어'),
       ('English', '영어', 'PR 리뷰 숙어 · 약형 발음'),
     ];

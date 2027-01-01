@@ -133,7 +133,7 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(
     title="Hard Study Working Backend",
-    version="1.0.10",
+    version="1.1.0",
     lifespan=lifespan,
 )
 
@@ -381,6 +381,7 @@ def _row_to_public_question(row) -> dict[str, Any]:
         "word_block_readings": json.loads(row["word_block_readings_json"]) if row["word_block_readings_json"] else None,
         "difficulty": int(row["difficulty"]),
         "tags": json.loads(row["tags_json"]) if row["tags_json"] else [],
+        "language_part": row["language_part"],
         "is_self_graded": is_self,
         "self_grade_solution": row["self_grade_solution"] if is_self else None,
         "verification_status": row["verification_status"] or "verified",
@@ -465,7 +466,7 @@ async def health():
 
     return {
         "status": "ok",
-        "version": "1.0.10",
+        "version": "1.1.0",
         "question_count": q_count,
         **ol,
     }
@@ -486,7 +487,11 @@ def gate_check(
 @app.get("/api/quiz/next")
 def quiz_next(
     count: int = Query(1, ge=1, le=20),
+    category: Optional[str] = Query(None, pattern="^(all|language|major)$"),
     subject: Optional[str] = Query(None),
+    part: Optional[str] = Query(
+        None, pattern="^(vocab|idiom|proverb|grammar|particle|conversation)$"
+    ),
     silent_mode: bool = Query(False),
     max_difficulty: Optional[int] = Query(None, ge=1, le=5),
 ):
@@ -503,6 +508,14 @@ def quiz_next(
         if subject:
             where_clauses.append("s.code = ?")
             params.append(subject)
+        elif category == "language":
+            where_clauses.append("s.code IN ('Japanese', 'English')")
+        elif category == "major":
+            where_clauses.append("s.code IN ('CS', 'Physics', 'Quantum')")
+
+        if part:
+            where_clauses.append("q.language_part = ?")
+            params.append(part)
 
         if silent_mode:
             where_clauses.append("q.question_type NOT IN ('speaking', 'listening')")
@@ -534,16 +547,41 @@ def quiz_next(
             LEFT JOIN review_schedule rs ON rs.question_id = q.id
             {where_sql}
             ORDER BY priority_rank ASC, review_sort ASC, RANDOM()
-            LIMIT ?
         """
-        rows = conn.execute(sql, [now_iso, *params, max(count * 3, 20)]).fetchall()
-        verified_items = []
+        rows = conn.execute(sql, [now_iso, *params]).fetchall()
+
+        # Filter to verified items (>= MIN_INDEPENDENT_SOURCES canonical families),
+        # then interleave via stratified round-robin across (subject_code, language_part or 'core')
+        # within each priority_rank so every quiz batch stays balanced!
+        by_priority: dict[int, list[Any]] = {}
         for r in rows:
             pub = _row_to_public_question(r)
             if pub["independent_source_count"] >= MIN_INDEPENDENT_SOURCES:
-                verified_items.append(pub)
-                if len(verified_items) >= count:
-                    break
+                pr = int(r["priority_rank"])
+                by_priority.setdefault(pr, []).append(pub)
+
+        verified_items: list[dict[str, Any]] = []
+        for pr in sorted(by_priority.keys()):
+            if len(verified_items) >= count:
+                break
+            buckets: dict[tuple[str, str], list[dict[str, Any]]] = {}
+            for pub in by_priority[pr]:
+                key = (pub["subject_code"], pub.get("language_part") or "core")
+                buckets.setdefault(key, []).append(pub)
+            bucket_keys = list(buckets.keys())
+            _SYS_RAND.shuffle(bucket_keys)
+            idx = 0
+            while bucket_keys and len(verified_items) < count:
+                bkey = bucket_keys[idx % len(bucket_keys)]
+                verified_items.append(buckets[bkey].pop(0))
+                if not buckets[bkey]:
+                    bucket_keys.remove(bkey)
+                    if not bucket_keys:
+                        break
+                    idx = idx % len(bucket_keys)
+                else:
+                    idx += 1
+
         return {"questions": verified_items}
     finally:
         conn.close()
@@ -1043,6 +1081,7 @@ async def generate_batch(payload: GenerateBatchRequest):
             count=payload.count,
             theme=payload.theme,
             material_text=material_text,
+            language_part=payload.language_part,
             keep_alive="2m",
         )
     except Exception as exc:
@@ -1093,6 +1132,7 @@ async def generate_batch(payload: GenerateBatchRequest):
                     theme=payload.theme,
                     concept_focus=topic,
                     sources=deduped_sources,
+                    language_part=payload.language_part,
                     keep_alive="2m",
                 )
             except Exception as exc:
@@ -1198,9 +1238,9 @@ async def generate_batch(payload: GenerateBatchRequest):
                     subject_id, material_id, question_type, prompt, furigana_prompt,
                     hint, tts_text, tts_lang, choices_json, word_blocks_json,
                     word_block_readings_json, answer, explanation, difficulty, tags_json,
-                    source, is_self_graded, self_grade_solution,
+                    language_part, source, is_self_graded, self_grade_solution,
                     references_json, consensus_note, verification_status, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ollama', ?, ?, ?, ?, 'verified', ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ollama', ?, ?, ?, ?, 'verified', ?)
                 """,
                 (
                     s_row["id"],
@@ -1220,6 +1260,7 @@ async def generate_batch(payload: GenerateBatchRequest):
                     str(item.get("explanation") or ""),
                     int(item.get("difficulty") or 2),
                     json.dumps(tags, ensure_ascii=False),
+                    payload.language_part if payload.subject_code in ("Japanese", "English") else None,
                     1 if is_self else 0,
                     item.get("self_grade_solution"),
                     json.dumps(cited_refs, ensure_ascii=False),
@@ -1635,6 +1676,7 @@ def sync_pack(limit: int = Query(150, ge=1, le=500)):
                     "explanation": r["explanation"],
                     "difficulty": int(r["difficulty"]),
                     "tags": json.loads(r["tags_json"]) if r["tags_json"] else [],
+                    "language_part": r["language_part"],
                     "is_self_graded": bool(r["is_self_graded"]),
                     "self_grade_solution": r["self_grade_solution"],
                     "verification_status": r["verification_status"] or "verified",

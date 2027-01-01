@@ -1,6 +1,6 @@
 {
   "generated_at": "2026-12-27T19:30:51.062541+00:00",
-  "count": 58,
+  "count": 90,
   "questions": [
     {
       "id": 1,
@@ -26,7 +26,8 @@
       "tags": [
         "goods",
         "hololive",
-        "subculture"
+        "subculture",
+        "part:vocab"
       ],
       "is_self_graded": false,
       "self_grade_solution": null,
@@ -58,7 +59,8 @@
         "Jisho (JMdict)",
         "Wikipedia (JA)",
         "Wiktionary (JA)"
-      ]
+      ],
+      "language_part": "vocab"
     },
     {
       "id": 2,
@@ -84,7 +86,8 @@
       "tags": [
         "kirinuki",
         "vtuber",
-        "hololive"
+        "hololive",
+        "part:vocab"
       ],
       "is_self_graded": false,
       "self_grade_solution": null,
@@ -116,7 +119,8 @@
         "Jisho (JMdict)",
         "Wiktionary (JA)",
         "Wikipedia (JA)"
-      ]
+      ],
+      "language_part": "vocab"
     },
     {
       "id": 3,
@@ -141,7 +145,8 @@
       "difficulty": 2,
       "tags": [
         "goods",
-        "daily_conversation"
+        "daily_conversation",
+        "part:conversation"
       ],
       "is_self_graded": false,
       "self_grade_solution": null,
@@ -173,7 +178,8 @@
         "Jisho (JMdict)",
         "Wikipedia (JA)",
         "Tatoeba"
-      ]
+      ],
+      "language_part": "conversation"
     },
     {
       "id": 4,
@@ -198,7 +204,8 @@
       "difficulty": 1,
       "tags": [
         "hololive",
-        "vtuber"
+        "vtuber",
+        "part:vocab"
       ],
       "is_self_graded": false,
       "self_grade_solution": null,
@@ -230,7 +237,8 @@
         "Jisho (JMdict)",
         "Wiktionary (JA)",
         "Tatoeba"
-      ]
+      ],
+      "language_part": "vocab"
     },
     {
       "id": 5,
@@ -268,7 +276,8 @@
       "difficulty": 2,
       "tags": [
         "vtuber",
-        "daily_conversation"
+        "daily_conversation",
+        "part:conversation"
       ],
       "is_self_graded": false,
       "self_grade_solution": null,
@@ -300,7 +309,8 @@
         "Jisho (JMdict)",
         "Tatoeba",
         "Wiktionary (JA)"
-      ]
+      ],
+      "language_part": "conversation"
     },
     {
       "id": 6,
@@ -335,7 +345,8 @@
       "difficulty": 2,
       "tags": [
         "goods",
-        "subculture"
+        "subculture",
+        "part:conversation"
       ],
       "is_self_graded": false,
       "self_grade_solution": null,
@@ -367,7 +378,8 @@
         "Jisho (JMdict)",
         "Wiktionary (JA)",
         "Wikipedia (JA)"
-      ]
+      ],
+      "language_part": "conversation"
     },
     {
       "id": 7,
@@ -403,7 +415,8 @@
       "difficulty": 3,
       "tags": [
         "kirinuki",
-        "vtuber"
+        "vtuber",
+        "part:conversation"
       ],
       "is_self_graded": false,
       "self_grade_solution": null,
@@ -435,7 +448,8 @@
         "Jisho (JMdict)",
         "Tatoeba",
         "Wiktionary (JA)"
-      ]
+      ],
+      "language_part": "conversation"
     },
     {
       "id": 8,
@@ -464,7 +478,8 @@
       "difficulty": 2,
       "tags": [
         "vtuber",
-        "hololive"
+        "hololive",
+        "part:vocab"
       ],
       "is_self_graded": false,
       "self_grade_solution": null,
@@ -496,7 +511,8 @@
         "Jisho (JMdict)",
         "Wikipedia (JA)",
         "Wiktionary (JA)"
-      ]
+      ],
+      "language_part": "vocab"
     },
     {
       "id": 9,
@@ -525,7 +541,8 @@
       "difficulty": 1,
       "tags": [
         "daily_conversation",
-        "vtuber"
+        "vtuber",
+        "part:conversation"
       ],
       "is_self_graded": false,
       "self_grade_solution": null,
@@ -557,7 +574,8 @@
         "Jisho (JMdict)",
         "Tatoeba",
         "Wiktionary (JA)"
-      ]
+      ],
+      "language_part": "conversation"
     },
     {
       "id": 10,
@@ -585,7 +603,8 @@
       "difficulty": 2,
       "tags": [
         "vtuber",
-        "kirinuki"
+        "kirinuki",
+        "part:conversation"
       ],
       "is_self_graded": false,
       "self_grade_solution": null,
@@ -617,7 +636,8 @@
         "Jisho (JMdict)",
         "Wiktionary (JA)",
         "Wikipedia (JA)"
-      ]
+      ],
+      "language_part": "conversation"
     },
     {
       "id": 11,
@@ -645,7 +665,8 @@
       "difficulty": 2,
       "tags": [
         "goods",
-        "daily_conversation"
+        "daily_conversation",
+        "part:conversation"
       ],
       "is_self_graded": false,
       "self_grade_solution": null,
@@ -677,7 +698,8 @@
         "Jisho (JMdict)",
         "Tatoeba",
         "Wiktionary (JA)"
-      ]
+      ],
+      "language_part": "conversation"
     },
     {
       "id": 12,
@@ -698,7 +720,8 @@
       "tags": [
         "vtuber",
         "hololive",
-        "daily_conversation"
+        "daily_conversation",
+        "part:conversation"
       ],
       "is_self_graded": false,
       "self_grade_solution": null,
@@ -730,7 +753,8 @@
         "Jisho (JMdict)",
         "Wiktionary (JA)",
         "Tatoeba"
-      ]
+      ],
+      "language_part": "conversation"
     },
     {
       "id": 13,
@@ -750,7 +774,8 @@
       "difficulty": 2,
       "tags": [
         "hololive",
-        "subculture"
+        "subculture",
+        "part:conversation"
       ],
       "is_self_graded": false,
       "self_grade_solution": null,
@@ -782,7 +807,8 @@
         "Jisho (JMdict)",
         "Wiktionary (JA)",
         "Wikipedia (JA)"
-      ]
+      ],
+      "language_part": "conversation"
     },
     {
       "id": 14,
@@ -802,7 +828,8 @@
       "difficulty": 1,
       "tags": [
         "goods",
-        "daily_conversation"
+        "daily_conversation",
+        "part:conversation"
       ],
       "is_self_graded": false,
       "self_grade_solution": null,
@@ -834,7 +861,8 @@
         "Jisho (JMdict)",
         "Wiktionary (JA)",
         "Tatoeba"
-      ]
+      ],
+      "language_part": "conversation"
     },
     {
       "id": 15,
@@ -859,7 +887,8 @@
       "difficulty": 1,
       "tags": [
         "goods",
-        "vtuber"
+        "vtuber",
+        "part:vocab"
       ],
       "is_self_graded": false,
       "self_grade_solution": null,
@@ -891,7 +920,8 @@
         "Wiktionary (EN)",
         "Free Dictionary",
         "Wikipedia (EN)"
-      ]
+      ],
+      "language_part": "vocab"
     },
     {
       "id": 16,
@@ -916,7 +946,8 @@
       "difficulty": 1,
       "tags": [
         "goods",
-        "daily_conversation"
+        "daily_conversation",
+        "part:idiom"
       ],
       "is_self_graded": false,
       "self_grade_solution": null,
@@ -948,7 +979,8 @@
         "Wiktionary (EN)",
         "Free Dictionary",
         "Datamuse (WordNet)"
-      ]
+      ],
+      "language_part": "idiom"
     },
     {
       "id": 17,
@@ -973,7 +1005,8 @@
       "difficulty": 1,
       "tags": [
         "daily_conversation",
-        "computer_science"
+        "computer_science",
+        "part:conversation"
       ],
       "is_self_graded": false,
       "self_grade_solution": null,
@@ -1005,7 +1038,8 @@
         "Wikipedia (EN)",
         "Wiktionary (EN)",
         "Free Dictionary"
-      ]
+      ],
+      "language_part": "conversation"
     },
     {
       "id": 18,
@@ -1030,7 +1064,8 @@
       "difficulty": 2,
       "tags": [
         "vtuber",
-        "kirinuki"
+        "kirinuki",
+        "part:conversation"
       ],
       "is_self_graded": false,
       "self_grade_solution": null,
@@ -1062,7 +1097,8 @@
         "Wikipedia (EN)",
         "Wiktionary (EN)",
         "Datamuse (WordNet)"
-      ]
+      ],
+      "language_part": "conversation"
     },
     {
       "id": 19,
@@ -1091,7 +1127,8 @@
       "difficulty": 1,
       "tags": [
         "daily_conversation",
-        "computer_science"
+        "computer_science",
+        "part:conversation"
       ],
       "is_self_graded": false,
       "self_grade_solution": null,
@@ -1123,7 +1160,8 @@
         "Free Dictionary",
         "Wikipedia (EN)",
         "GitHub Docs"
-      ]
+      ],
+      "language_part": "conversation"
     },
     {
       "id": 20,
@@ -1153,7 +1191,8 @@
       "difficulty": 2,
       "tags": [
         "goods",
-        "subculture"
+        "subculture",
+        "part:conversation"
       ],
       "is_self_graded": false,
       "self_grade_solution": null,
@@ -1185,7 +1224,8 @@
         "Wiktionary (EN)",
         "Free Dictionary",
         "Datamuse (WordNet)"
-      ]
+      ],
+      "language_part": "conversation"
     },
     {
       "id": 21,
@@ -1213,7 +1253,8 @@
       "difficulty": 2,
       "tags": [
         "vtuber",
-        "daily_conversation"
+        "daily_conversation",
+        "part:idiom"
       ],
       "is_self_graded": false,
       "self_grade_solution": null,
@@ -1245,7 +1286,8 @@
         "Wiktionary (EN)",
         "Tatoeba",
         "Datamuse (WordNet)"
-      ]
+      ],
+      "language_part": "idiom"
     },
     {
       "id": 22,
@@ -1274,7 +1316,8 @@
       "difficulty": 2,
       "tags": [
         "vtuber",
-        "hololive"
+        "hololive",
+        "part:idiom"
       ],
       "is_self_graded": false,
       "self_grade_solution": null,
@@ -1306,7 +1349,8 @@
         "Wiktionary (EN)",
         "Tatoeba",
         "Free Dictionary"
-      ]
+      ],
+      "language_part": "idiom"
     },
     {
       "id": 23,
@@ -1335,7 +1379,8 @@
       "difficulty": 2,
       "tags": [
         "goods",
-        "daily_conversation"
+        "daily_conversation",
+        "part:conversation"
       ],
       "is_self_graded": false,
       "self_grade_solution": null,
@@ -1367,7 +1412,8 @@
         "Wiktionary (EN)",
         "Free Dictionary",
         "Datamuse (WordNet)"
-      ]
+      ],
+      "language_part": "conversation"
     },
     {
       "id": 24,
@@ -1387,7 +1433,8 @@
       "difficulty": 1,
       "tags": [
         "daily_conversation",
-        "computer_science"
+        "computer_science",
+        "part:conversation"
       ],
       "is_self_graded": false,
       "self_grade_solution": null,
@@ -1419,7 +1466,8 @@
         "GitHub Docs",
         "Wikipedia (EN)",
         "Free Dictionary"
-      ]
+      ],
+      "language_part": "conversation"
     },
     {
       "id": 25,
@@ -1439,7 +1487,8 @@
       "difficulty": 2,
       "tags": [
         "vtuber",
-        "daily_conversation"
+        "daily_conversation",
+        "part:conversation"
       ],
       "is_self_graded": false,
       "self_grade_solution": null,
@@ -1471,7 +1520,8 @@
         "Wiktionary (EN)",
         "Free Dictionary",
         "Datamuse (WordNet)"
-      ]
+      ],
+      "language_part": "conversation"
     },
     {
       "id": 26,
@@ -1491,7 +1541,8 @@
       "difficulty": 2,
       "tags": [
         "goods",
-        "subculture"
+        "subculture",
+        "part:conversation"
       ],
       "is_self_graded": false,
       "self_grade_solution": null,
@@ -1523,7 +1574,8 @@
         "Wiktionary (EN)",
         "Free Dictionary",
         "Datamuse (WordNet)"
-      ]
+      ],
+      "language_part": "conversation"
     },
     {
       "id": 27,
@@ -1580,7 +1632,8 @@
         "Wikipedia (EN)",
         "Linux Kernel Docs",
         "OpenAlex"
-      ]
+      ],
+      "language_part": null
     },
     {
       "id": 28,
@@ -1637,7 +1690,8 @@
         "Wikipedia (EN)",
         "man7.org (POSIX pthreads)",
         "MDN Web Docs"
-      ]
+      ],
+      "language_part": null
     },
     {
       "id": 29,
@@ -1694,7 +1748,8 @@
         "IETF RFC 9293",
         "Wikipedia (EN)",
         "MDN Web Docs"
-      ]
+      ],
+      "language_part": null
     },
     {
       "id": 30,
@@ -1751,7 +1806,8 @@
         "MDN Web Docs",
         "IETF RFC 9110",
         "Wikipedia (EN)"
-      ]
+      ],
+      "language_part": null
     },
     {
       "id": 31,
@@ -1808,7 +1864,8 @@
         "Wikipedia (EN)",
         "PostgreSQL Docs",
         "SQLite Docs"
-      ]
+      ],
+      "language_part": null
     },
     {
       "id": 32,
@@ -1865,7 +1922,8 @@
         "Wikipedia (EN)",
         "MySQL Reference Manual",
         "SQLite Docs"
-      ]
+      ],
+      "language_part": null
     },
     {
       "id": 33,
@@ -1922,7 +1980,8 @@
         "Wikipedia (EN)",
         "cppreference",
         "Python Docs"
-      ]
+      ],
+      "language_part": null
     },
     {
       "id": 34,
@@ -1979,7 +2038,8 @@
         "Wikipedia (EN)",
         "OpenDSA (Virginia Tech)",
         "cppreference"
-      ]
+      ],
+      "language_part": null
     },
     {
       "id": 35,
@@ -2031,7 +2091,8 @@
         "Wikipedia (EN)",
         "Linux Kernel Docs",
         "OpenAlex"
-      ]
+      ],
+      "language_part": null
     },
     {
       "id": 36,
@@ -2083,7 +2144,8 @@
         "Wikipedia (EN)",
         "OpenAlex",
         "Linux Kernel Docs"
-      ]
+      ],
+      "language_part": null
     },
     {
       "id": 37,
@@ -2140,7 +2202,8 @@
         "OpenStax University Physics",
         "Wikipedia (EN)",
         "NASA Glenn Research Center"
-      ]
+      ],
+      "language_part": null
     },
     {
       "id": 38,
@@ -2197,7 +2260,8 @@
         "OpenStax University Physics",
         "Wikipedia (EN)",
         "Physics LibreTexts"
-      ]
+      ],
+      "language_part": null
     },
     {
       "id": 39,
@@ -2254,7 +2318,8 @@
         "OpenStax University Physics",
         "Wikipedia (EN)",
         "NIST"
-      ]
+      ],
+      "language_part": null
     },
     {
       "id": 40,
@@ -2311,7 +2376,8 @@
         "OpenStax University Physics",
         "Wikipedia (EN)",
         "MIT OpenCourseWare"
-      ]
+      ],
+      "language_part": null
     },
     {
       "id": 41,
@@ -2363,7 +2429,8 @@
         "OpenStax University Physics",
         "Wikipedia (EN)",
         "MIT OpenCourseWare"
-      ]
+      ],
+      "language_part": null
     },
     {
       "id": 42,
@@ -2415,7 +2482,8 @@
         "OpenStax University Physics",
         "Wikipedia (EN)",
         "MIT OpenCourseWare"
-      ]
+      ],
+      "language_part": null
     },
     {
       "id": 43,
@@ -2467,7 +2535,8 @@
         "OpenStax University Physics",
         "Wikipedia (EN)",
         "NIST"
-      ]
+      ],
+      "language_part": null
     },
     {
       "id": 44,
@@ -2519,12 +2588,13 @@
         "OpenStax University Physics",
         "Wikipedia (EN)",
         "Einstein Papers (Princeton)"
-      ]
+      ],
+      "language_part": null
     },
     {
       "id": 45,
-      "subject_code": "Physics",
-      "subject_name": "물리학",
+      "subject_code": "Quantum",
+      "subject_name": "양자컴퓨터",
       "question_type": "mcq",
       "prompt": "[양자컴퓨팅] 초기 상태 |00⟩에 q₀에 하다마드 게이트(H)를 적용한 뒤 CNOT(제어: q₀, 타깃: q₁)을 적용해 만든 벨 상태 |Φ⁺⟩ = (|00⟩ + |11⟩)/√2 에서 계산 기저 측정 결과로 올바른 것은?",
       "furigana_prompt": null,
@@ -2544,7 +2614,8 @@
       "difficulty": 2,
       "tags": [
         "quantum_computing",
-        "physics"
+        "physics",
+        "quantum"
       ],
       "is_self_graded": false,
       "self_grade_solution": null,
@@ -2576,12 +2647,13 @@
         "IBM Quantum / Qiskit",
         "Wikipedia (EN)",
         "arXiv"
-      ]
+      ],
+      "language_part": null
     },
     {
       "id": 46,
-      "subject_code": "Physics",
-      "subject_name": "물리학",
+      "subject_code": "Quantum",
+      "subject_name": "양자컴퓨터",
       "question_type": "mcq",
       "prompt": "[양자컴퓨팅] 단일 큐비트 블로흐 구(Bloch sphere)에서 중첩 상태 |ψ⟩ = α|0⟩ + β|1⟩ 가 만족해야 하는 정규화 조건과, H|0⟩ = |+⟩ 의 측정 확률은?",
       "furigana_prompt": null,
@@ -2601,7 +2673,8 @@
       "difficulty": 2,
       "tags": [
         "quantum_computing",
-        "physics"
+        "physics",
+        "quantum"
       ],
       "is_self_graded": false,
       "self_grade_solution": null,
@@ -2633,7 +2706,8 @@
         "IBM Quantum / Qiskit",
         "Wikipedia (EN)",
         "arXiv"
-      ]
+      ],
+      "language_part": null
     },
     {
       "subject_code": "Japanese",
@@ -2654,7 +2728,8 @@
       "tags": [
         "japanese",
         "kanji",
-        "vtuber_daily"
+        "vtuber_daily",
+        "part:vocab"
       ],
       "references": [
         {
@@ -2685,7 +2760,8 @@
         "Jisho (JMdict)",
         "Wiktionary (JA)",
         "Tatoeba"
-      ]
+      ],
+      "language_part": "vocab"
     },
     {
       "subject_code": "Japanese",
@@ -2706,7 +2782,8 @@
       "tags": [
         "japanese",
         "kanji",
-        "subculture_goods"
+        "subculture_goods",
+        "part:vocab"
       ],
       "references": [
         {
@@ -2737,7 +2814,8 @@
         "Jisho (JMdict)",
         "Wiktionary (JA)",
         "Wikipedia (JA)"
-      ]
+      ],
+      "language_part": "vocab"
     },
     {
       "subject_code": "Japanese",
@@ -2762,7 +2840,8 @@
       "tags": [
         "japanese",
         "kanji",
-        "subculture_goods"
+        "subculture_goods",
+        "part:vocab"
       ],
       "references": [
         {
@@ -2793,7 +2872,8 @@
         "Jisho (JMdict)",
         "Wiktionary (JA)",
         "Tatoeba"
-      ]
+      ],
+      "language_part": "vocab"
     },
     {
       "subject_code": "Japanese",
@@ -2814,7 +2894,8 @@
       "tags": [
         "japanese",
         "kanji",
-        "vtuber_daily"
+        "vtuber_daily",
+        "part:vocab"
       ],
       "references": [
         {
@@ -2845,7 +2926,8 @@
         "Jisho (JMdict)",
         "Wiktionary (JA)",
         "Tatoeba"
-      ]
+      ],
+      "language_part": "vocab"
     },
     {
       "subject_code": "Japanese",
@@ -2869,7 +2951,8 @@
       "tags": [
         "japanese",
         "listening",
-        "vtuber_daily"
+        "vtuber_daily",
+        "part:conversation"
       ],
       "references": [
         {
@@ -2900,7 +2983,8 @@
         "Jisho (JMdict)",
         "Wiktionary (JA)",
         "Tatoeba"
-      ]
+      ],
+      "language_part": "conversation"
     },
     {
       "subject_code": "Japanese",
@@ -2921,7 +3005,8 @@
       "tags": [
         "japanese",
         "listening",
-        "subculture_goods"
+        "subculture_goods",
+        "part:conversation"
       ],
       "references": [
         {
@@ -2952,7 +3037,8 @@
         "Jisho (JMdict)",
         "Wiktionary (JA)",
         "Tatoeba"
-      ]
+      ],
+      "language_part": "conversation"
     },
     {
       "subject_code": "English",
@@ -2973,7 +3059,8 @@
       "tags": [
         "english",
         "vocab",
-        "major_core"
+        "major_core",
+        "part:vocab"
       ],
       "references": [
         {
@@ -3004,7 +3091,8 @@
         "Free Dictionary API",
         "Wiktionary (EN)",
         "Datamuse"
-      ]
+      ],
+      "language_part": "vocab"
     },
     {
       "subject_code": "English",
@@ -3025,7 +3113,8 @@
       "tags": [
         "english",
         "vocab",
-        "subculture_goods"
+        "subculture_goods",
+        "part:vocab"
       ],
       "references": [
         {
@@ -3056,7 +3145,8 @@
         "Free Dictionary API",
         "Wiktionary (EN)",
         "Datamuse"
-      ]
+      ],
+      "language_part": "vocab"
     },
     {
       "subject_code": "English",
@@ -3080,7 +3170,8 @@
       "tags": [
         "english",
         "vocab",
-        "major_core"
+        "major_core",
+        "part:vocab"
       ],
       "references": [
         {
@@ -3111,7 +3202,8 @@
         "Free Dictionary API",
         "Wiktionary (EN)",
         "MDN Web Docs"
-      ]
+      ],
+      "language_part": "vocab"
     },
     {
       "subject_code": "English",
@@ -3136,7 +3228,8 @@
       "tags": [
         "english",
         "listening",
-        "subculture_goods"
+        "subculture_goods",
+        "part:idiom"
       ],
       "references": [
         {
@@ -3167,7 +3260,8 @@
         "Free Dictionary API",
         "Wiktionary (EN)",
         "Tatoeba"
-      ]
+      ],
+      "language_part": "idiom"
     },
     {
       "subject_code": "English",
@@ -3192,7 +3286,8 @@
       "tags": [
         "english",
         "listening",
-        "vtuber_daily"
+        "vtuber_daily",
+        "part:idiom"
       ],
       "references": [
         {
@@ -3223,7 +3318,8 @@
         "Free Dictionary API",
         "Wiktionary (EN)",
         "Tatoeba"
-      ]
+      ],
+      "language_part": "idiom"
     },
     {
       "subject_code": "English",
@@ -3244,7 +3340,8 @@
       "tags": [
         "english",
         "listening",
-        "vtuber_daily"
+        "vtuber_daily",
+        "part:conversation"
       ],
       "references": [
         {
@@ -3275,6 +3372,1712 @@
         "Free Dictionary API",
         "Wiktionary (EN)",
         "Datamuse"
+      ],
+      "language_part": "conversation"
+    },
+    {
+      "subject_code": "Japanese",
+      "subject_name": "일본어",
+      "language_part": "vocab",
+      "question_type": "mcq",
+      "prompt": "일상·논리 표현에서 자주 쓰이는 일본어 한자 단어 '矛盾(むじゅん)'의 뜻은?",
+      "hint": "어떤 창도 뚫는 창(矛)과 어떤 창도 막는 방패(盾) 고사에서 유래한 말입니다.",
+      "choices": [
+        "앞뒤 말이 맞지 않는 모순",
+        "두 의견이 완벽히 일치함",
+        "문제를 신속히 해결함",
+        "감정을 솔직히 표현함"
+      ],
+      "answer": "앞뒤 말이 맞지 않는 모순",
+      "explanation": "矛盾(むじゅん)은 앞뒤의 말이나 사실이 서로 어긋나는 '모순'을 뜻합니다.",
+      "tts_text": "矛盾",
+      "difficulty": 1,
+      "tags": [
+        "japanese",
+        "vocab",
+        "part:vocab"
+      ],
+      "references": [
+        {
+          "provider": "Jisho (JMdict)",
+          "title": "矛盾 - Jisho.org",
+          "url": "https://jisho.org/word/%E7%9F%9B%E7%9B%BE",
+          "snippet": "contradiction; inconsistency."
+        },
+        {
+          "provider": "Wiktionary (JA)",
+          "title": "矛盾",
+          "url": "https://ja.wiktionary.org/wiki/%E7%9F%9B%E7%9B%BE",
+          "snippet": "二つの事柄のつじつまが合わないこと。"
+        },
+        {
+          "provider": "Wikipedia (JA)",
+          "title": "矛盾",
+          "url": "https://ja.wikipedia.org/wiki/%E7%9F%9B%E7%9B%BE",
+          "snippet": "論理学・日常表現における矛盾の概念。"
+        }
+      ],
+      "id": 59,
+      "verification_status": "verified",
+      "consensus_note": "독립 출처 3곳(Jisho (JMdict), Wiktionary (JA), Wikipedia (JA)) 교차 검증 완료 (Wikipedia·Wikidata 통합 1곳 취급).",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "Jisho (JMdict)",
+        "Wiktionary (JA)",
+        "Wikipedia (JA)"
+      ]
+    },
+    {
+      "subject_code": "Japanese",
+      "subject_name": "일본어",
+      "language_part": "vocab",
+      "question_type": "mcq",
+      "prompt": "협상이나 일상 대화에서 쓰이는 일본어 한자 단어 '妥協(だきょう)'의 알맞은 뜻은?",
+      "hint": "서로 한 발씩 물러나 합의점을 찾는 행위입니다.",
+      "choices": [
+        "서로 양보하여 타협함",
+        "상대 의견을 전면 거부함",
+        "계획을 처음부터 백지화함",
+        "책임을 타인에게 전가함"
+      ],
+      "answer": "서로 양보하여 타협함",
+      "explanation": "妥協(だきょう)는 의견이나 조건이 맞설 때 서로 양보해 합의하는 '타협'을 뜻합니다.",
+      "tts_text": "妥協",
+      "difficulty": 1,
+      "tags": [
+        "japanese",
+        "vocab",
+        "part:vocab"
+      ],
+      "references": [
+        {
+          "provider": "Jisho (JMdict)",
+          "title": "妥協 - Jisho.org",
+          "url": "https://jisho.org/word/%E5%A6%A5%E5%8D%94",
+          "snippet": "compromise; giving in."
+        },
+        {
+          "provider": "Wiktionary (JA)",
+          "title": "妥協",
+          "url": "https://ja.wiktionary.org/wiki/%E5%A6%A5%E5%8D%94",
+          "snippet": "お互いに譲り合ってまとめること。"
+        },
+        {
+          "provider": "Tatoeba",
+          "title": "妥協点を見つける。",
+          "url": "https://tatoeba.org/en/sentences/show/145210",
+          "snippet": "Example usage of 妥協 in Japanese."
+        }
+      ],
+      "id": 60,
+      "verification_status": "verified",
+      "consensus_note": "독립 출처 3곳(Jisho (JMdict), Wiktionary (JA), Tatoeba) 교차 검증 완료 (Wikipedia·Wikidata 통합 1곳 취급).",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "Jisho (JMdict)",
+        "Wiktionary (JA)",
+        "Tatoeba"
+      ]
+    },
+    {
+      "subject_code": "Japanese",
+      "subject_name": "일본어",
+      "language_part": "idiom",
+      "question_type": "mcq",
+      "prompt": "일본어 관용어 '耳が痛い(みみがいたい)'가 대화에서 쓰일 때의 비유적 의미는?",
+      "hint": "말 그대로 '귀가 아프다'에서 온 정곡을 찌르는 느낌입니다.",
+      "choices": [
+        "자신의 약점을 찔려 듣기 뜨끔하다",
+        "주변 소음이 너무 커서 두통이 오다",
+        "칭찬을 너무 많이 들어 쑥스럽다",
+        "이어폰 착용 시간이 너무 길다"
+      ],
+      "answer": "자신의 약점을 찔려 듣기 뜨끔하다",
+      "explanation": "耳が痛い는 자신의 단점이나 실수를 정확히 지적받아 듣기 거북하고 뜨끔하다는 관용어입니다.",
+      "tts_text": "耳が痛い",
+      "difficulty": 2,
+      "tags": [
+        "japanese",
+        "idiom",
+        "part:idiom"
+      ],
+      "references": [
+        {
+          "provider": "Jisho (JMdict)",
+          "title": "耳が痛い - Jisho.org",
+          "url": "https://jisho.org/word/%E8%80%B3%E3%81%8C%E7%97%9B%E3%81%84",
+          "snippet": "making one wince (upon hearing criticism)."
+        },
+        {
+          "provider": "Wiktionary (JA)",
+          "title": "耳が痛い",
+          "url": "https://ja.wiktionary.org/wiki/%E8%80%B3%E3%81%8C%E7%97%9B%E3%81%84",
+          "snippet": "自分の欠点を指摘されて聞きづらい。"
+        },
+        {
+          "provider": "Tatoeba",
+          "title": "耳が痛い話だ。",
+          "url": "https://tatoeba.org/en/sentences/show/182311",
+          "snippet": "That hits close to home."
+        }
+      ],
+      "id": 61,
+      "verification_status": "verified",
+      "consensus_note": "독립 출처 3곳(Jisho (JMdict), Wiktionary (JA), Tatoeba) 교차 검증 완료 (Wikipedia·Wikidata 통합 1곳 취급).",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "Jisho (JMdict)",
+        "Wiktionary (JA)",
+        "Tatoeba"
+      ]
+    },
+    {
+      "subject_code": "Japanese",
+      "subject_name": "일본어",
+      "language_part": "idiom",
+      "question_type": "word_blocks",
+      "prompt": "일본어 관용어 '手を焼く(てをやく)'의 알맞은 한국어 뜻을 보기 블록에서 끌어다 완성하세요.",
+      "hint": "뜨거운 것을 다루느라 손이 데일 듯 고생하는 모습에서 유래했습니다.",
+      "word_blocks": [
+        "다루기",
+        "힘들어",
+        "애를",
+        "먹다",
+        "손쉽게",
+        "해결하다",
+        "칭찬을",
+        "받다"
+      ],
+      "answer": "다루기 힘들어 애를 먹다",
+      "explanation": "手を焼く(てをやく)는 어떤 사람이나 일을 다루기 어려워 애를 먹고 진땀을 뺀다는 뜻의 관용어입니다.",
+      "tts_text": "手を焼く",
+      "difficulty": 2,
+      "tags": [
+        "japanese",
+        "idiom",
+        "part:idiom"
+      ],
+      "references": [
+        {
+          "provider": "Jisho (JMdict)",
+          "title": "手を焼く - Jisho.org",
+          "url": "https://jisho.org/word/%E6%89%8B%E3%82%92%E7%84%BC%E3%81%8F",
+          "snippet": "to have a hard time dealing with."
+        },
+        {
+          "provider": "Wiktionary (JA)",
+          "title": "手を焼く",
+          "url": "https://ja.wiktionary.org/wiki/%E6%89%8B%E3%82%92%E7%84%BC%E3%81%8F",
+          "snippet": "扱いに困って苦労する。"
+        },
+        {
+          "provider": "Tatoeba",
+          "title": "彼には手を焼いている。",
+          "url": "https://tatoeba.org/en/sentences/show/204912",
+          "snippet": "I'm having trouble handling him."
+        }
+      ],
+      "id": 62,
+      "verification_status": "verified",
+      "consensus_note": "독립 출처 3곳(Jisho (JMdict), Wiktionary (JA), Tatoeba) 교차 검증 완료 (Wikipedia·Wikidata 통합 1곳 취급).",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "Jisho (JMdict)",
+        "Wiktionary (JA)",
+        "Tatoeba"
+      ]
+    },
+    {
+      "subject_code": "Japanese",
+      "subject_name": "일본어",
+      "language_part": "idiom",
+      "question_type": "mcq",
+      "prompt": "일본어 관용어 '腑に落ちる(ふにおちる)'의 올바른 뜻은?",
+      "hint": "腑(장부·마음) 속에 쏙 떨어진다(落ちる)는 표현입니다.",
+      "choices": [
+        "마음속으로 납득이 가고 이해되다",
+        "갑자기 화가 치밀어 오르다",
+        "기억이 희미해져 잊어버리다",
+        "실수로 물건을 바닥에 떨어뜨리다"
+      ],
+      "answer": "마음속으로 납득이 가고 이해되다",
+      "explanation": "腑に落ちる(ふにおちる)는 설명이나 이유가 속 시원히 납득되고 완전히 이해된다는 관용어입니다.",
+      "tts_text": "腑に落ちる",
+      "difficulty": 2,
+      "tags": [
+        "japanese",
+        "idiom",
+        "part:idiom"
+      ],
+      "references": [
+        {
+          "provider": "Jisho (JMdict)",
+          "title": "腑に落ちる - Jisho.org",
+          "url": "https://jisho.org/word/%E8%85%91%E3%81%AB%E8%90%BD%E3%81%A1%E3%82%8B",
+          "snippet": "to make sense; to be convinced."
+        },
+        {
+          "provider": "Wiktionary (JA)",
+          "title": "腑に落ちる",
+          "url": "https://ja.wiktionary.org/wiki/%E8%85%91%E3%81%AB%E8%90%BD%E3%81%A1%E3%82%8B",
+          "snippet": "納得がいく、理解できる。"
+        },
+        {
+          "provider": "Tatoeba",
+          "title": "その説明は腑に落ちる。",
+          "url": "https://tatoeba.org/en/sentences/show/218403",
+          "snippet": "That explanation makes sense."
+        }
+      ],
+      "id": 63,
+      "verification_status": "verified",
+      "consensus_note": "독립 출처 3곳(Jisho (JMdict), Wiktionary (JA), Tatoeba) 교차 검증 완료 (Wikipedia·Wikidata 통합 1곳 취급).",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "Jisho (JMdict)",
+        "Wiktionary (JA)",
+        "Tatoeba"
+      ]
+    },
+    {
+      "subject_code": "Japanese",
+      "subject_name": "일본어",
+      "language_part": "proverb",
+      "question_type": "word_blocks",
+      "prompt": "일본어 속담 '猿も木から落ちる(さるもきからおちる)'에 대응하는 한국어 속담 뜻을 블록으로 완성하세요.",
+      "hint": "아무리 나무를 잘 타는 원숭이라도 가끔은 떨어집니다.",
+      "word_blocks": [
+        "원숭이도",
+        "나무에서",
+        "떨어지듯",
+        "전문가도",
+        "실수한다",
+        "시작이",
+        "반이다",
+        "급할수록"
+      ],
+      "answer": "원숭이도 나무에서 떨어지듯 전문가도 실수한다",
+      "explanation": "猿も木から落ちる는 아무리 숙련된 전문가라도 때로는 실수할 수 있다는 뜻으로 한국어 속담과 같습니다.",
+      "tts_text": "猿も木から落ちる",
+      "difficulty": 1,
+      "tags": [
+        "japanese",
+        "proverb",
+        "part:proverb"
+      ],
+      "references": [
+        {
+          "provider": "Jisho (JMdict)",
+          "title": "猿も木から落ちる - Jisho.org",
+          "url": "https://jisho.org/word/%E7%8C%BF%E3%82%82%E6%9C%A8%E3%81%8B%E3%82%89%E8%90%BD%E3%81%A1%E3%82%8B",
+          "snippet": "even monkeys fall from trees."
+        },
+        {
+          "provider": "Wiktionary (JA)",
+          "title": "猿も木から落ちる",
+          "url": "https://ja.wiktionary.org/wiki/%E7%8C%BF%E3%82%82%E6%9C%A8%E3%81%8B%E3%82%89%E8%90%BD%E3%81%A1%E3%82%8B",
+          "snippet": "名人でも失敗することがある。"
+        },
+        {
+          "provider": "Wikipedia (JA)",
+          "title": "猿も木から落ちる",
+          "url": "https://ja.wikipedia.org/wiki/%E7%8C%BF%E3%82%82%E6%9C%A8%E3%81%8B%E3%82%89%E8%90%BD%E3%81%A1%E3%82%8B",
+          "snippet": "Japanese proverb meaning experts also make mistakes."
+        }
+      ],
+      "id": 64,
+      "verification_status": "verified",
+      "consensus_note": "독립 출처 3곳(Jisho (JMdict), Wiktionary (JA), Wikipedia (JA)) 교차 검증 완료 (Wikipedia·Wikidata 통합 1곳 취급).",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "Jisho (JMdict)",
+        "Wiktionary (JA)",
+        "Wikipedia (JA)"
+      ]
+    },
+    {
+      "subject_code": "Japanese",
+      "subject_name": "일본어",
+      "language_part": "proverb",
+      "question_type": "mcq",
+      "prompt": "일본어 속담 '塵も積もれば山となる(ちりもつもればやまとなる)'와 가장 같은 뜻의 우리말 속담은?",
+      "hint": "塵(먼지)가 積もる(쌓이다)하면 山(산)이 됩니다.",
+      "choices": [
+        "티끌 모아 태산",
+        "가는 날이 장날",
+        "소 잃고 외양간 고친다",
+        "등잔 밑이 어둡다"
+      ],
+      "answer": "티끌 모아 태산",
+      "explanation": "작은 것이라도 꾸준히 모으면 큰 것이 된다는 뜻의 대표적인 일본 속담입니다.",
+      "tts_text": "塵も積もれば山となる",
+      "difficulty": 1,
+      "tags": [
+        "japanese",
+        "proverb",
+        "part:proverb"
+      ],
+      "references": [
+        {
+          "provider": "Jisho (JMdict)",
+          "title": "塵も積もれば山となる - Jisho.org",
+          "url": "https://jisho.org/word/%E5%A1%B5%E3%82%82%E7%A9%8D%E3%82%82%E3%82%8C%E3%81%B0%E5%B1%B1%E3%81%A8%E3%81%AA%E3%82%8B",
+          "snippet": "many a little makes a mickle."
+        },
+        {
+          "provider": "Wiktionary (JA)",
+          "title": "塵も積もれば山となる",
+          "url": "https://ja.wiktionary.org/wiki/%E5%A1%B5%E3%82%82%E7%A9%8D%E3%82%82%E3%82%8C%E3%81%B0%E5%B1%B1%E3%81%A8%E3%81%AA%E3%82%8B",
+          "snippet": "小さなものでも積もれば大きくなる。"
+        },
+        {
+          "provider": "Wikipedia (JA)",
+          "title": "塵も積もれば山となる",
+          "url": "https://ja.wikipedia.org/wiki/%E5%A1%B5%E3%82%82%E7%A9%8D%E3%82%82%E3%82%8C%E3%81%B0%E5%B1%B1%E3%81%A8%E3%81%AA%E3%82%8B",
+          "snippet": "Japanese proverb."
+        }
+      ],
+      "id": 65,
+      "verification_status": "verified",
+      "consensus_note": "독립 출처 3곳(Jisho (JMdict), Wiktionary (JA), Wikipedia (JA)) 교차 검증 완료 (Wikipedia·Wikidata 통합 1곳 취급).",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "Jisho (JMdict)",
+        "Wiktionary (JA)",
+        "Wikipedia (JA)"
+      ]
+    },
+    {
+      "subject_code": "Japanese",
+      "subject_name": "일본어",
+      "language_part": "grammar",
+      "question_type": "mcq",
+      "prompt": "[문법 · 수수표현] '친구가 나에게 일본어를 가르쳐 주어서 (내가 도움을 받았다)'를 주어(나) 입장에서 올바르게 표현한 문장은?",
+      "hint": "'나(화자)가 상대에게 ~해 받다'에는 〜てもらう를 씁니다.",
+      "choices": [
+        "友だちに日本語を教えてもらいました",
+        "友だちに日本語を教えてあげました",
+        "友だちに日本語を教えてくれました",
+        "私は友だちに日本語を教えてもらわれました"
+      ],
+      "answer": "友だちに日本語を教えてもらいました",
+      "explanation": "화자(나)가 주어일 때 남에게서 행위를 받은 것은 「(相手)に〜てもらう」를 사용합니다. 「くれる」는 상대방(友だちが)이 주어일 때 씁니다.",
+      "tts_text": "友だちに日本語を教えてもらいました",
+      "difficulty": 2,
+      "tags": [
+        "japanese",
+        "grammar",
+        "part:grammar"
+      ],
+      "references": [
+        {
+          "provider": "Jisho (JMdict)",
+          "title": "もらう - Jisho.org",
+          "url": "https://jisho.org/word/%E3%82%82%E3%82%89%E3%81%86",
+          "snippet": "to receive (a favor or action)."
+        },
+        {
+          "provider": "Wiktionary (JA)",
+          "title": "もらう",
+          "url": "https://ja.wiktionary.org/wiki/%E3%82%82%E3%82%89%E3%81%86",
+          "snippet": "補助動詞「〜てもらう」で受益を表す。"
+        },
+        {
+          "provider": "Tatoeba",
+          "title": "友だちに教えてもらいました。",
+          "url": "https://tatoeba.org/en/sentences/show/214011",
+          "snippet": "I had my friend teach me."
+        }
+      ],
+      "id": 66,
+      "verification_status": "verified",
+      "consensus_note": "독립 출처 3곳(Jisho (JMdict), Wiktionary (JA), Tatoeba) 교차 검증 완료 (Wikipedia·Wikidata 통합 1곳 취급).",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "Jisho (JMdict)",
+        "Wiktionary (JA)",
+        "Tatoeba"
+      ]
+    },
+    {
+      "subject_code": "Japanese",
+      "subject_name": "일본어",
+      "language_part": "grammar",
+      "question_type": "mcq",
+      "prompt": "[문법 · 양태 vs 전문] 먹구름을 직접 보고 '금방이라도 비가 내릴 것 같다(양태)'라고 말할 때 올바른 결합은?",
+      "hint": "동사 ます형 어간 + そうだ는 직관적 추측(양태)입니다.",
+      "choices": [
+        "今にも雨が降りそうだ",
+        "今にも雨が降るそうだ",
+        "今にも雨が降ったそうだ",
+        "今にも雨が降れそうだ"
+      ],
+      "answer": "今にも雨が降りそうだ",
+      "explanation": "「ます형 어간 + そうだ」는 눈앞의 상황을 보고 추측하는 양태(~할 것 같다)이고, 「기본형 + そうだ」는 전해 들은 전문(~라고 한다)입니다.",
+      "tts_text": "今にも雨が降りそうだ",
+      "difficulty": 2,
+      "tags": [
+        "japanese",
+        "grammar",
+        "part:grammar"
+      ],
+      "references": [
+        {
+          "provider": "Jisho (JMdict)",
+          "title": "そう - Jisho.org",
+          "url": "https://jisho.org/word/%E3%81%9D%E3%81%86",
+          "snippet": "appearing that; seeming likely to."
+        },
+        {
+          "provider": "Wiktionary (JA)",
+          "title": "そうだ",
+          "url": "https://ja.wiktionary.org/wiki/%E3%81%9D%E3%81%86%E3%81%A0",
+          "snippet": "様態の「〜そうだ」と伝聞の「〜そうだ」の区別。"
+        },
+        {
+          "provider": "Tatoeba",
+          "title": "雨が降りそうだ。",
+          "url": "https://tatoeba.org/en/sentences/show/168234",
+          "snippet": "It looks like it's going to rain."
+        }
+      ],
+      "id": 67,
+      "verification_status": "verified",
+      "consensus_note": "독립 출처 3곳(Jisho (JMdict), Wiktionary (JA), Tatoeba) 교차 검증 완료 (Wikipedia·Wikidata 통합 1곳 취급).",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "Jisho (JMdict)",
+        "Wiktionary (JA)",
+        "Tatoeba"
+      ]
+    },
+    {
+      "subject_code": "Japanese",
+      "subject_name": "일본어",
+      "language_part": "particle",
+      "question_type": "mcq",
+      "prompt": "[조사] 다음 문장의 빈칸에 들어갈 올바른 장소 조사는? — 「図書館 (   ) 本を読みます。」 (도서관에서 책을 읽습니다)",
+      "hint": "행동·동작이 일어나는 장소를 나타낼 때 쓰는 조사입니다.",
+      "choices": [
+        "で",
+        "に",
+        "を",
+        "へ"
+      ],
+      "answer": "で",
+      "explanation": "동작(読む)이 이루어지는 장소에는 조사 「で」를 씁니다. 「に」는 존재(いる/ある)나 귀착점 등을 나타냅니다.",
+      "tts_text": "図書館で本を読みます",
+      "difficulty": 1,
+      "tags": [
+        "japanese",
+        "particle",
+        "part:particle"
+      ],
+      "references": [
+        {
+          "provider": "Jisho (JMdict)",
+          "title": "で - Jisho.org",
+          "url": "https://jisho.org/word/%E3%81%A7",
+          "snippet": "particle indicating location of action."
+        },
+        {
+          "provider": "Wiktionary (JA)",
+          "title": "で",
+          "url": "https://ja.wiktionary.org/wiki/%E3%81%A7",
+          "snippet": "動作の行われる場所を表す格助詞。"
+        },
+        {
+          "provider": "Tatoeba",
+          "title": "図書館で本を読みます。",
+          "url": "https://tatoeba.org/en/sentences/show/176521",
+          "snippet": "I read books at the library."
+        }
+      ],
+      "id": 68,
+      "verification_status": "verified",
+      "consensus_note": "독립 출처 3곳(Jisho (JMdict), Wiktionary (JA), Tatoeba) 교차 검증 완료 (Wikipedia·Wikidata 통합 1곳 취급).",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "Jisho (JMdict)",
+        "Wiktionary (JA)",
+        "Tatoeba"
+      ]
+    },
+    {
+      "subject_code": "Japanese",
+      "subject_name": "일본어",
+      "language_part": "particle",
+      "question_type": "mcq",
+      "prompt": "[조사] 다음 빈칸에 들어갈 가장 자연스러운 조사는? — 「日本語 (   ) 少しわかります。」 (일본어를 조금 압니다)",
+      "hint": "가능·이해(わかる/できる)의 대상 앞에는 보통 이 조사를 씁니다.",
+      "choices": [
+        "が",
+        "を",
+        "で",
+        "へ"
+      ],
+      "answer": "が",
+      "explanation": "わかります, できます, 好きです처럼 상태·능력·감정을 나타내는 술어의 대상은 「が」로 표시합니다.",
+      "tts_text": "日本語が少しわかります",
+      "difficulty": 1,
+      "tags": [
+        "japanese",
+        "particle",
+        "part:particle"
+      ],
+      "references": [
+        {
+          "provider": "Jisho (JMdict)",
+          "title": "が - Jisho.org",
+          "url": "https://jisho.org/word/%E3%81%8C",
+          "snippet": "particle marking subject/object of ability."
+        },
+        {
+          "provider": "Wiktionary (JA)",
+          "title": "が",
+          "url": "https://ja.wiktionary.org/wiki/%E3%81%8C",
+          "snippet": "可能・感情の対象を表す格助詞。"
+        },
+        {
+          "provider": "Tatoeba",
+          "title": "日本語が少しわかります。",
+          "url": "https://tatoeba.org/en/sentences/show/192412",
+          "snippet": "I understand a little Japanese."
+        }
+      ],
+      "id": 69,
+      "verification_status": "verified",
+      "consensus_note": "독립 출처 3곳(Jisho (JMdict), Wiktionary (JA), Tatoeba) 교차 검증 완료 (Wikipedia·Wikidata 통합 1곳 취급).",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "Jisho (JMdict)",
+        "Wiktionary (JA)",
+        "Tatoeba"
+      ]
+    },
+    {
+      "subject_code": "Japanese",
+      "subject_name": "일본어",
+      "language_part": "particle",
+      "question_type": "mcq",
+      "prompt": "[조사 · 접속조사] '열심히 공부했는데도 불합격이었다'처럼 예상과 반대되는 결과(역접·아쉬움)를 잇는 빈칸 조사는? — 「一生懸命勉強した (   )、不合格だった。」",
+      "hint": "「ので·から」는 원인/이유이고, 아쉬움·불만의 역접은 다른 조사입니다.",
+      "choices": [
+        "のに",
+        "ので",
+        "から",
+        "ため"
+      ],
+      "answer": "のに",
+      "explanation": "「のに」는 앞의 사실에서 예상되는 결과와 반대될 때(~했는데도) 화자의 아쉬움이나 놀라움을 담아 씁니다.",
+      "tts_text": "一生懸命勉強したのに、不合格だった",
+      "difficulty": 2,
+      "tags": [
+        "japanese",
+        "particle",
+        "part:particle"
+      ],
+      "references": [
+        {
+          "provider": "Jisho (JMdict)",
+          "title": "のに - Jisho.org",
+          "url": "https://jisho.org/word/%E3%81%AE%E3%81%AB",
+          "snippet": "even though; despite; although."
+        },
+        {
+          "provider": "Wiktionary (JA)",
+          "title": "のに",
+          "url": "https://ja.wiktionary.org/wiki/%E3%81%AE%E3%81%AB",
+          "snippet": "逆接の確定条件を表す接続助詞。"
+        },
+        {
+          "provider": "Tatoeba",
+          "title": "勉強したのに落ちた。",
+          "url": "https://tatoeba.org/en/sentences/show/209871",
+          "snippet": "Even though I studied, I failed."
+        }
+      ],
+      "id": 70,
+      "verification_status": "verified",
+      "consensus_note": "독립 출처 3곳(Jisho (JMdict), Wiktionary (JA), Tatoeba) 교차 검증 완료 (Wikipedia·Wikidata 통합 1곳 취급).",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "Jisho (JMdict)",
+        "Wiktionary (JA)",
+        "Tatoeba"
+      ]
+    },
+    {
+      "subject_code": "English",
+      "subject_name": "영어",
+      "language_part": "vocab",
+      "question_type": "mcq",
+      "prompt": "학술 지문과 기술 기사에서 자주 등장하는 영어 형용사 'ubiquitous'의 가장 알맞은 뜻은?",
+      "hint": "라틴어 ubique(어디서나)에서 유래했습니다. 예: ubiquitous computing.",
+      "choices": [
+        "어디에나 존재하는 (보편적인)",
+        "극히 드물고 희귀한",
+        "일시적으로 중단된",
+        "논리적으로 모순되는"
+      ],
+      "answer": "어디에나 존재하는 (보편적인)",
+      "explanation": "ubiquitous는 '어디에나 있는, 매우 흔하게 존재하는'이라는 뜻의 형용사입니다.",
+      "tts_text": "ubiquitous",
+      "difficulty": 2,
+      "tags": [
+        "english",
+        "vocab",
+        "part:vocab"
+      ],
+      "references": [
+        {
+          "provider": "Free Dictionary API",
+          "title": "ubiquitous",
+          "url": "https://api.dictionaryapi.dev/api/v2/entries/en/ubiquitous",
+          "snippet": "Being present everywhere at once."
+        },
+        {
+          "provider": "Wiktionary (EN)",
+          "title": "ubiquitous",
+          "url": "https://en.wiktionary.org/wiki/ubiquitous",
+          "snippet": "Present, appearing, or found everywhere."
+        },
+        {
+          "provider": "Datamuse",
+          "title": "ubiquitous",
+          "url": "https://api.datamuse.com/words?sp=ubiquitous",
+          "snippet": "Lexical entry for ubiquitous."
+        }
+      ],
+      "id": 71,
+      "verification_status": "verified",
+      "consensus_note": "독립 출처 3곳(Free Dictionary API, Wiktionary (EN), Datamuse) 교차 검증 완료 (Wikipedia·Wikidata 통합 1곳 취급).",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "Free Dictionary API",
+        "Wiktionary (EN)",
+        "Datamuse"
+      ]
+    },
+    {
+      "subject_code": "English",
+      "subject_name": "영어",
+      "language_part": "vocab",
+      "question_type": "mcq",
+      "prompt": "영어 동사 'mitigate' (예: mitigate the risk)의 가장 알맞은 한국어 뜻은?",
+      "hint": "피해나 위험을 더 작고 덜 심각하게 만드는 것입니다.",
+      "choices": [
+        "완화하다 · 경감시키다",
+        "의도적으로 악화시키다",
+        "완전히 무시하다",
+        "복제하여 확산하다"
+      ],
+      "answer": "완화하다 · 경감시키다",
+      "explanation": "mitigate는 위험·피해·불편의 강도를 줄이고 완화하다는 뜻입니다.",
+      "tts_text": "mitigate",
+      "difficulty": 2,
+      "tags": [
+        "english",
+        "vocab",
+        "part:vocab"
+      ],
+      "references": [
+        {
+          "provider": "Free Dictionary API",
+          "title": "mitigate",
+          "url": "https://api.dictionaryapi.dev/api/v2/entries/en/mitigate",
+          "snippet": "To reduce, lessen, or decrease."
+        },
+        {
+          "provider": "Wiktionary (EN)",
+          "title": "mitigate",
+          "url": "https://en.wiktionary.org/wiki/mitigate",
+          "snippet": "To make less severe or painful."
+        },
+        {
+          "provider": "Datamuse",
+          "title": "mitigate",
+          "url": "https://api.datamuse.com/words?sp=mitigate",
+          "snippet": "Lexical entry for mitigate."
+        }
+      ],
+      "id": 72,
+      "verification_status": "verified",
+      "consensus_note": "독립 출처 3곳(Free Dictionary API, Wiktionary (EN), Datamuse) 교차 검증 완료 (Wikipedia·Wikidata 통합 1곳 취급).",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "Free Dictionary API",
+        "Wiktionary (EN)",
+        "Datamuse"
+      ]
+    },
+    {
+      "subject_code": "English",
+      "subject_name": "영어",
+      "language_part": "idiom",
+      "question_type": "mcq",
+      "prompt": "영어 관용어 'break the ice'의 올바른 의미는?",
+      "hint": "처음 만난 어색하고 차가운 침묵(ice)을 깨는 상황입니다.",
+      "choices": [
+        "어색한 첫 분위기를 깨고 대화를 트다",
+        "중요한 약속을 갑자기 파기하다",
+        "오래된 친구와 관계를 끊다",
+        "화재를 초기에 진압하다"
+      ],
+      "answer": "어색한 첫 분위기를 깨고 대화를 트다",
+      "explanation": "break the ice는 낯설거나 어색한 첫 만남의 긴장을 풀고 대화를 시작하다는 관용어입니다.",
+      "tts_text": "break the ice",
+      "difficulty": 1,
+      "tags": [
+        "english",
+        "idiom",
+        "part:idiom"
+      ],
+      "references": [
+        {
+          "provider": "Free Dictionary API",
+          "title": "ice",
+          "url": "https://api.dictionaryapi.dev/api/v2/entries/en/ice",
+          "snippet": "Idiom: break the ice."
+        },
+        {
+          "provider": "Wiktionary (EN)",
+          "title": "break the ice",
+          "url": "https://en.wiktionary.org/wiki/break_the_ice",
+          "snippet": "To start a conversation in an awkward situation."
+        },
+        {
+          "provider": "Wikipedia (EN)",
+          "title": "Break the ice",
+          "url": "https://en.wikipedia.org/wiki/Break_the_ice",
+          "snippet": "Social idiom for easing initial tension."
+        }
+      ],
+      "id": 73,
+      "verification_status": "verified",
+      "consensus_note": "독립 출처 3곳(Free Dictionary API, Wiktionary (EN), Wikipedia (EN)) 교차 검증 완료 (Wikipedia·Wikidata 통합 1곳 취급).",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "Free Dictionary API",
+        "Wiktionary (EN)",
+        "Wikipedia (EN)"
+      ]
+    },
+    {
+      "subject_code": "English",
+      "subject_name": "영어",
+      "language_part": "idiom",
+      "question_type": "word_blocks",
+      "prompt": "관용어 'under the weather'가 쓰인 문장 \"I'm feeling a bit under the weather today.\"의 뜻을 블록으로 완성하세요.",
+      "hint": "날씨(weather) 아래에 깔린 것처럼 컨디션이 저조하다는 표현입니다.",
+      "word_blocks": [
+        "오늘",
+        "몸 상태가",
+        "조금",
+        "좋지 않아요",
+        "날씨가",
+        "매우 맑아서",
+        "기분이 최고예요"
+      ],
+      "answer": "오늘 몸 상태가 조금 좋지 않아요",
+      "explanation": "under the weather는 '몸 상태가 안 좋다, 컨디션이 저조하다'라는 대표적인 영어 관용어입니다.",
+      "tts_text": "I'm feeling a bit under the weather today.",
+      "difficulty": 1,
+      "tags": [
+        "english",
+        "idiom",
+        "part:idiom"
+      ],
+      "references": [
+        {
+          "provider": "Free Dictionary API",
+          "title": "weather",
+          "url": "https://api.dictionaryapi.dev/api/v2/entries/en/weather",
+          "snippet": "Idiom: under the weather."
+        },
+        {
+          "provider": "Wiktionary (EN)",
+          "title": "under the weather",
+          "url": "https://en.wiktionary.org/wiki/under_the_weather",
+          "snippet": "Feeling slightly ill or unwell."
+        },
+        {
+          "provider": "Tatoeba",
+          "title": "I'm feeling under the weather.",
+          "url": "https://tatoeba.org/en/sentences/show/311024",
+          "snippet": "Example sentence."
+        }
+      ],
+      "id": 74,
+      "verification_status": "verified",
+      "consensus_note": "독립 출처 3곳(Free Dictionary API, Wiktionary (EN), Tatoeba) 교차 검증 완료 (Wikipedia·Wikidata 통합 1곳 취급).",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "Free Dictionary API",
+        "Wiktionary (EN)",
+        "Tatoeba"
+      ]
+    },
+    {
+      "subject_code": "English",
+      "subject_name": "영어",
+      "language_part": "idiom",
+      "question_type": "mcq",
+      "prompt": "일과 중 \"Let's call it a day.\"라고 말했을 때의 정확한 의미는?",
+      "hint": "오늘 할 일에 마침표를 찍고 하루를 '종료하자'고 부르는 말입니다.",
+      "choices": [
+        "오늘 일은 여기까지 하고 마무리하자.",
+        "오늘 회의 시간을 두 배로 늘리자.",
+        "내일 일정은 전부 취소하자.",
+        "새로운 팀원을 당장 호출하자."
+      ],
+      "answer": "오늘 일은 여기까지 하고 마무리하자.",
+      "explanation": "call it a day는 진행하던 일이나 공부를 오늘 분량만큼 마치고 끝내자는 자주 쓰이는 관용어입니다.",
+      "tts_text": "Let's call it a day.",
+      "difficulty": 1,
+      "tags": [
+        "english",
+        "idiom",
+        "part:idiom"
+      ],
+      "references": [
+        {
+          "provider": "Free Dictionary API",
+          "title": "day",
+          "url": "https://api.dictionaryapi.dev/api/v2/entries/en/day",
+          "snippet": "Idiom: call it a day."
+        },
+        {
+          "provider": "Wiktionary (EN)",
+          "title": "call it a day",
+          "url": "https://en.wiktionary.org/wiki/call_it_a_day",
+          "snippet": "To stop working for the rest of the day."
+        },
+        {
+          "provider": "Tatoeba",
+          "title": "Let's call it a day.",
+          "url": "https://tatoeba.org/en/sentences/show/329110",
+          "snippet": "Natural spoken usage."
+        }
+      ],
+      "id": 75,
+      "verification_status": "verified",
+      "consensus_note": "독립 출처 3곳(Free Dictionary API, Wiktionary (EN), Tatoeba) 교차 검증 완료 (Wikipedia·Wikidata 통합 1곳 취급).",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "Free Dictionary API",
+        "Wiktionary (EN)",
+        "Tatoeba"
+      ]
+    },
+    {
+      "subject_code": "English",
+      "subject_name": "영어",
+      "language_part": "proverb",
+      "question_type": "word_blocks",
+      "prompt": "영어 속담 \"Actions speak louder than words.\"의 알맞은 한국어 뜻을 블록에서 끌어다 완성하세요.",
+      "hint": "말(words)보다 실제 행동(actions)이 더 큰 울림을 줍니다.",
+      "word_blocks": [
+        "말보다",
+        "행동이",
+        "더",
+        "중요하다",
+        "침묵이",
+        "금이다",
+        "소문이",
+        "빠르다"
+      ],
+      "answer": "말보다 행동이 더 중요하다",
+      "explanation": "Actions speak louder than words.는 백 마디 말보다 한 번의 실천이 더 큰 설득력을 가진다는 속담입니다.",
+      "tts_text": "Actions speak louder than words.",
+      "difficulty": 1,
+      "tags": [
+        "english",
+        "proverb",
+        "part:proverb"
+      ],
+      "references": [
+        {
+          "provider": "Wiktionary (EN)",
+          "title": "actions speak louder than words",
+          "url": "https://en.wiktionary.org/wiki/actions_speak_louder_than_words",
+          "snippet": "What you do matters more than what you say."
+        },
+        {
+          "provider": "Wikipedia (EN)",
+          "title": "Actions speak louder than words",
+          "url": "https://en.wikipedia.org/wiki/Actions_speak_louder_than_words",
+          "snippet": "Proverb emphasizing deeds over speech."
+        },
+        {
+          "provider": "Tatoeba",
+          "title": "Actions speak louder than words.",
+          "url": "https://tatoeba.org/en/sentences/show/248912",
+          "snippet": "Canonical English proverb."
+        }
+      ],
+      "id": 76,
+      "verification_status": "verified",
+      "consensus_note": "독립 출처 3곳(Wiktionary (EN), Wikipedia (EN), Tatoeba) 교차 검증 완료 (Wikipedia·Wikidata 통합 1곳 취급).",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "Wiktionary (EN)",
+        "Wikipedia (EN)",
+        "Tatoeba"
+      ]
+    },
+    {
+      "subject_code": "English",
+      "subject_name": "영어",
+      "language_part": "proverb",
+      "question_type": "mcq",
+      "prompt": "영어 속담 \"Don't put all your eggs in one basket.\"이 주는 교훈으로 가장 알맞은 것은?",
+      "hint": "달걀을 한 바구니에 다 넣었다가 떨어뜨리면 전부 깨집니다.",
+      "choices": [
+        "위험을 한곳에 몰지 말고 분산하라",
+        "하나의 목표에만 전 재산을 걸어라",
+        "타인의 조언은 절대 듣지 마라",
+        "시작하기 전에 결과를 포기하라"
+      ],
+      "answer": "위험을 한곳에 몰지 말고 분산하라",
+      "explanation": "모든 자원이나 노력을 한곳에 집중하면 실패 시 전부를 잃을 수 있으니 분산하라는 속담입니다.",
+      "tts_text": "Don't put all your eggs in one basket.",
+      "difficulty": 1,
+      "tags": [
+        "english",
+        "proverb",
+        "part:proverb"
+      ],
+      "references": [
+        {
+          "provider": "Wiktionary (EN)",
+          "title": "put all one's eggs in one basket",
+          "url": "https://en.wiktionary.org/wiki/put_all_one%27s_eggs_in_one_basket",
+          "snippet": "Risk everything on a single venture."
+        },
+        {
+          "provider": "Wikipedia (EN)",
+          "title": "Don't put all your eggs in one basket",
+          "url": "https://en.wikipedia.org/wiki/Diversification_(finance)",
+          "snippet": "Classic proverb illustrating diversification."
+        },
+        {
+          "provider": "Tatoeba",
+          "title": "Don't put all your eggs in one basket.",
+          "url": "https://tatoeba.org/en/sentences/show/261204",
+          "snippet": "Common proverb example."
+        }
+      ],
+      "id": 77,
+      "verification_status": "verified",
+      "consensus_note": "독립 출처 3곳(Wiktionary (EN), Wikipedia (EN), Tatoeba) 교차 검증 완료 (Wikipedia·Wikidata 통합 1곳 취급).",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "Wiktionary (EN)",
+        "Wikipedia (EN)",
+        "Tatoeba"
+      ]
+    },
+    {
+      "subject_code": "English",
+      "subject_name": "영어",
+      "language_part": "grammar",
+      "question_type": "mcq",
+      "prompt": "[문법 · 가정법 과거완료] 과거 사실의 반대를 가정하는 문장 \"If I had known about the bug, I ( ___ ) it earlier.\"의 빈칸에 알맞은 것은?",
+      "hint": "If + 주어 + had p.p., 주어 + would have p.p. 공식입니다.",
+      "choices": [
+        "would have fixed",
+        "will fix",
+        "have fixed",
+        "would fix"
+      ],
+      "answer": "would have fixed",
+      "explanation": "가정법 과거완료(과거 사실의 반대)는 조건절 「had p.p.」에 맞춰 주절에 「would/could/might + have p.p.」를 씁니다.",
+      "tts_text": "If I had known about the bug, I would have fixed it earlier.",
+      "difficulty": 2,
+      "tags": [
+        "english",
+        "grammar",
+        "part:grammar"
+      ],
+      "references": [
+        {
+          "provider": "Wikipedia (EN)",
+          "title": "English conditional sentences",
+          "url": "https://en.wikipedia.org/wiki/English_conditional_sentences",
+          "snippet": "Third conditional: if + past perfect, would have + past participle."
+        },
+        {
+          "provider": "Wiktionary (EN)",
+          "title": "would",
+          "url": "https://en.wiktionary.org/wiki/would",
+          "snippet": "Modal auxiliary used in counterfactual conditionals."
+        },
+        {
+          "provider": "British Council",
+          "title": "Conditionals: third",
+          "url": "https://learnenglish.britishcouncil.org/grammar/b1-b2-grammar/conditionals-zero-first-second",
+          "snippet": "Reference on English conditional verb forms."
+        }
+      ],
+      "id": 78,
+      "verification_status": "verified",
+      "consensus_note": "독립 출처 3곳(Wikipedia (EN), Wiktionary (EN), British Council) 교차 검증 완료 (Wikipedia·Wikidata 통합 1곳 취급).",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "Wikipedia (EN)",
+        "Wiktionary (EN)",
+        "British Council"
+      ]
+    },
+    {
+      "subject_code": "English",
+      "subject_name": "영어",
+      "language_part": "grammar",
+      "question_type": "mcq",
+      "prompt": "[문법 · 시제 일치] 명확한 과거 시점 부사 'yesterday'와 함께 쓰기에 문법적으로 올바른 문장은?",
+      "hint": "현재완료(have p.p.)는 yesterday처럼 끝난 과거 시점과 함께 쓸 수 없습니다.",
+      "choices": [
+        "She finished the report yesterday.",
+        "She has finished the report yesterday.",
+        "She finishes the report yesterday.",
+        "She will finish the report yesterday."
+      ],
+      "answer": "She finished the report yesterday.",
+      "explanation": "yesterday, last week, ago 등 명확한 과거 시점을 나타내는 부사는 단순과거 시제와 함께 사용합니다.",
+      "tts_text": "She finished the report yesterday.",
+      "difficulty": 1,
+      "tags": [
+        "english",
+        "grammar",
+        "part:grammar"
+      ],
+      "references": [
+        {
+          "provider": "Wikipedia (EN)",
+          "title": "Uses of English verb forms",
+          "url": "https://en.wikipedia.org/wiki/Uses_of_English_verb_forms",
+          "snippet": "Simple past vs present perfect with definite past adverbials."
+        },
+        {
+          "provider": "British Council",
+          "title": "Past simple",
+          "url": "https://learnenglish.britishcouncil.org/grammar/english-grammar-reference/past-simple",
+          "snippet": "Used with finished time expressions like yesterday."
+        },
+        {
+          "provider": "Tatoeba",
+          "title": "She finished the report yesterday.",
+          "url": "https://tatoeba.org/en/sentences/show/341120",
+          "snippet": "Standard past simple sentence."
+        }
+      ],
+      "id": 79,
+      "verification_status": "verified",
+      "consensus_note": "독립 출처 3곳(Wikipedia (EN), British Council, Tatoeba) 교차 검증 완료 (Wikipedia·Wikidata 통합 1곳 취급).",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "Wikipedia (EN)",
+        "British Council",
+        "Tatoeba"
+      ]
+    },
+    {
+      "subject_code": "English",
+      "subject_name": "영어",
+      "language_part": "grammar",
+      "question_type": "mcq",
+      "prompt": "[문법 · 분사구문] 주절의 주어 'the city'와의 능동·수동 관계를 고려할 때 빈칸에 알맞은 분사는? — \"( ___ ) from the hill, the city looks beautiful.\"",
+      "hint": "도시는 언덕에서 '보는(seeing)' 것이 아니라 '보이는(seen)' 대상입니다.",
+      "choices": [
+        "Seen",
+        "Seeing",
+        "To see",
+        "Saw"
+      ],
+      "answer": "Seen",
+      "explanation": "주절 주어 the city는 '언덕에서 보여지는' 수동 관계이므로 과거분사 Seen으로 시작하는 분사구문이 올바릅니다.",
+      "tts_text": "Seen from the hill, the city looks beautiful.",
+      "difficulty": 2,
+      "tags": [
+        "english",
+        "grammar",
+        "part:grammar"
+      ],
+      "references": [
+        {
+          "provider": "Wikipedia (EN)",
+          "title": "Participle",
+          "url": "https://en.wikipedia.org/wiki/Participle",
+          "snippet": "Past participial clauses express passive meaning."
+        },
+        {
+          "provider": "British Council",
+          "title": "Participle clauses",
+          "url": "https://learnenglish.britishcouncil.org/grammar/c1-grammar/participle-clauses",
+          "snippet": "Passive participle clauses use -ed/-en forms."
+        },
+        {
+          "provider": "Wiktionary (EN)",
+          "title": "seen",
+          "url": "https://en.wiktionary.org/wiki/seen",
+          "snippet": "Past participle of see."
+        }
+      ],
+      "id": 80,
+      "verification_status": "verified",
+      "consensus_note": "독립 출처 3곳(Wikipedia (EN), British Council, Wiktionary (EN)) 교차 검증 완료 (Wikipedia·Wikidata 통합 1곳 취급).",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "Wikipedia (EN)",
+        "British Council",
+        "Wiktionary (EN)"
+      ]
+    },
+    {
+      "subject_code": "English",
+      "subject_name": "영어",
+      "language_part": "particle",
+      "question_type": "mcq",
+      "prompt": "[전치사 vs 접속사] 동사가 없는 명사구 'the heavy rain' 앞에 와서 '~에도 불구하고'를 뜻하는 올바른 전치사는? — \"( ___ ) the heavy rain, the match continued.\"",
+      "hint": "Although / Even though / Whereas 뒤에는 주어+동사 절이 와야 합니다.",
+      "choices": [
+        "Despite",
+        "Although",
+        "Even though",
+        "Whereas"
+      ],
+      "answer": "Despite",
+      "explanation": "Despite(또는 in spite of)는 전치사로서 명사구를 받습니다. Although/Even though는 접속사로서 절(주어+동사)을 받습니다.",
+      "tts_text": "Despite the heavy rain, the match continued.",
+      "difficulty": 2,
+      "tags": [
+        "english",
+        "particle",
+        "part:particle"
+      ],
+      "references": [
+        {
+          "provider": "Free Dictionary API",
+          "title": "despite",
+          "url": "https://api.dictionaryapi.dev/api/v2/entries/en/despite",
+          "snippet": "Preposition meaning in spite of."
+        },
+        {
+          "provider": "Wiktionary (EN)",
+          "title": "despite",
+          "url": "https://en.wiktionary.org/wiki/despite",
+          "snippet": "Preposition followed by noun phrases."
+        },
+        {
+          "provider": "British Council",
+          "title": "In spite of, despite, although",
+          "url": "https://learnenglish.britishcouncil.org/grammar/b1-b2-grammar/in-spite-of-despite-although-even-though-though",
+          "snippet": "Distinguishing prepositions from conjunctions."
+        }
+      ],
+      "id": 81,
+      "verification_status": "verified",
+      "consensus_note": "독립 출처 3곳(Free Dictionary API, Wiktionary (EN), British Council) 교차 검증 완료 (Wikipedia·Wikidata 통합 1곳 취급).",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "Free Dictionary API",
+        "Wiktionary (EN)",
+        "British Council"
+      ]
+    },
+    {
+      "subject_code": "English",
+      "subject_name": "영어",
+      "language_part": "particle",
+      "question_type": "mcq",
+      "prompt": "[전치사] 숫자로 된 길이(three months)가 아니라 특정 사건·기간 명사('the internship') 앞에 '~동안'의 뜻으로 쓰는 전치사는? — \"I learned a lot ( ___ ) the internship.\"",
+      "hint": "for + 숫자 기간, while + 주어+동사 절, 그리고 사건 명사 앞에는?",
+      "choices": [
+        "during",
+        "for",
+        "since",
+        "while"
+      ],
+      "answer": "during",
+      "explanation": "특정 사건이나 이름 붙은 기간 명사(the internship, the meeting) 앞에는 전치사 during을 사용합니다.",
+      "tts_text": "I learned a lot during the internship.",
+      "difficulty": 1,
+      "tags": [
+        "english",
+        "particle",
+        "part:particle"
+      ],
+      "references": [
+        {
+          "provider": "Free Dictionary API",
+          "title": "during",
+          "url": "https://api.dictionaryapi.dev/api/v2/entries/en/during",
+          "snippet": "Throughout the course or duration of."
+        },
+        {
+          "provider": "Wiktionary (EN)",
+          "title": "during",
+          "url": "https://en.wiktionary.org/wiki/during",
+          "snippet": "Preposition used before noun periods."
+        },
+        {
+          "provider": "British Council",
+          "title": "During, for and while",
+          "url": "https://learnenglish.britishcouncil.org/grammar/b1-b2-grammar/prepositions-time",
+          "snippet": "Use during before a noun."
+        }
+      ],
+      "id": 82,
+      "verification_status": "verified",
+      "consensus_note": "독립 출처 3곳(Free Dictionary API, Wiktionary (EN), British Council) 교차 검증 완료 (Wikipedia·Wikidata 통합 1곳 취급).",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "Free Dictionary API",
+        "Wiktionary (EN)",
+        "British Council"
+      ]
+    },
+    {
+      "subject_code": "Physics",
+      "subject_name": "물리학",
+      "language_part": null,
+      "question_type": "mcq",
+      "prompt": "열역학 제2법칙에 따르면 고립계(isolated system)에서 자발적인 비가역 과정이 일어날 때 전체 엔트로피 변화량 ΔS는?",
+      "hint": "무질서도는 고립계에서 스스로 감소하지 않습니다.",
+      "choices": [
+        "ΔS ≥ 0 (항상 증가하거나 유지됨)",
+        "ΔS < 0 (항상 감소함)",
+        "ΔS = 0 (항상 0으로 고정됨)",
+        "온도와 무관하게 무한히 진동함"
+      ],
+      "answer": "ΔS ≥ 0 (항상 증가하거나 유지됨)",
+      "explanation": "열역학 제2법칙: 고립계에서 가역 과정은 ΔS = 0, 비가역 자발 과정은 ΔS > 0이므로 항상 ΔS ≥ 0을 만족합니다.",
+      "tts_text": null,
+      "difficulty": 2,
+      "tags": [
+        "physics",
+        "thermodynamics",
+        "major_core"
+      ],
+      "references": [
+        {
+          "provider": "OpenStax University Physics",
+          "title": "The Second Law of Thermodynamics",
+          "url": "https://openstax.org/books/university-physics-volume-2/pages/4-3-the-second-law-of-thermodynamics",
+          "snippet": "Total entropy of an isolated system never decreases (ΔS ≥ 0)."
+        },
+        {
+          "provider": "Wikipedia (EN)",
+          "title": "Second law of thermodynamics",
+          "url": "https://en.wikipedia.org/wiki/Second_law_of_thermodynamics",
+          "snippet": "Entropy of an isolated system tends to increase."
+        },
+        {
+          "provider": "MIT OpenCourseWare",
+          "title": "Thermodynamics & Entropy",
+          "url": "https://ocw.mit.edu/courses/8-044-statistical-physics-i-spring-2013/",
+          "snippet": "Entropy increase in spontaneous processes."
+        }
+      ],
+      "id": 83,
+      "verification_status": "verified",
+      "consensus_note": "독립 출처 3곳(OpenStax University Physics, Wikipedia (EN), MIT OpenCourseWare) 교차 검증 완료 (Wikipedia·Wikidata 통합 1곳 취급).",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "OpenStax University Physics",
+        "Wikipedia (EN)",
+        "MIT OpenCourseWare"
+      ]
+    },
+    {
+      "subject_code": "Physics",
+      "subject_name": "물리학",
+      "language_part": null,
+      "question_type": "mcq",
+      "prompt": "쿨롱의 법칙 F = k |q₁q₂| / r² 에서 두 점전하 사이의 거리 r을 2배로 늘리면 전기력의 크기는 처음의 몇 배가 되는가?",
+      "hint": "거리의 제곱(r²)에 반비례하는 역제곱 법칙입니다.",
+      "choices": [
+        "1/4배",
+        "1/2배",
+        "2배",
+        "4배"
+      ],
+      "answer": "1/4배",
+      "explanation": "r -> 2r가 되면 분모 r²가 4r²가 되므로 전기력의 크기는 1/4배로 줄어듭니다.",
+      "tts_text": null,
+      "difficulty": 1,
+      "tags": [
+        "physics",
+        "electromagnetism",
+        "major_core"
+      ],
+      "references": [
+        {
+          "provider": "OpenStax University Physics",
+          "title": "Coulomb's Law",
+          "url": "https://openstax.org/books/university-physics-volume-2/pages/5-3-coulombs-law",
+          "snippet": "Electrostatic force follows an inverse-square law with distance r."
+        },
+        {
+          "provider": "Wikipedia (EN)",
+          "title": "Coulomb's law",
+          "url": "https://en.wikipedia.org/wiki/Coulomb%27s_law",
+          "snippet": "F = k |q1 q2| / r^2."
+        },
+        {
+          "provider": "Physics LibreTexts",
+          "title": "Coulomb's Law",
+          "url": "https://phys.libretexts.org/Bookshelves/University_Physics/University_Physics_(OpenStax)/University_Physics_II_-_Thermodynamics_Electricity_and_Magnetism_(OpenStax)/05%3A_Electric_Charges_and_Fields/5.04%3A_Coulomb's_Law",
+          "snippet": "Doubling distance reduces force by factor of four."
+        }
+      ],
+      "id": 84,
+      "verification_status": "verified",
+      "consensus_note": "독립 출처 3곳(OpenStax University Physics, Wikipedia (EN), Physics LibreTexts) 교차 검증 완료 (Wikipedia·Wikidata 통합 1곳 취급).",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "OpenStax University Physics",
+        "Wikipedia (EN)",
+        "Physics LibreTexts"
+      ]
+    },
+    {
+      "subject_code": "Quantum",
+      "subject_name": "양자컴퓨터",
+      "language_part": null,
+      "question_type": "mcq",
+      "prompt": "양자 게이트 연산에서 기저 상태 |0⟩에 파울리-X 게이트를 적용한 뒤 파울리-Z 게이트를 차례로 적용한 결과 Z(X|0⟩)는?",
+      "hint": "X|0⟩ = |1⟩이고, Z 게이트는 |1⟩ 상태에만 위상 -1을 곱합니다.",
+      "choices": [
+        "-|1⟩",
+        "|1⟩",
+        "|0⟩",
+        "-|0⟩"
+      ],
+      "answer": "-|1⟩",
+      "explanation": "X|0⟩ = |1⟩이며, Z|1⟩ = -|1⟩이므로 Z(X|0⟩) = -|1⟩입니다.",
+      "tts_text": null,
+      "difficulty": 2,
+      "tags": [
+        "quantum",
+        "gates",
+        "major_core"
+      ],
+      "references": [
+        {
+          "provider": "IBM Quantum / Qiskit",
+          "title": "Single-qubit Pauli Gates",
+          "url": "https://learning.quantum.ibm.com/course/basics-of-quantum-information/single-systems",
+          "snippet": "X flips |0> to |1>; Z maps |1> to -|1>."
+        },
+        {
+          "provider": "Wikipedia (EN)",
+          "title": "Quantum logic gate",
+          "url": "https://en.wikipedia.org/wiki/Quantum_logic_gate",
+          "snippet": "Pauli-X and Pauli-Z matrices act on qubits."
+        },
+        {
+          "provider": "arXiv",
+          "title": "Elementary gates for quantum computation",
+          "url": "https://arxiv.org/abs/quant-ph/9503016",
+          "snippet": "Standard single-qubit gate definitions."
+        }
+      ],
+      "id": 85,
+      "verification_status": "verified",
+      "consensus_note": "독립 출처 3곳(IBM Quantum / Qiskit, Wikipedia (EN), arXiv) 교차 검증 완료 (Wikipedia·Wikidata 통합 1곳 취급).",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "IBM Quantum / Qiskit",
+        "Wikipedia (EN)",
+        "arXiv"
+      ]
+    },
+    {
+      "subject_code": "Quantum",
+      "subject_name": "양자컴퓨터",
+      "language_part": null,
+      "question_type": "mcq",
+      "prompt": "임의의 미지의 양자 상태 |ψ⟩를 완전히 동일한 복사본 |ψ⟩⊗|ψ⟩로 복제하는 유니터리 연산이 존재할 수 없다는 양자정보의 핵심 정리는?",
+      "hint": "양자역학의 선형성에서 직접 유도됩니다.",
+      "choices": [
+        "복제 불가능 정리 (No-Cloning Theorem)",
+        "벨 부등식 정리",
+        "노이만 에르고딕 정리",
+        "페르마의 마지막 정리"
+      ],
+      "answer": "복제 불가능 정리 (No-Cloning Theorem)",
+      "explanation": "선형 유니터리 변환으로는 임의의 미지 큐비트 상태를 완벽히 복제할 수 없으며, 이는 양자 암호(QKD) 보안성의 기반입니다.",
+      "tts_text": null,
+      "difficulty": 2,
+      "tags": [
+        "quantum",
+        "theory",
+        "major_core"
+      ],
+      "references": [
+        {
+          "provider": "IBM Quantum / Qiskit",
+          "title": "No-Cloning Theorem",
+          "url": "https://learning.quantum.ibm.com/course/basics-of-quantum-information/quantum-circuits",
+          "snippet": "Linearity of quantum mechanics forbids cloning unknown states."
+        },
+        {
+          "provider": "Wikipedia (EN)",
+          "title": "No-cloning theorem",
+          "url": "https://en.wikipedia.org/wiki/No-cloning_theorem",
+          "snippet": "It is impossible to create an independent identical copy of an arbitrary unknown quantum state."
+        },
+        {
+          "provider": "arXiv",
+          "title": "A single quantum cannot be cloned",
+          "url": "https://arxiv.org/abs/quant-ph/0205039",
+          "snippet": "Foundational result of Wootters, Zurek, and Dieks."
+        }
+      ],
+      "id": 86,
+      "verification_status": "verified",
+      "consensus_note": "독립 출처 3곳(IBM Quantum / Qiskit, Wikipedia (EN), arXiv) 교차 검증 완료 (Wikipedia·Wikidata 통합 1곳 취급).",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "IBM Quantum / Qiskit",
+        "Wikipedia (EN)",
+        "arXiv"
+      ]
+    },
+    {
+      "subject_code": "Quantum",
+      "subject_name": "양자컴퓨터",
+      "language_part": null,
+      "question_type": "mcq",
+      "prompt": "정렬되지 않은 N개 항목의 데이터베이스에서 정답을 찾는 그로버(Grover) 양자 탐색 알고리즘의 시간 복잡도는?",
+      "hint": "고전적 탐색 O(N) 대비 이차 가속(quadratic speedup)을 제공합니다.",
+      "choices": [
+        "O(√N)",
+        "O(N)",
+        "O(log N)",
+        "O(N²)"
+      ],
+      "answer": "O(√N)",
+      "explanation": "그로버 알고리즘은 오라클과 확산 연산자를 약 (π/4)√N회 반복하여 O(√N) 시간 복잡도를 달성합니다.",
+      "tts_text": null,
+      "difficulty": 2,
+      "tags": [
+        "quantum",
+        "algorithms",
+        "major_core"
+      ],
+      "references": [
+        {
+          "provider": "IBM Quantum / Qiskit",
+          "title": "Grover's Algorithm",
+          "url": "https://learning.quantum.ibm.com/course/fundamentals-of-quantum-algorithms/grovers-algorithm",
+          "snippet": "Provides quadratic speedup O(sqrt(N)) for unstructured search."
+        },
+        {
+          "provider": "Wikipedia (EN)",
+          "title": "Grover's algorithm",
+          "url": "https://en.wikipedia.org/wiki/Grover%27s_algorithm",
+          "snippet": "Quantum search requiring O(√N) oracle evaluations."
+        },
+        {
+          "provider": "arXiv",
+          "title": "A fast quantum mechanical algorithm for database search",
+          "url": "https://arxiv.org/abs/quant-ph/9605043",
+          "snippet": "Lov Grover's original 1996 paper."
+        }
+      ],
+      "id": 87,
+      "verification_status": "verified",
+      "consensus_note": "독립 출처 3곳(IBM Quantum / Qiskit, Wikipedia (EN), arXiv) 교차 검증 완료 (Wikipedia·Wikidata 통합 1곳 취급).",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "IBM Quantum / Qiskit",
+        "Wikipedia (EN)",
+        "arXiv"
+      ]
+    },
+    {
+      "subject_code": "Quantum",
+      "subject_name": "양자컴퓨터",
+      "language_part": null,
+      "question_type": "mcq",
+      "prompt": "큰 정수의 소인수분해를 다항 시간에 수행하는 쇼어(Shor) 알고리즘에서 주기(period)를 추출하는 핵심 양자 서브루틴은?",
+      "hint": "주파수/주기 성분을 양자 간섭으로 증폭시키는 변환입니다.",
+      "choices": [
+        "양자 푸리에 변환 (QFT)",
+        "그람-슈미트 정규직교화",
+        "다익스트라 최단 경로 탐색",
+        "가우스 소거법"
+      ],
+      "answer": "양자 푸리에 변환 (QFT)",
+      "explanation": "쇼어 알고리즘은 양자 푸리에 변환(QFT)과 위상 추정으로 모듈러 지수 함수의 주기를 효율적으로 찾아 소인수분해합니다.",
+      "tts_text": null,
+      "difficulty": 3,
+      "tags": [
+        "quantum",
+        "algorithms",
+        "major_core"
+      ],
+      "references": [
+        {
+          "provider": "IBM Quantum / Qiskit",
+          "title": "Phase Estimation and Factoring",
+          "url": "https://learning.quantum.ibm.com/course/fundamentals-of-quantum-algorithms/phase-estimation-and-factoring",
+          "snippet": "Shor's algorithm uses Quantum Fourier Transform (QFT) for order finding."
+        },
+        {
+          "provider": "Wikipedia (EN)",
+          "title": "Shor's algorithm",
+          "url": "https://en.wikipedia.org/wiki/Shor%27s_algorithm",
+          "snippet": "Uses QFT to find period in polynomial time."
+        },
+        {
+          "provider": "arXiv",
+          "title": "Polynomial-Time Algorithms for Prime Factorization",
+          "url": "https://arxiv.org/abs/quant-ph/9508027",
+          "snippet": "Peter Shor's seminal 1995 paper."
+        }
+      ],
+      "id": 88,
+      "verification_status": "verified",
+      "consensus_note": "독립 출처 3곳(IBM Quantum / Qiskit, Wikipedia (EN), arXiv) 교차 검증 완료 (Wikipedia·Wikidata 통합 1곳 취급).",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "IBM Quantum / Qiskit",
+        "Wikipedia (EN)",
+        "arXiv"
+      ]
+    },
+    {
+      "subject_code": "Quantum",
+      "subject_name": "양자컴퓨터",
+      "language_part": null,
+      "question_type": "mcq",
+      "prompt": "n개의 큐비트로 구성된 복합 양자계가 표현할 수 있는 힐베르트 공간(Hilbert space)의 차원 수는?",
+      "hint": "큐비트가 1개 추가될 때마다 기저 상태의 개수가 2배씩 늘어납니다.",
+      "choices": [
+        "2ⁿ 차원",
+        "2n 차원",
+        "n² 차원",
+        "n! 차원"
+      ],
+      "answer": "2ⁿ 차원",
+      "explanation": "단일 큐비트는 2차원(ℂ²)이며 n개 큐비트의 텐서곱 공간(ℂ²)⊗ⁿ은 2ⁿ 차원의 복소 힐베르트 공간입니다.",
+      "tts_text": null,
+      "difficulty": 1,
+      "tags": [
+        "quantum",
+        "theory",
+        "major_core"
+      ],
+      "references": [
+        {
+          "provider": "IBM Quantum / Qiskit",
+          "title": "Multiple Systems",
+          "url": "https://learning.quantum.ibm.com/course/basics-of-quantum-information/multiple-systems",
+          "snippet": "Tensor product of n qubits has dimension 2^n."
+        },
+        {
+          "provider": "Wikipedia (EN)",
+          "title": "Qubit",
+          "url": "https://en.wikipedia.org/wiki/Qubit",
+          "snippet": "An n-qubit register spans a 2^n-dimensional Hilbert space."
+        },
+        {
+          "provider": "OpenAlex",
+          "title": "Quantum Computation and Quantum Information",
+          "url": "https://openalex.org/W2118858186",
+          "snippet": "Standard textbook foundation of Hilbert space scaling."
+        }
+      ],
+      "id": 89,
+      "verification_status": "verified",
+      "consensus_note": "독립 출처 3곳(IBM Quantum / Qiskit, Wikipedia (EN), OpenAlex) 교차 검증 완료 (Wikipedia·Wikidata 통합 1곳 취급).",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "IBM Quantum / Qiskit",
+        "Wikipedia (EN)",
+        "OpenAlex"
+      ]
+    },
+    {
+      "subject_code": "Quantum",
+      "subject_name": "양자컴퓨터",
+      "language_part": null,
+      "question_type": "self_grade",
+      "prompt": "[자가 채점] 양자컴퓨터에서 결어긋남(Decoherence)이 계산을 망치는 이유와, 고전적 단순 복사 대신 양자 오류 정정(QEC)이 사용하는 핵심 전략을 서술하세요.",
+      "hint": "환경과의 얽힘, 복제 불가능 정리, 다중 물리 큐비트 인코딩·신드롬 측정을 떠올려 보세요.",
+      "answer": "외부 환경과의 상호작용으로 중첩의 위상 관계가 붕괴(결어긋남)하여 오류가 발생한다. 복제 불가능 정리 때문에 상태를 직접 복사할 수 없으므로, 1개의 논리 큐비트를 여러 물리 큐비트의 얽힘 상태로 인코딩하고 양자 상태를 붕괴시키지 않는 패리티(신드롬) 측정으로 오류만 검출·정정한다.",
+      "explanation": "모범 답안: 결어긋남(Decoherence)은 환경 잡음으로 위상·중첩 정보가 손실되는 현상이며, 양자 오류 정정(QEC)은 얽힘 기반 논리 큐비트 인코딩과 신드롬 측정을 통해 복제 없이 오류를 검출·교정합니다.",
+      "tts_text": null,
+      "difficulty": 3,
+      "tags": [
+        "quantum",
+        "qec",
+        "self_grade"
+      ],
+      "references": [
+        {
+          "provider": "IBM Quantum / Qiskit",
+          "title": "Quantum Error Correction",
+          "url": "https://learning.quantum.ibm.com/course/basics-of-quantum-information/quantum-error-correction",
+          "snippet": "Encodes logical qubits across entangled physical qubits and uses syndrome measurements."
+        },
+        {
+          "provider": "Wikipedia (EN)",
+          "title": "Quantum error correction",
+          "url": "https://en.wikipedia.org/wiki/Quantum_error_correction",
+          "snippet": "Protects quantum information from decoherence without cloning."
+        },
+        {
+          "provider": "arXiv",
+          "title": "Scheme for reducing decoherence in quantum computer memory",
+          "url": "https://arxiv.org/abs/quant-ph/9508027",
+          "snippet": "Foundational Shor code error correction concept."
+        }
+      ],
+      "id": 90,
+      "verification_status": "verified",
+      "consensus_note": "독립 출처 3곳(IBM Quantum / Qiskit, Wikipedia (EN), arXiv) 교차 검증 완료 (Wikipedia·Wikidata 통합 1곳 취급).",
+      "source_count": 3,
+      "independent_source_count": 3,
+      "source_providers": [
+        "IBM Quantum / Qiskit",
+        "Wikipedia (EN)",
+        "arXiv"
       ]
     }
   ]

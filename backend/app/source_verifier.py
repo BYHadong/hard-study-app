@@ -594,7 +594,7 @@ async def retrieve_multi_sources(
                 _fetch_crossref(client, q_en),
                 _fetch_openlibrary(client, q_en),
             ]
-        elif subject_code == "Physics":
+        elif subject_code in ("Physics", "Quantum"):
             tasks = [
                 _fetch_mediawiki_intro(client, "en.wikipedia.org", "Wikipedia (EN)", q_en),
                 _fetch_wikidata(client, q_en),

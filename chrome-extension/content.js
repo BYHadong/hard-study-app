@@ -20,6 +20,9 @@
     domain: normalizeHost(window.location.hostname),
     gate: null,
     silentMode: false,
+    gateCategory: "all", // all | language | major
+    gateSubject: "",     // "" | Japanese | English | CS | Physics | Quantum
+    gatePart: "",        // "" | vocab | idiom | proverb | grammar | particle | conversation
     showFurigana: true,
     showHint: false,
     overlayHost: null,
@@ -987,6 +990,9 @@
       const quizRes = await sendMessage({
         type: "GET_QUIZ",
         count: 1,
+        category: state.gateCategory,
+        subject: state.gateSubject,
+        part: state.gatePart,
         silent_mode: true
       });
       state.isLoading = false;
@@ -1056,8 +1062,143 @@
     return escapeHtml(token);
   }
 
+  const LANGUAGE_PART_OPTIONS = [
+    ["", "전체 골고루"],
+    ["vocab", "단어·어휘"],
+    ["idiom", "관용어·숙어"],
+    ["proverb", "속담·격언"],
+    ["grammar", "문법·구문"],
+    ["particle", "조사·전치사"],
+    ["conversation", "실전 회화·취미"]
+  ];
+
+  function languagePartLabel(part, subjectCode) {
+    if (!part) return "";
+    if (part === "particle") {
+      if (subjectCode === "Japanese") return "조사";
+      if (subjectCode === "English") return "전치사·접속사";
+      return "조사·전치사";
+    }
+    const found = LANGUAGE_PART_OPTIONS.find(([k]) => k === part);
+    return found ? found[1] : part;
+  }
+
+  function buildCategoryBarHtml() {
+    const cat = state.gateCategory || "all";
+    const subj = state.gateSubject || "";
+    const part = state.gatePart || "";
+
+    let subRowHtml = "";
+    if (cat === "language") {
+      const particleText = subj === "Japanese" ? "조사" : subj === "English" ? "전치사·접속사" : "조사·전치사";
+      subRowHtml = `
+        <div class="sg-cat-row">
+          <button type="button" class="sg-cat-pill sub ${!subj ? "active" : ""}" data-gate-subj="">언어 전체</button>
+          <button type="button" class="sg-cat-pill sub ${subj === "English" ? "active" : ""}" data-gate-subj="English">영어</button>
+          <button type="button" class="sg-cat-pill sub ${subj === "Japanese" ? "active" : ""}" data-gate-subj="Japanese">일본어</button>
+          <span class="sg-cat-divider" aria-hidden="true"></span>
+          ${LANGUAGE_PART_OPTIONS.map(([k, lbl]) => {
+            const text = k === "particle" ? particleText : lbl;
+            return `<button type="button" class="sg-cat-pill part ${part === k ? "active" : ""}" data-gate-part="${k}">${escapeHtml(text)}</button>`;
+          }).join("")}
+        </div>
+      `;
+    } else if (cat === "major") {
+      subRowHtml = `
+        <div class="sg-cat-row">
+          <button type="button" class="sg-cat-pill sub ${!subj ? "active" : ""}" data-gate-subj="">전공 전체</button>
+          <button type="button" class="sg-cat-pill sub ${subj === "CS" ? "active" : ""}" data-gate-subj="CS">컴퓨터공학</button>
+          <button type="button" class="sg-cat-pill sub ${subj === "Physics" ? "active" : ""}" data-gate-subj="Physics">물리학</button>
+          <button type="button" class="sg-cat-pill sub ${subj === "Quantum" ? "active" : ""}" data-gate-subj="Quantum">양자컴퓨터</button>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="sg-cat-bar">
+        <div class="sg-cat-row">
+          <button type="button" class="sg-cat-pill ${cat === "all" ? "active" : ""}" data-gate-cat="all">전체</button>
+          <button type="button" class="sg-cat-pill ${cat === "language" ? "active" : ""}" data-gate-cat="language">언어</button>
+          <button type="button" class="sg-cat-pill ${cat === "major" ? "active" : ""}" data-gate-cat="major">전공</button>
+        </div>
+        ${subRowHtml}
+      </div>
+    `;
+  }
+
+  async function applyGateCategoryFilter({ category, subject, part }) {
+    state.gateCategory = category;
+    state.gateSubject = subject;
+    state.gatePart = category === "language" ? part : "";
+
+    await sendMessage({
+      type: "SAVE_GATE_CATEGORY",
+      gate_category: state.gateCategory,
+      gate_subject: state.gateSubject,
+      gate_part: state.gatePart
+    });
+
+    stopPlaybackAndMic();
+    state.isLoading = true;
+    state.phase = "loading";
+    render();
+
+    const required = Math.max(1, Number(state.gate?.required_questions || 1));
+    const remaining = Math.max(1, required - state.currentIndex);
+    const quizRes = await sendMessage({
+      type: "GET_QUIZ",
+      count: remaining,
+      category: state.gateCategory,
+      subject: state.gateSubject,
+      part: state.gatePart,
+      silent_mode: state.silentMode
+    });
+    const newQs = Array.isArray(quizRes?.questions) ? quizRes.questions : [];
+    if (newQs.length > 0) {
+      state.questions = [
+        ...state.questions.slice(0, state.currentIndex),
+        ...newQs
+      ];
+    }
+    state.isLoading = false;
+    state.phase = "solving";
+    state.submitResult = null;
+    resetQuestionInputs(currentQuestion());
+    render();
+  }
+
+  function bindCategoryEvents(mount) {
+    mount.querySelectorAll("[data-gate-cat]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const nextCat = btn.getAttribute("data-gate-cat") || "all";
+        applyGateCategoryFilter({ category: nextCat, subject: "", part: "" });
+      });
+    });
+    mount.querySelectorAll("[data-gate-subj]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const nextSubj = btn.getAttribute("data-gate-subj") || "";
+        applyGateCategoryFilter({
+          category: state.gateCategory,
+          subject: nextSubj,
+          part: state.gateCategory === "language" ? state.gatePart : ""
+        });
+      });
+    });
+    mount.querySelectorAll("[data-gate-part]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const nextPart = btn.getAttribute("data-gate-part") || "";
+        applyGateCategoryFilter({
+          category: "language",
+          subject: state.gateSubject,
+          part: nextPart
+        });
+      });
+    });
+  }
+
   function buildToolbarHtml(q) {
     const typeLabel = QUESTION_TYPE_LABELS[q.question_type] || q.question_type;
+    const partText = q.language_part ? languagePartLabel(q.language_part, q.subject_code) : "";
     const hasBlockRuby = hasWordBlockReadings(q);
     const hasReadingFurigana =
       Boolean(q.furigana_prompt) &&
@@ -1075,6 +1216,7 @@
       <div class="sg-toolbar">
         <div class="sg-meta-pills">
           <span class="sg-pill">${escapeHtml(q.subject_name || q.subject_code)}</span>
+          ${partText ? `<span class="sg-pill sg-pill-part">${escapeHtml(partText)}</span>` : ""}
           <span class="sg-pill sg-pill-type">${escapeHtml(typeLabel)}</span>
           ${verifiedBadge}
         </div>
@@ -1470,6 +1612,7 @@
       <div class="sg-backdrop">
         <div class="sg-card">
           ${buildHeaderHtml()}
+          ${buildCategoryBarHtml()}
           ${buildToolbarHtml(q)}
           <div class="sg-question-box">
             <div class="sg-prompt">${renderPromptWithCode(displayPrompt)}</div>
@@ -1501,6 +1644,7 @@
   }
 
   function bindSolvingEvents(mount, q) {
+    bindCategoryEvents(mount);
     mount.querySelector("#sg-hint-btn")?.addEventListener("click", () => {
       state.showHint = !state.showHint;
       render();
@@ -1689,11 +1833,18 @@
 
     const settings = await sendMessage({ type: "GET_SETTINGS" });
     state.silentMode = Boolean(settings?.silent_mode?.active);
+    const catPref = settings?.gate_category_pref || {};
+    state.gateCategory = catPref.gate_category || "all";
+    state.gateSubject = catPref.gate_subject || "";
+    state.gatePart = catPref.gate_part || "";
 
     const required = Math.max(1, Number(gate.required_questions || 1));
     const quizRes = await sendMessage({
       type: "GET_QUIZ",
       count: required,
+      category: state.gateCategory,
+      subject: state.gateSubject,
+      part: state.gatePart,
       silent_mode: state.silentMode
     });
 

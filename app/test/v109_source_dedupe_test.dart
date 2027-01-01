@@ -79,13 +79,13 @@ void main() {
     expect(result.references.last['provider'], 'SQLite Docs');
   });
 
-  test('all 58 questions in assets/seed_pack.json have >= 3 distinct families and zero wikidata.org', () async {
+  test('all 90 questions in assets/seed_pack.json have >= 3 distinct families and zero wikidata.org', () async {
     final raw = await rootBundle.loadString('assets/seed_pack.json');
     expect(raw.toLowerCase(), isNot(contains('wikidata.org')));
 
     final decoded = jsonDecode(raw) as Map<String, dynamic>;
     final questions = (decoded['questions'] as List).cast<Map<String, dynamic>>();
-    expect(questions.length, 58);
+    expect(questions.length, 90);
 
     for (final q in questions) {
       final refs = (q['references'] as List)
@@ -173,7 +173,7 @@ void main() {
       try {
         final health = await http.get(Uri.parse('${server.baseUrl}/api/health'));
         expect(health.statusCode, 200);
-        expect((jsonDecode(health.body) as Map)['version'], '1.0.10');
+        expect((jsonDecode(health.body) as Map)['version'], '1.1.0');
 
         final nextRes = await http.get(Uri.parse('${server.baseUrl}/api/quiz/next?count=10'));
         expect(nextRes.statusCode, 200);
@@ -186,7 +186,7 @@ void main() {
         expect(nextList.first['source_providers'], isNot(contains('Wikidata')));
 
         final persisted = jsonDecode(await stateFile.readAsString()) as Map<String, dynamic>;
-        expect(persisted['version'], '1.0.10');
+        expect(persisted['version'], '1.1.0');
         expect((persisted['attempts'] as List).length, 1);
         final storedQs = (persisted['questions'] as List).cast<Map<String, dynamic>>();
         final aiQ = storedQs.firstWhere((q) => q['id'] == 999);

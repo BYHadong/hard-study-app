@@ -41,6 +41,7 @@ const BUILTIN_FALLBACK_PACK = [
     explanation: "切り抜き(きりぬき)는 긴 방송에서 재미있는 장면만 잘라 만든 클립 영상을 뜻합니다.",
     hint: "긴 방송에서 재미있는 장면만 '잘라내어 뽑은' 영상을 떠올려 보세요.",
     word_block_readings: null,
+    language_part: "vocab",
     references: [
       {
         provider: "Jisho (JMdict)",
@@ -88,6 +89,7 @@ const BUILTIN_FALLBACK_PACK = [
     answer: "今夜のライブ楽しみ！",
     explanation: "「今夜(こんや)のライブ楽しみ！」는 자연스러운 일본어 구어체 응원 표현입니다.",
     hint: "시간을 나타내는 블록으로 시작해서 '라이브', 그리고 기대감을 뜻하는 표현으로 마무리하세요.",
+    language_part: "conversation",
     references: [
       {
         provider: "Jisho (JMdict)",
@@ -130,6 +132,7 @@ const BUILTIN_FALLBACK_PACK = [
     explanation: "Pre-order는 예약 판매/수주생산을, Q3는 3분기(7~9월)를 의미합니다.",
     hint: "pre-(사전) + order(주문), 그리고 1년을 4등분한 Q3의 의미를 조합해 보세요.",
     word_block_readings: null,
+    language_part: "vocab",
     references: [
       {
         provider: "Wikipedia (EN)",
@@ -196,6 +199,49 @@ const BUILTIN_FALLBACK_PACK = [
     verification_status: "verified",
     difficulty: 1,
     tags: ["network", "fallback"],
+    is_self_graded: false,
+    self_grade_solution: null
+  },
+  {
+    id: 900105,
+    subject_code: "Quantum",
+    subject_name: "양자컴퓨터",
+    question_type: "mcq",
+    prompt: "그로버(Grover) 양자 탐색 알고리즘이 비정렬 N개 데이터에서 목표를 찾는 시간 복잡도는?",
+    furigana_prompt: null,
+    tts_text: null,
+    tts_lang: null,
+    choices: ["O(√N)", "O(N)", "O(log N)", "O(N²)"],
+    word_blocks: null,
+    answer: "O(√N)",
+    explanation: "그로버 알고리즘은 진폭 증폭을 통해 고전 탐색 O(N) 대비 이차 속도 향상인 O(√N)으로 목표를 찾습니다.",
+    hint: "고전 선형 탐색 O(N)의 제곱근 수준으로 줄어드는 이차(quadratic) 속도 향상을 떠올려 보세요.",
+    word_block_readings: null,
+    language_part: null,
+    references: [
+      {
+        provider: "IBM Quantum Learning",
+        title: "Grover's algorithm",
+        url: "https://learning.quantum.ibm.com/course/fundamentals-of-quantum-algorithms/grovers-algorithm",
+        snippet: "Grover's algorithm searches an unstructured database of N items in O(√N) queries."
+      },
+      {
+        provider: "Wikipedia (EN)",
+        title: "Grover's algorithm - Wikipedia",
+        url: "https://en.wikipedia.org/wiki/Grover%27s_algorithm",
+        snippet: "Provides a quadratic speedup over classical search, finding a marked item in O(√N) evaluations."
+      },
+      {
+        provider: "arXiv",
+        title: "A fast quantum mechanical algorithm for database search",
+        url: "https://arxiv.org/abs/quant-ph/9605043",
+        snippet: "Lov K. Grover (1996): finds a desired record among N records in O(√N) steps."
+      }
+    ],
+    consensus_note: "IBM Quantum·Wikipedia·arXiv 3개 독립 출처 모두 그로버 탐색 복잡도를 O(√N)으로 제시합니다.",
+    verification_status: "verified",
+    difficulty: 2,
+    tags: ["quantum", "fallback"],
     is_self_graded: false,
     self_grade_solution: null
   }
@@ -435,6 +481,7 @@ function sanitizeQuestionForSolving(q) {
     subject_code: q.subject_code,
     subject_name: q.subject_name || q.subject_code,
     question_type: q.question_type,
+    language_part: q.language_part || null,
     prompt: q.prompt,
     furigana_prompt: q.furigana_prompt || null,
     tts_text: q.tts_text || null,
@@ -456,18 +503,82 @@ function sanitizeQuestionForSolving(q) {
   };
 }
 
-function pickLocalQuestions({ count = 1, subject = null, silent_mode = false }, cachedPack) {
+const LANGUAGE_SUBJECTS = new Set(["Japanese", "English"]);
+const MAJOR_SUBJECTS = new Set(["CS", "Physics", "Quantum"]);
+
+function matchesCategoryFilter(q, { category = "all", subject = "", part = "" }) {
+  const subj = q.subject_code || "";
+  if (subject && subj !== subject) return false;
+  if (!subject) {
+    if (category === "language" && !LANGUAGE_SUBJECTS.has(subj)) return false;
+    if (category === "major" && !MAJOR_SUBJECTS.has(subj)) return false;
+  }
+  if (part && LANGUAGE_SUBJECTS.has(subj)) {
+    if ((q.language_part || "") !== part) return false;
+  }
+  return true;
+}
+
+function stratifiedRoundRobin(items) {
+  const buckets = new Map();
+  for (const item of items) {
+    const key = `${item.subject_code || ""}|${item.language_part || "core"}`;
+    if (!buckets.has(key)) buckets.set(key, []);
+    buckets.get(key).push(item);
+  }
+  const bucketList = Array.from(buckets.values()).map((arr) =>
+    [...arr].sort(() => Math.random() - 0.5)
+  ).sort(() => Math.random() - 0.5);
+
+  const out = [];
+  let added = true;
+  while (added) {
+    added = false;
+    for (const bucket of bucketList) {
+      if (bucket.length > 0) {
+        out.push(bucket.shift());
+        added = true;
+      }
+    }
+  }
+  return out;
+}
+
+async function getGateCategoryPref() {
+  const data = await getStorage(["gate_category_pref"]);
+  const pref = data.gate_category_pref || {};
+  const category = ["all", "language", "major"].includes(pref.gate_category)
+    ? pref.gate_category
+    : "all";
+  return {
+    gate_category: category,
+    gate_subject: typeof pref.gate_subject === "string" ? pref.gate_subject : "",
+    gate_part: typeof pref.gate_part === "string" ? pref.gate_part : ""
+  };
+}
+
+function pickLocalQuestions({ count = 1, category = "all", subject = "", part = "", silent_mode = false }, cachedPack) {
   const poolSource = Array.isArray(cachedPack) && cachedPack.length > 0
     ? cachedPack
     : BUILTIN_FALLBACK_PACK;
 
   let pool = poolSource.filter((q) => {
-    if (subject && q.subject_code !== subject) return false;
+    if (!matchesCategoryFilter(q, { category, subject, part })) return false;
     if (silent_mode && (q.question_type === "listening" || q.question_type === "speaking")) {
       return false;
     }
     return true;
   });
+
+  if (pool.length === 0 && (part || subject)) {
+    pool = poolSource.filter((q) => {
+      if (!matchesCategoryFilter(q, { category, subject: "", part: "" })) return false;
+      if (silent_mode && (q.question_type === "listening" || q.question_type === "speaking")) {
+        return false;
+      }
+      return true;
+    });
+  }
 
   if (pool.length === 0) {
     pool = BUILTIN_FALLBACK_PACK.filter((q) =>
@@ -475,8 +586,8 @@ function pickLocalQuestions({ count = 1, subject = null, silent_mode = false }, 
     );
   }
 
-  const shuffled = [...pool].sort(() => Math.random() - 0.5);
-  return shuffled.slice(0, Math.max(1, Number(count) || 1)).map(sanitizeQuestionForSolving);
+  const ordered = stratifiedRoundRobin(pool);
+  return ordered.slice(0, Math.max(1, Number(count) || 1)).map(sanitizeQuestionForSolving);
 }
 
 async function getTodayLocalStats() {
@@ -563,14 +674,21 @@ async function handleCheckGate(rawDomain) {
   }
 }
 
-async function handleGetQuiz({ count = 1, subject = null, silent_mode = null }) {
+async function handleGetQuiz({ count = 1, category = null, subject = null, part = null, silent_mode = null }) {
   const silentState = await getSilentModeState();
   const effectiveSilent = silent_mode !== null ? Boolean(silent_mode) : silentState.active;
+  const savedPref = await getGateCategoryPref();
+
+  const effCategory = category !== null ? (category || "all") : savedPref.gate_category;
+  const effSubject = subject !== null ? (subject || "") : savedPref.gate_subject;
+  const effPart = part !== null ? (part || "") : savedPref.gate_part;
 
   const params = new URLSearchParams();
   params.set("count", String(Math.max(1, Number(count) || 1)));
   params.set("silent_mode", effectiveSilent ? "true" : "false");
-  if (subject) params.set("subject", subject);
+  if (effCategory && effCategory !== "all") params.set("category", effCategory);
+  if (effSubject) params.set("subject", effSubject);
+  if (effPart) params.set("part", effPart);
 
   try {
     const res = await fetchJsonWithTimeout(`/api/quiz/next?${params.toString()}`, {}, 4000);
@@ -589,7 +707,7 @@ async function handleGetQuiz({ count = 1, subject = null, silent_mode = null }) 
   const data = await getStorage(["cached_quiz_pack"]);
   return {
     questions: pickLocalQuestions(
-      { count, subject, silent_mode: effectiveSilent },
+      { count, category: effCategory, subject: effSubject, part: effPart, silent_mode: effectiveSilent },
       data.cached_quiz_pack
     ),
     offline: true,
@@ -988,14 +1106,27 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
       case "TRANSCRIBE_STT":
         return await handleTranscribeStt(msg);
       case "GET_SETTINGS": {
-        const domainInfo = await getMergedBlockedDomains();
-        const silent = await getSilentModeState();
+        const [domainInfo, silent, gateCategoryPref] = await Promise.all([
+          getMergedBlockedDomains(),
+          getSilentModeState(),
+          getGateCategoryPref()
+        ]);
         const { last_health } = await getStorage(["last_health"]);
         return {
           ...domainInfo,
           silent_mode: silent,
+          gate_category_pref: gateCategoryPref,
           health: last_health || { online: false }
         };
+      }
+      case "SAVE_GATE_CATEGORY": {
+        const nextPref = {
+          gate_category: ["all", "language", "major"].includes(msg.gate_category) ? msg.gate_category : "all",
+          gate_subject: typeof msg.gate_subject === "string" ? msg.gate_subject : "",
+          gate_part: typeof msg.gate_part === "string" ? msg.gate_part : ""
+        };
+        await setStorage({ gate_category_pref: nextPref });
+        return nextPref;
       }
       case "SYNC_NOW": {
         const sync = await syncFromBackend();
@@ -1011,11 +1142,12 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
       case "GET_STATS":
         return await handleGetStats();
       case "GET_POPUP_STATE": {
-        const [domainInfo, silent, stats, gate] = await Promise.all([
+        const [domainInfo, silent, stats, gate, gateCategoryPref] = await Promise.all([
           getMergedBlockedDomains(),
           getSilentModeState(),
           handleGetStats(),
-          msg.domain ? handleCheckGate(msg.domain) : Promise.resolve(null)
+          msg.domain ? handleCheckGate(msg.domain) : Promise.resolve(null),
+          getGateCategoryPref()
         ]);
         const { last_health } = await getStorage(["last_health"]);
         return {
@@ -1023,6 +1155,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
           silent_mode: silent,
           stats,
           gate,
+          gate_category_pref: gateCategoryPref,
           health: last_health || { online: stats.online }
         };
       }

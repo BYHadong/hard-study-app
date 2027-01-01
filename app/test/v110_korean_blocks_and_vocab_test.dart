@@ -31,18 +31,18 @@ void main() {
     );
   });
 
-  test('seed_pack.json has 58 verified seeds, 0 wikidata.org, 0 JA/EN typing, and 114 bundled MP3s', () async {
+  test('seed_pack.json has 90 verified seeds, 0 wikidata.org, 0 JA/EN typing, and 186 bundled MP3s', () async {
     final raw = await rootBundle.loadString('assets/seed_pack.json');
     expect(raw.toLowerCase(), isNot(contains('wikidata.org')));
 
     final decoded = jsonDecode(raw) as Map<String, dynamic>;
     final questions = (decoded['questions'] as List).cast<Map<String, dynamic>>();
-    expect(questions.length, 58);
+    expect(questions.length, 90);
 
     final ja = questions.where((q) => q['subject_code'] == 'Japanese').toList();
     final en = questions.where((q) => q['subject_code'] == 'English').toList();
-    expect(ja.length, 20);
-    expect(en.length, 18);
+    expect(ja.length, 32);
+    expect(en.length, 30);
 
     for (final q in [...ja, ...en]) {
       final qType = q['question_type'] as String;
@@ -56,7 +56,7 @@ void main() {
 
     final idxRaw = await File('assets/tts_pack/index.json').readAsString();
     final idxMap = jsonDecode(idxRaw) as Map<String, dynamic>;
-    expect(idxMap.length, 114);
+    expect(idxMap.length, 186);
     for (final key in idxMap.keys) {
       final f = File('assets/tts_pack/$key.mp3');
       expect(await f.exists(), isTrue, reason: 'Missing MP3 for $key');
@@ -181,12 +181,12 @@ void main() {
       try {
         final health = await http.get(Uri.parse('${server.baseUrl}/api/health'));
         expect(health.statusCode, 200);
-        expect((jsonDecode(health.body) as Map)['version'], '1.0.10');
+        expect((jsonDecode(health.body) as Map)['version'], '1.1.0');
 
         final persisted = jsonDecode(await stateFile.readAsString()) as Map<String, dynamic>;
-        expect(persisted['version'], '1.0.10');
+        expect(persisted['version'], '1.1.0');
         final qs = (persisted['questions'] as List).cast<Map<String, dynamic>>();
-        expect(qs.length, 58);
+        expect(qs.length, 90);
         expect((persisted['attempts'] as List).length, 1);
 
         final upgradedDouji = qs.firstWhere((q) => q['tts_text'] == '同時視聴');

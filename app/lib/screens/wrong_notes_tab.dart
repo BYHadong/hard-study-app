@@ -26,7 +26,8 @@ class _WrongNotesTabState extends State<WrongNotesTab> {
   static const _filters = [
     ('', '전체'),
     ('CS', '컴퓨터공학'),
-    ('Physics', '물리·양자'),
+    ('Physics', '물리학'),
+    ('Quantum', '양자컴퓨터'),
     ('Japanese', '일본어'),
     ('English', '영어'),
   ];
@@ -488,7 +489,7 @@ class _WrongNotesTabState extends State<WrongNotesTab> {
 
   Widget _buildDetailInspector(WrongNoteItem item) {
     final codeParts = extractCodeBlock(item.prompt);
-    final isPhysics = item.subjectCode == 'Physics';
+    final isPhysics = item.subjectCode == 'Physics' || item.subjectCode == 'Quantum';
     final isCsWithCode = item.subjectCode == 'CS' && codeParts.code != null;
     final lastDate = (item.lastAttemptedAt != null && item.lastAttemptedAt!.isNotEmpty)
         ? item.lastAttemptedAt!.split('T').first

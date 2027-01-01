@@ -682,5 +682,437 @@
     "rate": 1.2,
     "bytes": 18720,
     "text": "The stream was postponed due to technical issues."
+  },
+  "062361cc8ccd7d89fb2ed9f98f750f22ac0e9f1f19d26c01ab71c39330d68e8d": {
+    "lang": "ja-JP",
+    "rate": 1.0,
+    "bytes": 11232,
+    "text": "矛盾"
+  },
+  "9125e6bf22d7a8416893cdc7b0e2ea74c8eefdac5479c03a5cd40ff13f919bb0": {
+    "lang": "ja-JP",
+    "rate": 0.8,
+    "bytes": 11952,
+    "text": "妥協"
+  },
+  "63d34a971b20d91acec45c1589d7055506a27d4ed1b13f6a4d5c68f9eaca053a": {
+    "lang": "ja-JP",
+    "rate": 0.8,
+    "bytes": 11376,
+    "text": "矛盾"
+  },
+  "5bc864a72ad19303829bb84aaf744be953337ecb347c0b725f6cf85233be507d": {
+    "lang": "ja-JP",
+    "rate": 1.2,
+    "bytes": 11232,
+    "text": "矛盾"
+  },
+  "62fb8ca9f5815314a4a004d93f82544143c1136988a855f2125e3e2839fdd05b": {
+    "lang": "ja-JP",
+    "rate": 1.0,
+    "bytes": 11232,
+    "text": "妥協"
+  },
+  "ee3e5439c8191280e89e5c88eeab04d45c893f63f5fc7ce9e9205514fc94ff2f": {
+    "lang": "ja-JP",
+    "rate": 1.2,
+    "bytes": 11232,
+    "text": "妥協"
+  },
+  "120ab1a1d9e7cfe02284bcd181291756df8547248bacadb6f172c6acc8fb49e8": {
+    "lang": "ja-JP",
+    "rate": 1.0,
+    "bytes": 11376,
+    "text": "耳が痛い"
+  },
+  "b48a829b20b1aa844b19aa75f351c165684cf8cc283cdbe1472060013b512e23": {
+    "lang": "ja-JP",
+    "rate": 0.8,
+    "bytes": 14112,
+    "text": "耳が痛い"
+  },
+  "3efd1a12ea9f57ee17eb73c8e3efb5eab51496b3b223b6e6b426360a2f5b3e6b": {
+    "lang": "ja-JP",
+    "rate": 0.8,
+    "bytes": 12960,
+    "text": "手を焼く"
+  },
+  "dcda60ba57ed961577d425bbd2eab63dfc8010efccee61e466ac92a43d0ca0a5": {
+    "lang": "ja-JP",
+    "rate": 1.2,
+    "bytes": 11232,
+    "text": "耳が痛い"
+  },
+  "291778af7cf7982be9aacc127ac8bd47841bd339cb81526a13afc555e8a47396": {
+    "lang": "ja-JP",
+    "rate": 1.0,
+    "bytes": 11232,
+    "text": "手を焼く"
+  },
+  "52a3cbaefebfb4fb9c51b403786b7a2c4efbb462232a8037c3f8d855c76aec94": {
+    "lang": "ja-JP",
+    "rate": 1.2,
+    "bytes": 11232,
+    "text": "手を焼く"
+  },
+  "12ee2964dd5215be3a650503425664af281e46d05f92d8f5d67c2ebb87e50d24": {
+    "lang": "ja-JP",
+    "rate": 0.8,
+    "bytes": 13824,
+    "text": "腑に落ちる"
+  },
+  "5fa79c68d32a7a7675aae34dabc5b11d06934459e6fabe3c61a5f84f6a81b603": {
+    "lang": "ja-JP",
+    "rate": 1.0,
+    "bytes": 11232,
+    "text": "腑に落ちる"
+  },
+  "3fa9247627bcfad726af97ff7ac586e03a3ce3c4e4353c9936264a5eaf7df003": {
+    "lang": "ja-JP",
+    "rate": 1.2,
+    "bytes": 11232,
+    "text": "腑に落ちる"
+  },
+  "a96e1fe65b346b88b11f3c5c61fb07183975b93be28316279fa8f0a402f8d50d": {
+    "lang": "ja-JP",
+    "rate": 0.8,
+    "bytes": 18000,
+    "text": "猿も木から落ちる"
+  },
+  "1410d3e9585954aa49f42ac66a2fc199f65ffc3695c5b686719a3b08421151d6": {
+    "lang": "ja-JP",
+    "rate": 1.0,
+    "bytes": 14400,
+    "text": "猿も木から落ちる"
+  },
+  "b9487e8388fa61dd7a70cff6b419199d2aab8f6380c56851b3b37aff46d1b138": {
+    "lang": "ja-JP",
+    "rate": 1.2,
+    "bytes": 12096,
+    "text": "猿も木から落ちる"
+  },
+  "d0a37eb3ffc9c19731f241763745a9c9b57018617e4013f0e8520936d919ee00": {
+    "lang": "ja-JP",
+    "rate": 1.0,
+    "bytes": 16416,
+    "text": "塵も積もれば山となる"
+  },
+  "1bfe3faafcb6cb2e516d161ce8bae340d1e4f2e779da37f4ee73d4385bde9729": {
+    "lang": "ja-JP",
+    "rate": 0.8,
+    "bytes": 20448,
+    "text": "塵も積もれば山となる"
+  },
+  "7574984b833dbc4b4c452ac7e90466ffb8dd85ef914c3f372ca4f2f350754e00": {
+    "lang": "ja-JP",
+    "rate": 1.2,
+    "bytes": 13680,
+    "text": "塵も積もれば山となる"
+  },
+  "d9fbc78ba10dad46d7d7a0bb481da6f13fc63244d2a07e618441fc03dcc63d45": {
+    "lang": "ja-JP",
+    "rate": 0.8,
+    "bytes": 26208,
+    "text": "友だちに日本語を教えてもらいました"
+  },
+  "b0b95d829ca8d1aec102dc66ae28f710b3402ab7415af4c01b7c550698e8c61d": {
+    "lang": "ja-JP",
+    "rate": 1.0,
+    "bytes": 21024,
+    "text": "友だちに日本語を教えてもらいました"
+  },
+  "9c04ff1058bcd302c03fe9df8c5460c171cfe1281a8e5f787e30bd861b328404": {
+    "lang": "ja-JP",
+    "rate": 1.2,
+    "bytes": 17568,
+    "text": "友だちに日本語を教えてもらいました"
+  },
+  "cc6183ad92591671d6717e0954f8427c61d89440359ad41e876bc620182e2a6f": {
+    "lang": "ja-JP",
+    "rate": 0.8,
+    "bytes": 20736,
+    "text": "今にも雨が降りそうだ"
+  },
+  "449deddf71b10c07342041c6a1d6183d425cb932e665c9ecb9c3f5da7cfe4eaa": {
+    "lang": "ja-JP",
+    "rate": 1.0,
+    "bytes": 16704,
+    "text": "今にも雨が降りそうだ"
+  },
+  "6509559336d653ab72e75bf89efb525b57a7ad5dc06b52090d8632b5876b5a73": {
+    "lang": "ja-JP",
+    "rate": 1.2,
+    "bytes": 13968,
+    "text": "今にも雨が降りそうだ"
+  },
+  "5007b38cd5597085152af408a4e6770a652146e3c6f01b17a41b195d5bdc800c": {
+    "lang": "ja-JP",
+    "rate": 0.8,
+    "bytes": 20160,
+    "text": "図書館で本を読みます"
+  },
+  "7a33a5cbdb0fda54d8df961fcb3ab5625faa48d53d674e88381f639626abb66f": {
+    "lang": "ja-JP",
+    "rate": 1.2,
+    "bytes": 13536,
+    "text": "図書館で本を読みます"
+  },
+  "c5bf441b22ec4fefeca0761f2d1099241d195f82b47a61d7cafe18cc570f2010": {
+    "lang": "ja-JP",
+    "rate": 1.0,
+    "bytes": 16128,
+    "text": "図書館で本を読みます"
+  },
+  "d06e16e22021e3567583b623c2148c42b359a977ebd3116e0873a2b1ea99dc84": {
+    "lang": "ja-JP",
+    "rate": 1.2,
+    "bytes": 13968,
+    "text": "日本語が少しわかります"
+  },
+  "5c0b7071dba480ce8270e963157b7ef5b2ab822700e58c42ab3283e634071eba": {
+    "lang": "ja-JP",
+    "rate": 1.0,
+    "bytes": 16704,
+    "text": "日本語が少しわかります"
+  },
+  "6a75994fd2bdd3ab9f42ae02459a4ab39f3dde4be3b0f03653bc547c6e8c66f4": {
+    "lang": "ja-JP",
+    "rate": 0.8,
+    "bytes": 32112,
+    "text": "一生懸命勉強したのに、不合格だった"
+  },
+  "4559d3024fe645d82d86682a28daccec43cab4d890da667049172c36bb954f67": {
+    "lang": "ja-JP",
+    "rate": 0.8,
+    "bytes": 20736,
+    "text": "日本語が少しわかります"
+  },
+  "6871e31e27f4bd39e9d2af0f46a7a2af3b78531c04396fcaede024775c80b55a": {
+    "lang": "en-US",
+    "rate": 0.8,
+    "bytes": 14256,
+    "text": "ubiquitous"
+  },
+  "3eb63f3ed2312d547099037eedb16ca9d9d2d9801137a2f6dcb4ed3220778c5d": {
+    "lang": "en-US",
+    "rate": 1.0,
+    "bytes": 11520,
+    "text": "ubiquitous"
+  },
+  "3988a9fa06941cc3dbda1bede9ed1d1310d86129ad35fffe5da2561aa4fe5452": {
+    "lang": "ja-JP",
+    "rate": 1.2,
+    "bytes": 21600,
+    "text": "一生懸命勉強したのに、不合格だった"
+  },
+  "35484a70659c071f5cb0cee049dd36f9c7cf1a7a730eeafcec5aed54cbd1d33f": {
+    "lang": "ja-JP",
+    "rate": 1.0,
+    "bytes": 25776,
+    "text": "一生懸命勉強したのに、不合格だった"
+  },
+  "6b23242070cf7d68ccf44b800833f763759076e2d2440a391ff86e3e56efff40": {
+    "lang": "en-US",
+    "rate": 0.8,
+    "bytes": 13104,
+    "text": "mitigate"
+  },
+  "ba851debb5e761340fc7c58aeccc9a1f05d080e2fff58e65014a79c2d83e9170": {
+    "lang": "en-US",
+    "rate": 1.2,
+    "bytes": 11232,
+    "text": "ubiquitous"
+  },
+  "f8c5be648a57cecf326d4e14c37858ffcb652e87eeab8d631a2e06bb93edf742": {
+    "lang": "en-US",
+    "rate": 1.0,
+    "bytes": 11232,
+    "text": "mitigate"
+  },
+  "876e662b3c9e6c8129f1e0bd68717fa5b1e8d4fcb34f27677dbf81794e73ee06": {
+    "lang": "en-US",
+    "rate": 1.2,
+    "bytes": 11232,
+    "text": "mitigate"
+  },
+  "418db1cd325ea8ffc6110039e0d560c6657dba9ea150cf85ed9494a88bfc33e8": {
+    "lang": "en-US",
+    "rate": 1.0,
+    "bytes": 11520,
+    "text": "break the ice"
+  },
+  "e5d070fe5e0d7295023446b45c682fa3ee6740ee575fe346379090a6461e3ce8": {
+    "lang": "en-US",
+    "rate": 0.8,
+    "bytes": 14400,
+    "text": "break the ice"
+  },
+  "773b2f2d210127541c5c6c76a49e215b3af85371a3a4e0bd23405504e29810bd": {
+    "lang": "en-US",
+    "rate": 1.2,
+    "bytes": 11232,
+    "text": "break the ice"
+  },
+  "a4a792b52bc9412776f46e4bb9963c26819557de7cabadd8ff065e37b5d015ac": {
+    "lang": "en-US",
+    "rate": 1.0,
+    "bytes": 18000,
+    "text": "I'm feeling a bit under the weather today."
+  },
+  "bc9c38c60a9f8166978904cf4686bbcbea27aef5c8cf1fc20b539e6d7fca0663": {
+    "lang": "en-US",
+    "rate": 0.8,
+    "bytes": 16416,
+    "text": "Let's call it a day."
+  },
+  "a6ce82a61a35ded0e75e58d86eae851004d8b13d1acade2f24f266fee5940b9f": {
+    "lang": "en-US",
+    "rate": 0.8,
+    "bytes": 22464,
+    "text": "I'm feeling a bit under the weather today."
+  },
+  "571d8c0363160bf33931e09d7c0f175d4af7476c44b014e7a8b450619346475e": {
+    "lang": "en-US",
+    "rate": 1.2,
+    "bytes": 15120,
+    "text": "I'm feeling a bit under the weather today."
+  },
+  "a43565645764ffa87348ee468583cd338298c5a31054cc607cc77ef68cf21ea3": {
+    "lang": "en-US",
+    "rate": 1.0,
+    "bytes": 13248,
+    "text": "Let's call it a day."
+  },
+  "9cbf5c089b34ac46bb780539fab7ed2aeefeccf9ec8c0e2816310e2ed4319c59": {
+    "lang": "en-US",
+    "rate": 1.2,
+    "bytes": 11232,
+    "text": "Let's call it a day."
+  },
+  "8ab8b150f40d62fb0f0f3540d4f68a36ca9905dc348dac7497c55742ab05e3b1": {
+    "lang": "en-US",
+    "rate": 1.0,
+    "bytes": 17424,
+    "text": "Actions speak louder than words."
+  },
+  "19e4f9356fa032d6d6b3f2be5c4116d053399ceaff13785fe3829ec25e4bba56": {
+    "lang": "en-US",
+    "rate": 0.8,
+    "bytes": 21600,
+    "text": "Actions speak louder than words."
+  },
+  "b285f3897f85bc4cea44940b8c5ff97e80e6361bf97225c0b3fadf4b7cc75f03": {
+    "lang": "en-US",
+    "rate": 1.2,
+    "bytes": 14544,
+    "text": "Actions speak louder than words."
+  },
+  "9e521f8d2d07d5bdfb2b9ace8dd7d8d50f7b926b6fcdaff116a29ee63a224100": {
+    "lang": "en-US",
+    "rate": 1.0,
+    "bytes": 18288,
+    "text": "Don't put all your eggs in one basket."
+  },
+  "b2fbdb0610ed486b73ea7b283d4390abab9b2b517d69cdb4da2acb64c5c6700e": {
+    "lang": "en-US",
+    "rate": 0.8,
+    "bytes": 22896,
+    "text": "Don't put all your eggs in one basket."
+  },
+  "9ae586589348c335a8ebed6d44b939ded6cf59b3e4d426ef8f1e7d06ebd9aa71": {
+    "lang": "en-US",
+    "rate": 0.8,
+    "bytes": 29232,
+    "text": "If I had known about the bug, I would have fixed it earlier."
+  },
+  "6fcd96d3466abd93804b9ec2a2d6b5621c16400b5d32290bfed37fa2b0b17d1d": {
+    "lang": "en-US",
+    "rate": 1.2,
+    "bytes": 15408,
+    "text": "Don't put all your eggs in one basket."
+  },
+  "1a61d726332c8877e475c18b01a7fb3abdbd8b24ca22396528cd1180e3f16554": {
+    "lang": "en-US",
+    "rate": 1.0,
+    "bytes": 23472,
+    "text": "If I had known about the bug, I would have fixed it earlier."
+  },
+  "3633e8dda9b1a92dc1ba5fdb14b4b014dac0503583de77574bea26579a0f95c5": {
+    "lang": "en-US",
+    "rate": 1.2,
+    "bytes": 19584,
+    "text": "If I had known about the bug, I would have fixed it earlier."
+  },
+  "49a2ff758d302850f9dba1701385d014348086e4e12a975165490aa2ce1aad32": {
+    "lang": "en-US",
+    "rate": 0.8,
+    "bytes": 21168,
+    "text": "She finished the report yesterday."
+  },
+  "a3b80c78e3dec6b6d4ce86489968c60260394e590e2daadb86b8fbb92b53e2bb": {
+    "lang": "en-US",
+    "rate": 1.0,
+    "bytes": 16992,
+    "text": "She finished the report yesterday."
+  },
+  "034899739b5a4066ce1e38a2d97d6dead0ee6e2d414248a0e727f2954fb30456": {
+    "lang": "en-US",
+    "rate": 1.2,
+    "bytes": 14256,
+    "text": "She finished the report yesterday."
+  },
+  "d1f1c9db9bd822ddfdeb03048d0d227363b06d6eb080231fdac90ba7cb8ce3a9": {
+    "lang": "en-US",
+    "rate": 0.8,
+    "bytes": 25632,
+    "text": "Seen from the hill, the city looks beautiful."
+  },
+  "e9ba672aa3b515df571ba55b8baa0a08386fd369a5a4e21198cb10659374e303": {
+    "lang": "en-US",
+    "rate": 1.0,
+    "bytes": 20592,
+    "text": "Seen from the hill, the city looks beautiful."
+  },
+  "66884c5225c008dab6e20ab37f87ea3b60ee06c8b2d2758b29028d54c81027bc": {
+    "lang": "en-US",
+    "rate": 1.2,
+    "bytes": 17280,
+    "text": "Seen from the hill, the city looks beautiful."
+  },
+  "b64096a33a0656174e0b9de1cc30806a4c7bf4938dccd1683c2ed15ad989b2f5": {
+    "lang": "en-US",
+    "rate": 0.8,
+    "bytes": 26352,
+    "text": "Despite the heavy rain, the match continued."
+  },
+  "195c787e114e227b2d1e6ccc064fa122955882a8d700b270a7f5ece82018f8cc": {
+    "lang": "en-US",
+    "rate": 1.0,
+    "bytes": 21168,
+    "text": "Despite the heavy rain, the match continued."
+  },
+  "ad84b7d9ff080c744df4650bbe6924b70e6c9deef76365c8d1c4af957f244aea": {
+    "lang": "en-US",
+    "rate": 1.2,
+    "bytes": 17712,
+    "text": "Despite the heavy rain, the match continued."
+  },
+  "f32f639102ca07d121d9788f60121d1a13eb24f94b31f4269ce6d126480584e7": {
+    "lang": "en-US",
+    "rate": 1.0,
+    "bytes": 17712,
+    "text": "I learned a lot during the internship."
+  },
+  "29550764b4f20e25d1ad1c71597a7d0e4724c854c351c18dea6fa36ef93f62f2": {
+    "lang": "en-US",
+    "rate": 0.8,
+    "bytes": 22032,
+    "text": "I learned a lot during the internship."
+  },
+  "607c22d952f7c4254a493660a1cc58d88ae13159efbefd5a5ba7f6f269b63416": {
+    "lang": "en-US",
+    "rate": 1.2,
+    "bytes": 14832,
+    "text": "I learned a lot during the internship."
   }
 }

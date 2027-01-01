@@ -56,8 +56,14 @@ class AppController extends ChangeNotifier {
   EmbeddedGameWatcher? _embeddedWatcher;
   bool get isEmbeddedServerActive => _embeddedServer?.isRunning ?? false;
 
+  String _selectedCategory = 'all';
+  String get selectedCategory => _selectedCategory;
+
   String _selectedSubject = '';
   String get selectedSubject => _selectedSubject;
+
+  String _selectedLanguagePart = '';
+  String get selectedLanguagePart => _selectedLanguagePart;
 
   DateTime? _silentUntil;
   bool get silentMode => _silentUntil != null && _silentUntil!.isAfter(DateTime.now());
@@ -171,6 +177,9 @@ class AppController extends ChangeNotifier {
       api.baseUrl = savedUrl;
     }
     _silentUntil = store.getSilentUntil();
+    _selectedCategory = store.getSelectedCategory();
+    _selectedSubject = store.getSelectedSubject();
+    _selectedLanguagePart = store.getSelectedLanguagePart();
     await _ensureBundledSeedPackLoaded();
     _refreshLocalPackMeta();
 
@@ -538,13 +547,53 @@ class AppController extends ChangeNotifier {
   void setSelectedSubject(String code) {
     if (_selectedSubject == code) return;
     _selectedSubject = code;
+    _selectedCategory = _inferCategoryForSubject(code);
+    if (_selectedCategory != 'language') _selectedLanguagePart = '';
+    store.setSelectedCategory(_selectedCategory);
+    store.setSelectedSubject(_selectedSubject);
+    store.setSelectedLanguagePart(_selectedLanguagePart);
     notifyListeners();
   }
 
+  static String _inferCategoryForSubject(String code) {
+    if (code == 'Japanese' || code == 'English') return 'language';
+    if (code == 'CS' || code == 'Physics' || code == 'Quantum') return 'major';
+    return 'all';
+  }
+
   Future<void> selectSubjectAndLoad(String code, {int count = 10}) async {
-    _selectedSubject = code;
+    final inferred = _inferCategoryForSubject(code);
+    await selectQuizFilter(
+      category: inferred,
+      subject: code,
+      languagePart: inferred == 'language' ? _selectedLanguagePart : '',
+      count: count,
+    );
+  }
+
+  Future<void> selectQuizFilter({
+    required String category,
+    required String subject,
+    String languagePart = '',
+    int count = 10,
+  }) async {
+    _selectedCategory = category;
+    _selectedSubject = subject;
+    _selectedLanguagePart = category == 'language' ? languagePart : '';
+    await store.setSelectedCategory(_selectedCategory);
+    await store.setSelectedSubject(_selectedSubject);
+    await store.setSelectedLanguagePart(_selectedLanguagePart);
     notifyListeners();
-    await startQuizSession(count: count, subjectOverride: code);
+
+    final targetCount = _activeGatePackage != null
+        ? max(1, _sessionQueue.length - _sessionSolvedIds.length)
+        : count;
+    await startQuizSession(
+      count: targetCount,
+      categoryOverride: _selectedCategory,
+      subjectOverride: _selectedSubject,
+      languagePartOverride: _selectedLanguagePart,
+    );
   }
 
   Future<void> toggleSilentMode(bool enable) async {
@@ -563,7 +612,12 @@ class AppController extends ChangeNotifier {
     }
   }
 
-  Future<void> startQuizSession({int count = 3, String? subjectOverride}) async {
+  Future<void> startQuizSession({
+    int count = 3,
+    String? categoryOverride,
+    String? subjectOverride,
+    String? languagePartOverride,
+  }) async {
     _loadingQuiz = true;
     _lastResult = null;
     _sessionError = null;
@@ -572,11 +626,15 @@ class AppController extends ChangeNotifier {
     _offlineModeActive = false;
     notifyListeners();
 
+    final category = categoryOverride ?? _selectedCategory;
     final subject = subjectOverride ?? _selectedSubject;
+    final part = languagePartOverride ?? _selectedLanguagePart;
     try {
       final list = await api.getNextQuiz(
         count: count,
+        category: category,
         subjectCode: subject.isEmpty ? null : subject,
+        languagePart: part.isEmpty ? null : part,
         silentMode: silentMode,
       );
       if (list.isEmpty) {
@@ -590,7 +648,12 @@ class AppController extends ChangeNotifier {
       }
     } catch (_) {
       _online = false;
-      final offlineList = _pickOfflineQuestions(count: count, subjectCode: subject);
+      final offlineList = _pickOfflineQuestions(
+        count: count,
+        category: category,
+        subjectCode: subject,
+        languagePart: part,
+      );
       if (offlineList.isNotEmpty) {
         _sessionQueue = offlineList;
         _offlineModeActive = true;
@@ -634,10 +697,24 @@ class AppController extends ChangeNotifier {
     _prefetchQueueTts();
   }
 
-  List<QuizQuestion> _pickOfflineQuestions({required int count, required String subjectCode}) {
+  List<QuizQuestion> _pickOfflineQuestions({
+    required int count,
+    String category = 'all',
+    required String subjectCode,
+    String languagePart = '',
+  }) {
     final pack = store.loadQuizPack();
     var candidates = pack.where((q) {
-      if (subjectCode.isNotEmpty && q.subjectCode != subjectCode) return false;
+      if (subjectCode.isNotEmpty) {
+        if (q.subjectCode != subjectCode) return false;
+      } else if (category == 'language') {
+        if (q.subjectCode != 'Japanese' && q.subjectCode != 'English') return false;
+      } else if (category == 'major') {
+        if (q.subjectCode != 'CS' && q.subjectCode != 'Physics' && q.subjectCode != 'Quantum') {
+          return false;
+        }
+      }
+      if (languagePart.isNotEmpty && q.languagePart != languagePart) return false;
       if (silentMode && (q.questionType == 'listening' || q.questionType == 'speaking')) {
         return false;
       }
@@ -651,8 +728,34 @@ class AppController extends ChangeNotifier {
         return true;
       }).toList();
     }
-    candidates.shuffle(Random());
-    return candidates.take(count).toList();
+
+    // Stratified round-robin interleaving across (subjectCode, languagePart ?? 'core')
+    final rng = Random();
+    final buckets = <String, List<QuizQuestion>>{};
+    for (final q in candidates) {
+      final key = '${q.subjectCode}::${q.languagePart ?? 'core'}';
+      buckets.putIfAbsent(key, () => []).add(q);
+    }
+    final keys = buckets.keys.toList()..shuffle(rng);
+    for (final list in buckets.values) {
+      list.shuffle(rng);
+    }
+    final picked = <QuizQuestion>[];
+    var round = 0;
+    while (picked.length < count) {
+      var added = false;
+      for (final k in keys) {
+        final list = buckets[k]!;
+        if (round < list.length) {
+          picked.add(list[round]);
+          added = true;
+          if (picked.length >= count) break;
+        }
+      }
+      if (!added) break;
+      round++;
+    }
+    return picked;
   }
 
   Future<QuizSubmitResult?> submitAnswer({
@@ -923,6 +1026,7 @@ class AppController extends ChangeNotifier {
     int? materialId,
     required int count,
     required String theme,
+    String? languagePart,
   }) async {
     _generatingBatch = true;
     notifyListeners();
@@ -932,6 +1036,7 @@ class AppController extends ChangeNotifier {
         materialId: materialId,
         count: count,
         theme: theme,
+        languagePart: languagePart,
       );
       final parsed = BatchGenerateResult.fromJson(res);
       _lastBatchResult = parsed;

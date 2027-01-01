@@ -1,21 +1,27 @@
-# Hard Study App v1.0.10
+# Hard Study App v1.1.0
 
 > 딴짓하기 전에 **독립 출처 3곳 이상 교차 검증된 문제**를 풀어야 잠금이 풀리는 로컬 AI 기반 자기계발 게이트키퍼  
 > *Local-first study gatekeeper for Chrome, Windows, and Android — powered by Ollama (`gemma4:e4b`, `keep_alive=0`) and strict 3+ independent source verification.*
 
 - **공식 소개 & 다운로드 페이지 (GitHub Pages):** https://byhadong.github.io/hard-study-app/
-- **v1.0.10 릴리스 (설치 파일 모음):** https://github.com/BYHadong/hard-study-app/releases/tag/v1.0.10
+- **v1.1.0 릴리스 (설치 파일 모음):** https://github.com/BYHadong/hard-study-app/releases/tag/v1.1.0
 
 ---
 
-## 직접 다운로드 (v1.0.10)
+## 직접 다운로드 (v1.1.0)
 
 | 플랫폼 | 파일 | 링크 |
 | :--- | :--- | :--- |
-| **Windows 설치 마법사** | `HardStudyApp-Setup-1.0.10-windows-x64.exe` | [다운로드](https://github.com/BYHadong/hard-study-app/releases/download/v1.0.10/HardStudyApp-Setup-1.0.10-windows-x64.exe) |
-| **Windows 포터블 번들** | `HardStudyApp-Portable-1.0.10-windows-x64.zip` | [다운로드](https://github.com/BYHadong/hard-study-app/releases/download/v1.0.10/HardStudyApp-Portable-1.0.10-windows-x64.zip) |
-| **Android APK** | `HardStudyApp-v1.0.10-android.apk` | [다운로드](https://github.com/BYHadong/hard-study-app/releases/download/v1.0.10/HardStudyApp-v1.0.10-android.apk) |
-| **Chrome 확장 프로그램** | `HardStudyGatekeeper-ChromeExt-1.0.10.zip` | [다운로드](https://github.com/BYHadong/hard-study-app/releases/download/v1.0.10/HardStudyGatekeeper-ChromeExt-1.0.10.zip) |
+| **Windows 설치 마법사** | `HardStudyApp-Setup-1.1.0-windows-x64.exe` | [다운로드](https://github.com/BYHadong/hard-study-app/releases/download/v1.1.0/HardStudyApp-Setup-1.1.0-windows-x64.exe) |
+| **Windows 포터블 번들** | `HardStudyApp-Portable-1.1.0-windows-x64.zip` | [다운로드](https://github.com/BYHadong/hard-study-app/releases/download/v1.1.0/HardStudyApp-Portable-1.1.0-windows-x64.zip) |
+| **Android APK** | `HardStudyApp-v1.1.0-android.apk` | [다운로드](https://github.com/BYHadong/hard-study-app/releases/download/v1.1.0/HardStudyApp-v1.1.0-android.apk) |
+| **Chrome 확장 프로그램** | `HardStudyGatekeeper-ChromeExt-1.1.0.zip` | [다운로드](https://github.com/BYHadong/hard-study-app/releases/download/v1.1.0/HardStudyGatekeeper-ChromeExt-1.1.0.zip) |
+
+### v1.1.0 주요 업데이트
+- **3단 카테고리 계층(`전체 / 언어 / 전공`) & 6대 언어 이론 파트**: `단어·어휘`, `관용어·숙어`, `속담·격언`, `문법·구문`, `조사·전치사`, `실전 회화·취미` 6개 파트를 계층형 필터 바(`CategoryFilterBar`)와 층화 라운드로빈 균형 출제로 지원합니다.
+- **독립 과목 `양자컴퓨터 (Quantum)` 승격**: 기존 물리학의 양자컴퓨팅 2문항을 이동하고 Pauli `Z(X|0⟩)`, No-Cloning 정리, Grover, Shor, 힐베르트 공간 `2ⁿ`, Decoherence/QEC 6문항을 추가해 5대 과목 체계를 완성했습니다.
+- **총 90개 3중 검증 문제 & 186개 신경망 MP3 내장**: 일본어 32, 영어 30, CS 10, 물리학 10, 양자컴퓨터 8문항과 72개 신규 신경망 MP3를 추가했습니다(`wikidata.org` 0건, 언어 과목 타이핑 0건).
+- **앱 & Chrome 확장 실시간 게이트 카테고리 선택기**: 게이트 모달 및 팝업에서 `전체/언어/전공`과 세부 과목·파트를 바꾸면 남은 게이트 슬롯 문제를 즉시 재조회합니다.
 
 ### v1.0.10 주요 업데이트
 - **일본어·영어 무타이핑 보기/블록 UX & 드래그앤드롭**: 기존 타이핑·받아쓰기 7문항을 모두 한국어 블록/보기 선택형으로 전환하고, Flutter(`Draggable`/`DragTarget`)와 Chrome 확장(HTML5 Drag & Drop) 모두 탭과 끌어다 놓기를 동시에 지원합니다.

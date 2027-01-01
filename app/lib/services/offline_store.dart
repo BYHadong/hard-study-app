@@ -11,6 +11,9 @@ class OfflineStore {
   static const String _keyQueuedAttempts = 'offline_queued_attempts';
   static const String _keyQueuedSkips = 'offline_queued_skips';
   static const String _keyHistoryMap = 'offline_question_history';
+  static const String _keySelectedCategory = 'selected_quiz_category';
+  static const String _keySelectedSubject = 'selected_quiz_subject';
+  static const String _keySelectedLanguagePart = 'selected_quiz_language_part';
 
   final SharedPreferences _prefs;
 
@@ -26,6 +29,15 @@ class OfflineStore {
 
   String getHomeWifiSsid() => _prefs.getString(_keyHomeWifiSsid) ?? '';
   Future<void> setHomeWifiSsid(String ssid) => _prefs.setString(_keyHomeWifiSsid, ssid);
+
+  String getSelectedCategory() => _prefs.getString(_keySelectedCategory) ?? 'all';
+  Future<void> setSelectedCategory(String category) => _prefs.setString(_keySelectedCategory, category);
+
+  String getSelectedSubject() => _prefs.getString(_keySelectedSubject) ?? '';
+  Future<void> setSelectedSubject(String subject) => _prefs.setString(_keySelectedSubject, subject);
+
+  String getSelectedLanguagePart() => _prefs.getString(_keySelectedLanguagePart) ?? '';
+  Future<void> setSelectedLanguagePart(String part) => _prefs.setString(_keySelectedLanguagePart, part);
 
   DateTime? getSilentUntil() {
     final ms = _prefs.getInt(_keySilentUntil);

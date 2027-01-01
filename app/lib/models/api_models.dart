@@ -132,6 +132,7 @@ class QuizQuestion {
   final bool isSelfGraded;
   final String? selfGradeSolution;
   final String? hint;
+  final String? languagePart;
   final Map<String, String>? wordBlockReadings;
   final String verificationStatus;
   final int sourceCount;
@@ -160,6 +161,7 @@ class QuizQuestion {
     this.isSelfGraded = false,
     this.selfGradeSolution,
     this.hint,
+    this.languagePart,
     this.wordBlockReadings,
     this.verificationStatus = 'verified',
     this.sourceCount = 0,
@@ -219,6 +221,9 @@ class QuizQuestion {
       isSelfGraded: json['is_self_graded'] as bool? ?? (json['question_type'] == 'self_grade'),
       selfGradeSolution: json['self_grade_solution'] as String?,
       hint: json['hint'] as String?,
+      languagePart: (json['language_part'] as String?)?.trim().isEmpty ?? true
+          ? null
+          : (json['language_part'] as String).trim(),
       wordBlockReadings: readings,
       verificationStatus: json['verification_status'] as String? ?? 'verified',
       sourceCount: sourceCount,
@@ -247,6 +252,7 @@ class QuizQuestion {
         'is_self_graded': isSelfGraded,
         'self_grade_solution': selfGradeSolution,
         if (hint != null) 'hint': hint,
+        if (languagePart != null) 'language_part': languagePart,
         if (wordBlockReadings != null) 'word_block_readings': wordBlockReadings,
         'verification_status': verificationStatus,
         'source_count': sourceCount,
@@ -404,6 +410,7 @@ class WrongNoteItem {
   final String? ttsLang;
   final List<String>? choices;
   final List<String>? wordBlocks;
+  final String? languagePart;
   final Map<String, String>? wordBlockReadings;
   final bool isSelfGraded;
   final String? selfGradeSolution;
@@ -428,6 +435,7 @@ class WrongNoteItem {
     this.ttsLang,
     this.choices,
     this.wordBlocks,
+    this.languagePart,
     this.wordBlockReadings,
     this.isSelfGraded = false,
     this.selfGradeSolution,
@@ -468,6 +476,9 @@ class WrongNoteItem {
       ttsLang: json['tts_lang'] as String?,
       choices: rawChoices is List ? rawChoices.map((e) => e.toString()).toList() : null,
       wordBlocks: rawBlocks is List ? rawBlocks.map((e) => e.toString()).toList() : null,
+      languagePart: (json['language_part'] as String?)?.trim().isEmpty ?? true
+          ? null
+          : (json['language_part'] as String).trim(),
       wordBlockReadings: readings,
       isSelfGraded: json['is_self_graded'] as bool? ?? (json['question_type'] == 'self_grade'),
       selfGradeSolution: json['self_grade_solution'] as String?,
@@ -813,12 +824,50 @@ class SubjectMeta {
   const SubjectMeta(this.code, this.label);
 }
 
+const List<SubjectMeta> kMacroCategories = [
+  SubjectMeta('all', '전체'),
+  SubjectMeta('language', '언어'),
+  SubjectMeta('major', '전공'),
+];
+
+const List<SubjectMeta> kLanguageParts = [
+  SubjectMeta('', '전체 골고루'),
+  SubjectMeta('vocab', '단어·어휘'),
+  SubjectMeta('idiom', '관용어·숙어'),
+  SubjectMeta('proverb', '속담·격언'),
+  SubjectMeta('grammar', '문법·구문'),
+  SubjectMeta('particle', '조사·전치사'),
+  SubjectMeta('conversation', '실전 회화·취미'),
+];
+
+String languagePartLabel(String? part, {String subjectCode = ''}) {
+  switch (part) {
+    case 'vocab':
+      return '단어·어휘';
+    case 'idiom':
+      return '관용어·숙어';
+    case 'proverb':
+      return '속담·격언';
+    case 'grammar':
+      return '문법·구문';
+    case 'particle':
+      if (subjectCode == 'Japanese') return '조사';
+      if (subjectCode == 'English') return '전치사·접속사';
+      return '조사·전치사';
+    case 'conversation':
+      return '실전 회화·취미';
+    default:
+      return '';
+  }
+}
+
 const List<SubjectMeta> kSubjectFilters = [
   SubjectMeta('', '전체'),
   SubjectMeta('Japanese', '일본어'),
   SubjectMeta('English', '영어'),
   SubjectMeta('CS', '컴퓨터공학'),
   SubjectMeta('Physics', '물리학'),
+  SubjectMeta('Quantum', '양자컴퓨터'),
 ];
 
 String subjectLabel(String code) {
@@ -831,6 +880,8 @@ String subjectLabel(String code) {
       return '컴퓨터공학';
     case 'Physics':
       return '물리학';
+    case 'Quantum':
+      return '양자컴퓨터';
     default:
       return code;
   }
